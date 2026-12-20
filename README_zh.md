@@ -294,7 +294,7 @@ pointer-slot-decoding/
 ## arXiv 投稿状态与背书说明
 
 `v1.1.0` 预印本稿件已完备就绪——包含 Zenodo 永久归档 DOI（[`10.5281/zenodo.25436808`](https://doi.org/10.5281/zenodo.25436808)）、[编译版 PDF](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.0/Pointer-Slot-Decoding_arXiv_v1.1.0_PubFigs.pdf) 与干净的 `pdflatex` 投稿源码包，正准备提交至 arXiv **`cs.CL` / `cs.LG`** 分类。  
-如果您具备 arXiv 对应领域背书资格并认可本项工作的价值，诚挚欢迎联系作者 **CONG ZHANG**（`zhangcong1985@gmail.com`）提供背书支持！
+如果您具备 arXiv 对应领域背书资格并认可本项工作的价值，诚挚欢迎联系作者 **CONG ZHANG**（`bakey.zhang@bd-ae.com` · `zhangcong1985@gmail.com`）提供背书支持！
 
 ---
 
@@ -317,7 +317,7 @@ pointer-slot-decoding/
 }
 ```
 
-**作者与联系方式：** CONG ZHANG · 独立研究者（Independent Researcher）· `zhangcong1985@gmail.com`  
+**作者与联系方式：** CONG ZHANG · 独立研究者（Independent Researcher）· `bakey.zhang@bd-ae.com` · `zhangcong1985@gmail.com`  
 机器可读引用元数据同步维护于 [`CITATION.cff`](CITATION.cff)。
 
 ---

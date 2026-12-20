@@ -294,7 +294,7 @@ pointer-slot-decoding/
 ## arXiv Status & Endorsement
 
 The `v1.1.0` preprint manuscript — complete with Zenodo archival DOI ([`10.5281/zenodo.25436808`](https://doi.org/10.5281/zenodo.25436808)), [compiled PDF](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.0/Pointer-Slot-Decoding_arXiv_v1.1.0_PubFigs.pdf), and a clean `pdflatex` submission tarball — is ready for arXiv submission under **`cs.CL` / `cs.LG`**.  
-If you are an eligible arXiv endorser and find this work valuable, an endorsement would be warmly appreciated — please reach out to **CONG ZHANG** at `zhangcong1985@gmail.com`.
+If you are an eligible arXiv endorser and find this work valuable, an endorsement would be warmly appreciated — please reach out to **CONG ZHANG** at `bakey.zhang@bd-ae.com` · `zhangcong1985@gmail.com`.
 
 ---
 
@@ -317,7 +317,7 @@ If you build upon Pointer-Slot Decoding (PSD), its benchmark suite, or the verif
 }
 ```
 
-**Author & Contact:** CONG ZHANG · Independent Researcher · `zhangcong1985@gmail.com`  
+**Author & Contact:** CONG ZHANG · Independent Researcher · `bakey.zhang@bd-ae.com` · `zhangcong1985@gmail.com`  
 Machine-readable metadata is also provided in [`CITATION.cff`](CITATION.cff).
 
 ---
