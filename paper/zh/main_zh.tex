@@ -323,7 +323,7 @@ PSD (W4A16 QAT$^\dagger$) & 95.17\% & \textbf{100.00\%} & 95.17\% & 100.00\% & 1
 \end{tabular}%
 }
 \vspace{2pt}
-{\footnotesize $^\dagger$CUDA W4A16 均使用 \texttt{simulated\_bf16\_fake\_quant}（\texttt{is\_real\_int4\_kernel=False}）；4B GUI \texttt{AR+GBNF QAT} 靠 2 模板合成升级取得总体第一（$98.50\%$），而在非升级真实查询上落后于 \texttt{PSD QAT}（$98.33\%$ vs.\ \textbf{100.00\%}）。}
+{\footnotesize $^\dagger$CUDA W4A16 均使用 \texttt{simulated\_bf16\_fake\_quant}（\texttt{is\_real\_int4\_kernel=False}）；4B MCP 跑在修复前无保底协议（\texttt{eff6142}）下，\texttt{PSD QAT} 较 \texttt{AR+GBNF QAT} 领先 $+6.17$~pp（$97.17\%$ vs.\ $91.00\%$），即使对比未退化的最优 \texttt{AR+GBNF PTQ}（$96.83\%$）亦保持持平略优且翻转率更低（$2.17\%$ vs.\ $3.61\%$）、热拒答快 $3.22\times$；4B GUI \texttt{AR+GBNF QAT} 靠 2 模板合成升级取得总体第一（$98.50\%$），而在非升级真实查询上落后于 \texttt{PSD QAT}（$98.33\%$ vs.\ \textbf{100.00\%}）。}
 \end{table*}
 
 \begin{figure}[t]

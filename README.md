@@ -50,7 +50,7 @@ Structured execution in LLM agents is split between **prefill-only decision mode
 
 | Dimension | PSD Highlight | Verified Scope |
 | :--- | :--- | :--- |
-| **Near-Neighbor Catalogs (`K = 32–36`)** | **`+10.50 pp`** on `0.3B` MCP QAT (`75.50%` vs. `65.00%`) · **`+6.17 pp`** on `4B` MCP QAT (`97.17%` vs. `91.00%`) · **`100.00%`** (`540/540`) non-esc & **`0.00%`** flip on `4B` GUI QAT | `MNN-Pocket-0.3B` & `Qwen3-4B`, `A100-40GB` |
+| **Near-Neighbor Catalogs (`K = 32–36`)** | **`+10.50 pp`** on `0.3B` MCP QAT (`75.50%` vs. `65.00%`) · **`97.17%`** on `4B` MCP QAT (`+6.17 pp` vs. unfloored AR QAT; `+0.34 pp` & lower flip `2.17%` vs. `3.61%` AR PTQ) · **`100.00%`** (`540/540`) non-esc & **`0.00%`** flip on `4B` GUI QAT | `MNN-Pocket-0.3B` & `Qwen3-4B`, `A100-40GB` |
 | **Warm Latency & 0-Token Exit** | **`2.36×–2.58×`** faster warm GUI execution (`2.97` vs. `11.88` Stage-2 tokens at `4B`) · **`3.05×–3.42×`** faster warm abstention (**0 decoded tokens**) | Synchronized 3-slice latency (`torch.cuda.synchronize`) |
 | **Real Packed 4-Bit Edge Runtime** | **`169.14 MB`** disk · `395.69 MB` peak RSS · **`51.55 ms`** warm p50 · **`98.33%`** fixed E2E (`100.00%` entity, `0.00%` flip) · C++ MNN **`99.2%`** (`25/25` hetero) | Real packed 4-bit Apple MLX & C++ MNN CPU |
 | **Safety & Overhead** | **`0.00%`** out-of-catalog hallucination across all PSD rows · zero custom 2D masks · zero vocab expansion · tiny FP32 heads (**`2.04 MB`** @ `0.3B`; **`5.90 MB`** / `0.0367%` @ `4B`) | All 4 domains (`0.3B` & `4B`) |
@@ -99,13 +99,14 @@ All numbers match [`paper/tables/*.tex`](paper/tables/) and [`paper/tables/gener
 | Benchmark & Scale | Hardware / Quant | `PSD` E2E (Non-Esc) | `AR+GBNF` E2E (Non-Esc) | `PSD` vs. `AR` Δ | 3-Seed Flip (`PSD` / `AR`) | Warm Speedup (`Exec` / `Abst.`) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
 | **MCP (`K=32`) · 0.3B** | A100 · W4A16 QAT† | **75.50%** (`81.48%`) | 65.00% (`72.22%`) | **`+10.50 pp`** | **11.22%** / 15.06% | `0.97×` / **`3.05×`** |
-| **MCP (`K=32`) · 4B** | A100 · W4A16 QAT† | **97.17%** (`96.85%`) | 91.00% (`90.00%`) | **`+6.17 pp`** | **2.17%** / 7.78% | `1.13×` / **`3.22×`** |
+| **MCP (`K=32`) · 4B** | A100 · W4A16 QAT† | **97.17%** (`96.85%`) | 91.00%§ (`90.00%`) | **`+6.17 pp`**§ | **2.17%** / 7.78% | `1.13×` / **`3.22×`** |
 | **GUI (`K=36`) · 0.3B** | A100 · W4A16 QAT† | **88.00%** (`97.78%`) | 81.00% (`90.00%`) | **`+7.00 pp`** | **1.61%** / 2.50% | **`2.58×`** / **`3.25×`** |
 | **GUI (`K=36`) · 4B** | A100 · W4A16 QAT† | 95.17% (**`100.00%`**) | **98.50%**‡ (`98.33%`) | **`+1.67 pp`** non-esc | **0.00%** / 1.00% | **`2.36×`** / **`3.20×`** |
 | **Smart-Home `eval_120` · 0.3B** | **Real 4-bit MLX** | **98.33%** fixed (`95.00%` raw) | — | **`100.00%`** entity | **0.00%** flip | **`51.55 ms`** (`169.14 MB` disk) |
 | **Smart-Home `eval_500` · 0.3B** | **Real 4-bit C++ MNN** | **99.2%** (`25/25` hetero) | — | **`0.00%`** halluc. | **0.0%** same-room FP | `278.89 ms` @ `N=60` CPU |
 
 > **† Quantization Fidelity:** CUDA W4A16 rows use `simulated_bf16_fake_quant` (group-64 affine fake quant, `is_real_int4_kernel=False`) with pure-Python reference grammar masking. Real packed 4-bit kernels (`is_real_int4_kernel=True`) are validated on Apple MLX and C++ MNN.  
+> **§ 4B MCP Unfloored QAT Protocol Transparency:** While `0.3B` uses Plan-A (`ptq_valid_floor`, commit `2dacf7b`), `4B` ran on the matched unfloored protocol (`eff6142`) where `AR+GBNF QAT` overfits from `96.83%` (PTQ) to `91.00%` while `PSD QAT` rises monotonically to `97.17%`. Even against undegraded `AR+GBNF PTQ` (`96.83%`, the ceiling a PTQ-floored 4B AR QAT would retain), `PSD QAT` remains parity-to-slightly-higher (`+0.34 pp`) while reducing 3-seed flips (`2.17%` vs. `3.61%`) and delivering `3.22×` faster warm zero-token abstention.  
 > **‡ Non-Escalation Slice (`N=540`):** On `4B` GUI, `AR+GBNF QAT` leads overall (`98.50%`) via `100.00%` memorization of 2 synthetic `escalate` templates (`N=60`), whereas `PSD QAT` achieves **`100.00%` (`540/540`)** on actual execution + abstention queries, **`0.00%`** flips, and **`0.0065`** OOF ECE.
 
 <p align="center">
