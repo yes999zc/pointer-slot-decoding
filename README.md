@@ -1,5 +1,7 @@
 # Pointer-Slot Decoding (PSD)
 
+[![DOI](https://zenodo.org/badge/github/1503899180.svg)](https://doi.org/10.5281/zenodo.25436807)
+
 **Pointer-Then-Slot: Bridging Decision Models and Constrained Decoding via Single-KV Causal Execution**
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
