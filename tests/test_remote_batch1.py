@@ -169,3 +169,82 @@ def test_batched_predictors_match_single_sample_parity(qwen_tokenizer) -> None:
             else:
                 assert a["actions"] == b["actions"]
 
+
+def test_save_and_verify_oss_ckpt_bundle_saves_bf16_and_qat(tmp_path: Path, qwen_tokenizer) -> None:
+    import copy
+
+    from scripts.remote_run_batch1 import _save_and_verify_oss_ckpt_bundle
+
+    from ptrslot.core.heads import DualExternalHeads
+    from tests.conftest import make_tiny_qwen3
+
+    torch.manual_seed(17)
+    cfg = resolve_batch1_task_config("mnn_pocket_03b_mcp_psd")
+    fused_model = make_tiny_qwen3(vocab_size=qwen_tokenizer.vocab_size, hidden_size=64)
+    qat_model = copy.deepcopy(fused_model)
+    with torch.no_grad():
+        for p in qat_model.parameters():
+            p.add_(0.01)
+
+    fused_heads = DualExternalHeads(hidden_size=64, num_routes=3, num_actions=8)
+    qat_heads = copy.deepcopy(fused_heads)
+    with torch.no_grad():
+        qat_heads.pointer.q.weight.add_(0.02)
+
+    bundle_dir = tmp_path / "mnn_pocket_03b_mcp_psd"
+    report = _save_and_verify_oss_ckpt_bundle(
+        bundle_dir,
+        config=cfg,
+        tokenizer=qwen_tokenizer,
+        fused_model=fused_model,
+        fused_heads=fused_heads,
+        qat_model=qat_model,
+        qat_heads=qat_heads,
+        s3a={"stage": "3A", "best_score": 2.7},
+        s3b={"stage": "3B", "best_score": 3.6},
+        s3c={
+            "stage": "3C_QAT",
+            "selected_checkpoint": "epoch_1_mid",
+            "fell_back_to_ptq_valid": False,
+            "ptq_valid_score": 3.59,
+            "qat_valid_score": 3.65,
+        },
+        paradigms={
+            "psd_bf16": {"calibration": {"fitted_params": {"t_ptr": 1.8, "tau": 0.5}}},
+            "psd_qat_w4a16": {
+                "calibration": {"fitted_params": {"t_ptr": 1.7, "tau": 0.5}},
+                "quantization_provenance": {
+                    "quantization_backend": "simulated_bf16_fake_quant",
+                    "is_real_int4_kernel": False,
+                    "weight_storage_dtype": "bfloat16_rounded_w4a16_grid",
+                },
+            },
+        },
+    )
+
+    assert report["fused_model"]["verified"] is True
+    assert report["fused_heads"]["verified"] is True
+    assert report["qat_fused_model"]["verified"] is True
+    assert report["qat_fused_heads"]["verified"] is True
+    assert report["qat_fused_model"]["max_abs_diff_vs_bf16_backbone"] > 0.0
+
+    for rel in (
+        "fused_model/model.safetensors",
+        "fused_model/config.json",
+        "fused_heads/dual_heads.safetensors",
+        "fused_heads/heads_meta.json",
+        "qat_fused_model/model.safetensors",
+        "qat_fused_model/config.json",
+        "qat_fused_model/quant_meta.json",
+        "qat_fused_heads/dual_heads.safetensors",
+        "qat_fused_heads/heads_meta.json",
+        "qat_fused_heads/quant_meta.json",
+    ):
+        assert (bundle_dir / rel).exists(), f"Missing {rel}"
+
+    qmeta = json.loads((bundle_dir / "qat_fused_model/quant_meta.json").read_text(encoding="utf-8"))
+    assert qmeta["quant_bits"] == 4
+    assert qmeta["quant_group_size"] == 64
+    assert qmeta["quant_scheme"] == "zero_point_aligned_affine_w4a16"
+    assert qmeta["eval_quantization_provenance"]["quantization_backend"] == "simulated_bf16_fake_quant"
+    assert qmeta["stage_3c_selection"]["selected_checkpoint"] == "epoch_1_mid"

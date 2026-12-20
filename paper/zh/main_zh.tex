@@ -43,7 +43,7 @@
 
 \title{\sffamily\bfseries Pointer-Then-Slot：通过单 KV 因果执行桥接决策模型与受限解码\\[0.4em]
 \normalsize\normalfont\color{black!65} Pointer-Then-Slot: Bridging Decision Models and Constrained Decoding via Single-KV Causal Execution\\[0.2em]
-\small 中文精读版 v1.1（完整嵌入 7 幅出版级矢量图与全部 8 张核心表格）}
+\small 中文精读版 v1.1.1（完整嵌入 7 幅出版级矢量图与全部 8 张核心表格）}
 
 \author{
   CONG ZHANG \\
@@ -62,7 +62,7 @@
 
 本文形式化提出 \textbf{指针-槽位解码（Pointer-Slot Decoding, PSD）}——一种基于标准因果自注意力、零自定义 2D 掩码、零词表扩展的单骨干、单 KV 缓存统一执行架构。阶段~1 在可缓存目录前缀之后追加\emph{带标签选项哨兵（labeled option sentinels）}与路由 token，送入轻量级 FP32 单位 RMSNorm 多标签指针头与边界间隔（$\Delta_{\text{bnd}}$）级联路由头（0.3B 为 \HomeRThreeHeadsMb{}；4B 为 \FourBHeadsFpMb{} [\FourBHeadsPct{}]）。在 \texttt{abstain}/\texttt{escalate} 时，推理以零生成 token 立即终止；在 \texttt{exec} 时，阶段~2 在同一个 KV 缓存中确定性钉住选中槽位 ID——原生支持单次、并行与同工具重复调用（\texttt{\#05=[\{...\},\{...\}]}）——仅对极短参数区间执行语法受限解码。
 
-我们在跨越 $13.3\times$ 参数规模（0.3B 与 4B，同机 \texttt{NVIDIA A100-SXM4-40GB}；外加真实打包 4-bit Apple MLX 与 C++ MNN 端侧运行时）的四个零泄露基准上，报告了同步三切片延迟（\texttt{exec\_matched\_catalog}、\texttt{abstain\_early\_exit}、\texttt{overall\_natural}）与公平全参数 W4A16 QAT 对比。在大型近邻目录（$K=32$--$36$）上，0.3B PSD 在 MCP（\McpZeroThreePsdBfEtwoE{} vs.\ \McpZeroThreeArBfEtwoE{} BF16；\McpZeroThreePsdQatEtwoE{} vs.\ \McpZeroThreeArQatEtwoE{} QAT）与 GUI（\GuiZeroThreePsdBfEtwoE{} vs.\ \GuiZeroThreeArBfEtwoE{} BF16；\GuiZeroThreePsdQatEtwoE{} vs.\ \GuiZeroThreeArQatEtwoE{} QAT，热执行提速 \GuiZeroThreeExecWarmSpd{}）的全精度均领先 \texttt{AR+GBNF}。在 4B 规模下，W4A16 QAT PSD 在 MCP 上超越公平全参数 \texttt{AR+GBNF QAT}（\McpFourBPsdQatEtwoE{} vs.\ \McpFourBArQatEtwoE{}，翻转率 \McpFourBPsdQatFlip{} vs.\ \McpFourBArQatFlip{}），在 GUI 上达成 \GuiFourBPsdQatNonEsc{} 非升级准确率（$540/540$）、\GuiFourBPsdQatFlip{} 三随机种子翻转率、\GuiFourBPsdQatEce{} ECE 与 \GuiFourBExecWarmSpd{} 热执行提速（\GuiFourBPsdExecTok{} vs.\ \GuiFourBArExecTok{} 阶段~2 tokens）；\texttt{abstain\_early\_exit} 在全部 0.3B--4B 任务上稳定提速 $3.05\times$--$3.42\times$。在零泄露官方 BFCL~v4 上（与 \texttt{bfcl-eval==2026.3.23} $100.00\%$ 一致），PSD 匹配了阶段~1 工具定位（4B：\BfclFourBPsdQatRawId{} vs.\ \BfclFourBArBfRawId{}）且通过 Self-OPD QAT 挽回 \BfclZeroThreePsdQatRec{}（0.3B）/ \BfclFourBPsdQatRec{}（4B），但坦诚落后于 \texttt{AR+GBNF PTQ}（0.3B \BfclZeroThreePsdQatVsArPtq{}；4B \BfclFourBPsdQatVsArPtq{}），根因在于小 $K$ 嵌套 JSON 场景下阶段~2 参数梯度预算较小。最后，真实 4-bit C++ MNN 端侧实验揭示了 $O(N)$ 后缀键 vs.\ $O(1)$ 前缀键相变：将指针键移入缓存前缀在 $N=60$ 取得 \PkVThreeElevenBSpd{} 阶段~1 提速（\PkVThreeNineSOneSixty{} $\to$ \PkVThreeElevenBSOneSixty{}），却在 3--4 设备异构指令上暴露多设备笛卡尔积叠加瓶颈。
+我们在跨越 $13.3\times$ 参数规模（0.3B 与 4B，同机 \texttt{NVIDIA A100-SXM4-40GB}；外加真实打包 4-bit Apple MLX 与 C++ MNN 端侧运行时）的四个零泄露基准上，报告了同步三切片延迟（\texttt{exec\_matched\_catalog}、\texttt{abstain\_early\_exit}、\texttt{overall\_natural}）与公平全参数 W4A16 QAT 对比。在大型近邻目录（$K=32$--$36$）上，0.3B PSD 在 MCP（\McpZeroThreePsdBfEtwoE{} vs.\ \McpZeroThreeArBfEtwoE{} BF16；\McpZeroThreePsdQatEtwoE{} vs.\ \McpZeroThreeArQatEtwoE{} QAT）与 GUI（\GuiZeroThreePsdBfEtwoE{} vs.\ \GuiZeroThreeArBfEtwoE{} BF16；\GuiZeroThreePsdQatEtwoE{} vs.\ \GuiZeroThreeArQatEtwoE{} QAT，热执行提速 \GuiZeroThreeExecWarmSpd{}）的全精度均领先 \texttt{AR+GBNF}。在 4B 规模下，W4A16 QAT PSD 在 MCP 上超越公平全参数 \texttt{AR+GBNF QAT}（\McpFourBPsdQatEtwoE{} vs.\ \McpFourBArQatEtwoE{}，翻转率 \McpFourBPsdQatFlip{} vs.\ \McpFourBArQatFlip{}；并持平略优于未退化的 \texttt{AR+GBNF PTQ} [\McpFourBArPtqEtwoE{}]，同时翻转率更低 [\McpFourBPsdQatFlip{} vs.\ 3.61\%]），在 GUI 上达成 \GuiFourBPsdQatNonEsc{} 非升级准确率（$540/540$）、\GuiFourBPsdQatFlip{} 三随机种子翻转率、\GuiFourBPsdQatEce{} ECE 与 \GuiFourBExecWarmSpd{} 热执行提速（\GuiFourBPsdExecTok{} vs.\ \GuiFourBArExecTok{} 阶段~2 tokens）；\texttt{abstain\_early\_exit} 在全部 0.3B--4B 任务上稳定提速 $3.05\times$--$3.42\times$。在零泄露官方 BFCL~v4 上（与 \texttt{bfcl-eval==2026.3.23} $100.00\%$ 一致），PSD 匹配了阶段~1 工具定位（4B：\BfclFourBPsdQatRawId{} vs.\ \BfclFourBArBfRawId{}）且通过 Self-OPD QAT 挽回 \BfclZeroThreePsdQatRec{}（0.3B）/ \BfclFourBPsdQatRec{}（4B），但坦诚落后于 \texttt{AR+GBNF PTQ}（0.3B \BfclZeroThreePsdQatVsArPtq{}；4B \BfclFourBPsdQatVsArPtq{}），根因在于小 $K$ 嵌套 JSON 场景下阶段~2 参数梯度预算较小。最后，真实 4-bit C++ MNN 端侧实验揭示了 $O(N)$ 后缀键 vs.\ $O(1)$ 前缀键相变：将指针键移入缓存前缀在 $N=60$ 取得 \PkVThreeElevenBSpd{} 阶段~1 提速（\PkVThreeNineSOneSixty{} $\to$ \PkVThreeElevenBSOneSixty{}），却在 3--4 设备异构指令上暴露多设备笛卡尔积叠加瓶颈。
 \end{abstract}
 
 \section{引言（Introduction）}
@@ -497,6 +497,9 @@ AR+GBNF W4A16 QAT & 33.33\% & \textbf{65.00\%} & \textbf{+31.67~pp} & \multicolu
 
 \paragraph{结论。}
 本文提出\textbf{指针-槽位解码（PSD）}，以标准因果注意力、零词表扩展与超轻 FP32 外部头（0.3B \HomeRThreeHeadsMb{}；4B \FourBHeadsFpMb{} [\FourBHeadsPct{}]），在单一骨干与单一 KV 缓存内桥接了预填充决策模型与受限自回归解码。跨越 0.3B--4B 同机单卡评测与真实 4-bit 端侧运行时的系统实验表明，PSD 在大型近邻目录精度、排列稳定性（4B GUI \GuiFourBPsdQatFlip{} 翻转与 \GuiFourBPsdQatNonEsc{} 非升级准确率）、概率校准、零 token 早退加速（$3.05\times$--$3.42\times$）与超紧凑端侧落地（\HomeRThreeDiskQatMb{} 磁盘 / \HomeRThreeQatRss{} RSS）上具有显著优势；结合对 BFCL~v4 能力边界与 $O(N)$ vs.\ $O(1)$ 前缀键相变的坦诚机理剖析，为低比特智能体结构化执行奠定了可复现的工程蓝图。
+
+\paragraph{可复现性与开源发布。}
+全部源码、确定性论文资产脚本与干净评测日志均以 Apache-2.0 协议公开于 \url{https://github.com/yes999zc/pointer-slot-decoding}，并由 Zenodo 永久归档（概念 DOI：\texttt{10.5281/zenodo.25436807}）。经实测验证的 \texttt{MNN-Pocket-0.3B} MCP+PSD 开源权重（BF16 与 W4A16 骨干及 \HomeRThreeHeadsMb{} FP32 双外部头）已同步上线 Hugging Face（\url{https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp}）与 ModelScope（\url{https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp}）。在单卡 L4 独立重训导出中（\texttt{simulated\_bf16\_fake\_quant} 配合 \texttt{ptq\_valid\_floor}），该发布权重在 $N=600, K=32$ 上复现了 74.67\%（BF16）/ 70.00\%（W4A16）端到端准确率、0.00\% 幻觉与 100.00\% 拒答，并通过了 Apple Silicon MPS 实机 \texttt{demo.py} 验证（反事实拒答 0-token 早退耗时 105--126~ms）。
 
 \clearpage
 \bibliographystyle{plain}

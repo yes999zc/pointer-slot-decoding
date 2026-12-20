@@ -777,6 +777,216 @@ def _save_fused_ckpt(ckpt_dir: Path, fused_model: nn.Module, fused_heads: DualEx
     _save_json(ckpt_dir / "fused_meta.json", meta)
 
 
+def _save_and_verify_oss_ckpt_bundle(
+    bundle_dir: Path,
+    *,
+    config: ExperimentConfig,
+    tokenizer: Any,
+    fused_model: nn.Module,
+    fused_heads: DualExternalHeads,
+    qat_model: Optional[nn.Module],
+    qat_heads: Optional[DualExternalHeads],
+    s3a: Dict[str, Any],
+    s3b: Dict[str, Any],
+    s3c: Optional[Dict[str, Any]],
+    paradigms: Optional[Mapping[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Save standalone BF16 fused + Stage-3C QAT models/heads with quant_meta.json and reload verification."""
+    from transformers import AutoModelForCausalLM
+
+    bundle_dir.mkdir(parents=True, exist_ok=True)
+    export_dtype = torch.bfloat16
+
+    def _export_hf_model(model: nn.Module, dst_dir: Path) -> Dict[str, torch.Tensor]:
+        dst_dir.mkdir(parents=True, exist_ok=True)
+        cpu_copy = copy.deepcopy(model).to(device="cpu", dtype=export_dtype)
+        cpu_copy.eval()
+        cpu_copy.save_pretrained(dst_dir, safe_serialization=True)
+        if tokenizer is not None and hasattr(tokenizer, "save_pretrained"):
+            tokenizer.save_pretrained(dst_dir)
+        ref_sd = {k: v.detach().cpu() for k, v in cpu_copy.state_dict().items()}
+        del cpu_copy
+        return ref_sd
+
+    def _verify_hf_reload(dst_dir: Path, ref_sd: Mapping[str, torch.Tensor]) -> Dict[str, Any]:
+        reloaded = AutoModelForCausalLM.from_pretrained(str(dst_dir), torch_dtype=export_dtype)
+        rel_sd = reloaded.state_dict()
+        missing = sorted(set(ref_sd.keys()) - set(rel_sd.keys()))
+        unexpected = sorted(set(rel_sd.keys()) - set(ref_sd.keys()))
+        if missing or unexpected:
+            raise RuntimeError(
+                f"Checkpoint key mismatch in {dst_dir}: missing={missing[:5]}, unexpected={unexpected[:5]}"
+            )
+        max_diff = 0.0
+        for k, ref_t in ref_sd.items():
+            rel_t = rel_sd[k]
+            if tuple(rel_t.shape) != tuple(ref_t.shape):
+                raise RuntimeError(f"Shape mismatch for {k} in {dst_dir}: {rel_t.shape} != {ref_t.shape}")
+            if not bool(torch.isfinite(rel_t).all().item()):
+                raise RuntimeError(f"Non-finite tensor detected for {k} in {dst_dir}")
+            d = float((rel_t.float() - ref_t.float()).abs().max().item())
+            if d > max_diff:
+                max_diff = d
+        n_tensors = len(rel_sd)
+        del reloaded, rel_sd
+        if max_diff != 0.0:
+            raise RuntimeError(f"Reloaded weights in {dst_dir} differ from exported BF16 copy (max_diff={max_diff})")
+        return {"verified": True, "n_tensors": n_tensors, "dtype": str(export_dtype), "reload_max_abs_diff": max_diff}
+
+    def _verify_heads_reload(heads_path: Path, ref_heads: DualExternalHeads) -> Dict[str, Any]:
+        reloaded_h = DualExternalHeads.load_safetensors(heads_path, dropout=0.0, device="cpu")
+        ref_sd = {k: v.detach().cpu().float() for k, v in ref_heads.state_dict().items()}
+        rel_sd = {k: v.detach().cpu().float() for k, v in reloaded_h.state_dict().items()}
+        if set(ref_sd.keys()) != set(rel_sd.keys()):
+            raise RuntimeError(f"Head state_dict keys mismatch in {heads_path}")
+        max_diff = 0.0
+        for k, ref_t in ref_sd.items():
+            rel_t = rel_sd[k]
+            if not bool(torch.isfinite(rel_t).all().item()):
+                raise RuntimeError(f"Non-finite head tensor {k} in {heads_path}")
+            d = float((rel_t - ref_t).abs().max().item())
+            if d > max_diff:
+                max_diff = d
+        if max_diff != 0.0:
+            raise RuntimeError(f"Reloaded heads in {heads_path} differ (max_diff={max_diff})")
+        return {"verified": True, "n_tensors": len(rel_sd), "dtype": "torch.float32", "reload_max_abs_diff": max_diff}
+
+    def _heads_meta_payload(
+        heads: DualExternalHeads,
+        stage_summary: Dict[str, Any],
+        paradigm_key: str,
+    ) -> Dict[str, Any]:
+        cal_params = None
+        if paradigms and paradigm_key in paradigms:
+            cal_params = paradigms[paradigm_key].get("calibration", {}).get("fitted_params")
+        return {
+            "experiment_name": config.experiment_name,
+            "benchmark": config.benchmark,
+            "base_model": config.model_name_or_path,
+            "paradigm_key": paradigm_key,
+            "heads_file": "dual_heads.safetensors",
+            "dtype": "float32",
+            "architecture": {
+                "hidden_size": heads.hidden_size,
+                "proj_dim": heads.proj_dim,
+                "bottleneck": heads.bottleneck,
+                "num_routes": heads.num_routes,
+                "num_actions": heads.num_actions,
+                "use_rms_norm": heads.use_rms_norm,
+                "use_margin": heads.use_margin,
+                "margin_mode": heads.margin_mode,
+                "use_ptr_stats": heads.use_ptr_stats,
+                "use_weighted_hidden": heads.use_weighted_hidden,
+                "causal_order": config.train.causal_order,
+                "labeled_sentinels": config.train.labeled_sentinels,
+            },
+            "param_bytes_report": heads.param_bytes_report(),
+            "calibration_policy": cal_params,
+            "training": stage_summary,
+        }
+
+    # 1. Save & verify BF16 fused model + FP32 fused heads
+    fused_model_dir = bundle_dir / "fused_model"
+    fused_heads_dir = bundle_dir / "fused_heads"
+    fused_heads_path = fused_heads_dir / "dual_heads.safetensors"
+
+    fused_ref_sd = _export_hf_model(fused_model, fused_model_dir)
+    fused_model_ver = _verify_hf_reload(fused_model_dir, fused_ref_sd)
+
+    fused_heads.save_safetensors(fused_heads_path)
+    _save_json(
+        fused_heads_dir / "heads_meta.json",
+        _heads_meta_payload(fused_heads, {"stage_3a": s3a, "stage_3b": s3b}, "psd_bf16"),
+    )
+    fused_heads_ver = _verify_heads_reload(fused_heads_path, fused_heads)
+
+    report: Dict[str, Any] = {
+        "bundle_dir": str(bundle_dir),
+        "fused_model": {"path": str(fused_model_dir), **fused_model_ver},
+        "fused_heads": {"path": str(fused_heads_dir), **fused_heads_ver},
+    }
+
+    # 2. Save & verify Stage-3C QAT model + FP32 QAT heads + quant_meta.json
+    if qat_model is not None and qat_heads is not None:
+        qat_model_dir = bundle_dir / "qat_fused_model"
+        qat_heads_dir = bundle_dir / "qat_fused_heads"
+        qat_heads_path = qat_heads_dir / "dual_heads.safetensors"
+
+        qat_ref_sd = _export_hf_model(qat_model, qat_model_dir)
+        qat_model_ver = _verify_hf_reload(qat_model_dir, qat_ref_sd)
+
+        # Verify QAT backbone is distinct from BF16 fused backbone unless PTQ-valid floor fallback occurred
+        max_qat_vs_bf16_diff = max(
+            float((qat_ref_sd[k].float() - fused_ref_sd[k].float()).abs().max().item())
+            for k in qat_ref_sd
+        )
+        fell_back = bool((s3c or {}).get("fell_back_to_ptq_valid", False))
+        if (not fell_back) and max_qat_vs_bf16_diff == 0.0:
+            raise RuntimeError(
+                "QAT exported weights are identical to BF16 fused weights despite fell_back_to_ptq_valid=False!"
+            )
+
+        qat_heads.save_safetensors(qat_heads_path)
+        qat_heads_ver = _verify_heads_reload(qat_heads_path, qat_heads)
+
+        eval_prov = (
+            paradigms.get("psd_qat_w4a16", {}).get("quantization_provenance")
+            if paradigms
+            else None
+        ) or {
+            "quantization_backend": "simulated_bf16_fake_quant",
+            "is_real_int4_kernel": False,
+            "weight_storage_dtype": "bfloat16_rounded_w4a16_grid",
+        }
+        quant_meta: Dict[str, Any] = {
+            "schema_version": "psd.quant_meta.v1",
+            "experiment_name": config.experiment_name,
+            "benchmark": config.benchmark,
+            "base_model": config.model_name_or_path,
+            "quant_scheme": "zero_point_aligned_affine_w4a16",
+            "quant_bits": int(config.train.quant_bits),
+            "quant_group_size": int(config.train.quant_group_size),
+            "quantize_embed": bool(config.train.quantize_embed),
+            "quantize_lm_head": bool(config.train.quantize_embed),
+            "backbone_export_dtype": "bfloat16",
+            "backbone_weight_semantics": (
+                "Stage-3C Self-OPD QAT-adapted backbone weights stored in BF16 (unpacked). "
+                "Apply group-64 affine W4A16 quantization via ptrslot.benchmarks.baselines.prepare_w4a16_eval_model "
+                "(or MLX affine / MNN 4-bit block-64 export) for W4A16 deployment."
+            ),
+            "heads_export_dtype": "float32",
+            "heads_quantized": False,
+            "eval_quantization_provenance": eval_prov,
+            "stage_3c_selection": {
+                "selected_checkpoint": (s3c or {}).get("selected_checkpoint"),
+                "fell_back_to_ptq_valid": fell_back,
+                "ptq_valid_score": (s3c or {}).get("ptq_valid_score"),
+                "qat_valid_score": (s3c or {}).get("qat_valid_score"),
+            },
+            "max_abs_diff_vs_bf16_backbone": round(max_qat_vs_bf16_diff, 6),
+        }
+        _save_json(qat_model_dir / "quant_meta.json", quant_meta)
+        _save_json(qat_heads_dir / "quant_meta.json", quant_meta)
+        _save_json(
+            qat_heads_dir / "heads_meta.json",
+            _heads_meta_payload(qat_heads, {"stage_3c": s3c or {}}, "psd_qat_w4a16"),
+        )
+        report["qat_fused_model"] = {
+            "path": str(qat_model_dir),
+            "max_abs_diff_vs_bf16_backbone": round(max_qat_vs_bf16_diff, 6),
+            **qat_model_ver,
+        }
+        report["qat_fused_heads"] = {"path": str(qat_heads_dir), **qat_heads_ver}
+        del qat_ref_sd
+
+    del fused_ref_sd
+    _log(
+        f"[{config.experiment_name}] Saved & verified OSS checkpoint bundle -> {bundle_dir} "
+        f"(bf16 + {'qat' if qat_model is not None else 'no-qat'})"
+    )
+    return report
+
+
 def _load_fused_ckpt(
     ckpt_dir: Path,
     trainer: PSDTrainer,
@@ -830,6 +1040,7 @@ def run_batch1_task(
     base_model: Optional[nn.Module] = None,
     tokenizer: Optional[Any] = None,
     micro_batch_size: Optional[int] = None,
+    save_fused_ckpt: bool = False,
 ) -> Dict[str, Any]:
     """Execute one canonical Batch 1 task and persist its results_summary.json immediately."""
     t_start = time.perf_counter()
@@ -1000,9 +1211,27 @@ def run_batch1_task(
             device=device,
             include_pointer_only=True,
         )
+        saved_ckpt_meta: Optional[Dict[str, Any]] = None
+        if save_fused_ckpt:
+            saved_ckpt_meta = _save_and_verify_oss_ckpt_bundle(
+                out_dir / task_name,
+                config=config,
+                tokenizer=tokenizer,
+                fused_model=fused_model,
+                fused_heads=fused_heads,
+                qat_model=qat_model,
+                qat_heads=qat_heads,
+                s3a=s3a,
+                s3b=s3b,
+                s3c=s3c,
+                paradigms=paradigms,
+            )
         del fused_model, fused_heads, qat_model, qat_heads
         cleanup_cuda()
 
+        extra_meta: Dict[str, Any] = {"task_name": task_name}
+        if saved_ckpt_meta is not None:
+            extra_meta["saved_checkpoints"] = saved_ckpt_meta
         summary = _build_summary_dict(
             config,
             splits=splits,
@@ -1011,7 +1240,7 @@ def run_batch1_task(
             paradigms=paradigms,
             wall_sec=time.perf_counter() - t_start,
             device=device,
-            extra_meta={"task_name": task_name},
+            extra_meta=extra_meta,
         )
         _save_json(out_path, summary)
         _log(f"=== FINISHED {task_name} in {summary['runtime']['wall_sec']}s -> {out_path} ===")
@@ -1615,6 +1844,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         help="Optional micro-batch size override (preserves exact effective batch_size * grad_accum).",
     )
     ap.add_argument("--resume", action="store_true", help="Skip tasks whose results_summary.json already exists.")
+    ap.add_argument(
+        "--save-fused-ckpt",
+        action="store_true",
+        help="Save standalone BF16 fused_model/+fused_heads/ AND Stage-3C qat_fused_model/+qat_fused_heads/ with reload integrity check.",
+    )
     args = ap.parse_args(list(argv) if argv is not None else None)
 
     if args.mode == "smoke":
@@ -1650,6 +1884,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             ckpt_dir=args.ckpt_dir,
             device=dev,
             micro_batch_size=args.micro_batch_size,
+            save_fused_ckpt=bool(args.save_fused_ckpt),
         )
         return 0
 
@@ -1669,6 +1904,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             base_model=base_model,
             tokenizer=tokenizer,
             micro_batch_size=args.micro_batch_size,
+            save_fused_ckpt=bool(args.save_fused_ckpt),
         )
     return 0
 

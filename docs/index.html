@@ -23,7 +23,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230F766E'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='20' fill='%23FFFFFF'%3EP%3C/text%3E%3C/svg%3E">
   <meta name="description" content="Pointer-Slot Decoding (PSD): Unified single-backbone, single-KV structured execution for LLM agents across 0.3B and 4B scales with zero-token early exit and real 4-bit edge validation.">
   <meta property="og:title" content="Pointer-Slot Decoding (PSD)">
-  <meta property="og:description" content="Unified Single-Backbone, Single-KV Structured Execution for LLM Agents (v1.1.0, CONG ZHANG).">
+  <meta property="og:description" content="Unified Single-Backbone, Single-KV Structured Execution for LLM Agents (v1.1.1, CONG ZHANG).">
   <meta property="og:type" content="article">
   <meta property="og:image" content="https://yes999zc.github.io/pointer-slot-decoding/assets/fig1_architecture.png">
   <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
@@ -1314,7 +1314,7 @@
     <div class="container topbar-inner">
       <a class="wordmark" href="#top" aria-label="Pointer-Slot Decoding Home">
         <span>PSD</span>
-        <span class="wordmark-tag">v1.1.0</span>
+        <span class="wordmark-tag">v1.1.1</span>
       </a>
 
       <nav class="nav-links" aria-label="Primary sections">
@@ -1349,7 +1349,7 @@
     <section id="top" class="hero">
       <div class="container">
         <div class="hero-meta">
-          <span>v1.1.0</span>
+          <span>v1.1.1</span>
           <span aria-hidden="true">·</span>
           <span data-en>December 2026</span>
           <span data-zh>2026 年 12 月</span>
@@ -1374,13 +1374,13 @@
         </div>
 
         <div class="action-row">
-          <a class="pill pill-primary" href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.0/Pointer-Slot-Decoding_arXiv_v1.1.0_PubFigs.pdf" target="_blank" rel="noopener">
+          <a class="pill pill-primary" href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.1/Pointer-Slot-Decoding_arXiv_v1.1.1_PubFigs.pdf" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
               <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>
             </svg>
-            <span data-en>Paper PDF (v1.1.0)</span>
-            <span data-zh>论文 PDF (v1.1.0)</span>
+            <span data-en>Paper PDF (v1.1.1)</span>
+            <span data-zh>论文 PDF (v1.1.1)</span>
           </a>
 
           <a class="pill" href="https://doi.org/10.5281/zenodo.25436807" target="_blank" rel="noopener">
@@ -1400,17 +1400,22 @@
 
           <span class="action-break" aria-hidden="true"></span>
 
-          <a class="pill pill-status" href="https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">
+          <a class="pill" href="https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
               <path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12"/>
             </svg>
-            <span data-en>HF 0.3B Weights</span>
-            <span data-zh>HF 0.3B 权重</span>
-            <span class="pill-status-tag">
-              <span data-en>Coming Soon · Training on L4</span>
-              <span data-zh>即将发布 · L4 训练中</span>
-            </span>
+            <span data-en>Hugging Face · 0.3B Weights</span>
+            <span data-zh>Hugging Face · 0.3B 权重</span>
+          </a>
+
+          <a class="pill" href="https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+              <path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12"/>
+            </svg>
+            <span data-en>ModelScope · 0.3B Weights</span>
+            <span data-zh>ModelScope · 0.3B 权重</span>
           </a>
 
           <a class="pill pill-status" href="#endorsement">
@@ -2099,7 +2104,7 @@
         <div class="cite-grid">
           <div class="bibtex-box">
             <div class="bibtex-bar">
-              <span>BibTeX · Zenodo v1.1.0 (10.5281/zenodo.25436808)</span>
+              <span>BibTeX · Zenodo v1.1.1 (Concept DOI 10.5281/zenodo.25436807)</span>
               <button type="button" class="copy-btn" id="copy-bibtex-btn">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
@@ -2116,11 +2121,11 @@
   author        = {Zhang, Cong},
   year          = {2026},
   month         = dec,
-  version       = {v1.1.0},
+  version       = {v1.1.1},
   publisher     = {Zenodo},
-  doi           = {10.5281/zenodo.25436808},
-  url           = {https://doi.org/10.5281/zenodo.25436808},
-  note          = {Concept DOI: 10.5281/zenodo.25436807. Code and verified artifacts: https://github.com/yes999zc/pointer-slot-decoding}
+  doi           = {10.5281/zenodo.25436807},
+  url           = {https://doi.org/10.5281/zenodo.25436807},
+  note          = {Concept DOI (resolves to latest version; v1.1.0 DOI: 10.5281/zenodo.25436808). Code: https://github.com/yes999zc/pointer-slot-decoding | Open 0.3B Weights: https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp}
 }</pre>
           </div>
 
@@ -2130,12 +2135,12 @@
               <span data-zh>诚邀 arXiv 背书支持（cs.CL / cs.LG）</span>
             </h3>
             <p>
-              <span data-en>The clean <code>v1.1.0</code> manuscript—with Zenodo archival DOI (<code>10.5281/zenodo.25436807</code> / <code>25436808</code>), publication vector figures, and reproducible <code>pdflatex</code> source—is ready for arXiv submission. If you are an eligible arXiv endorser in <code>cs.CL</code> or <code>cs.LG</code> and find this work useful, an endorsement would be warmly appreciated.</span>
-              <span data-zh>干净的 <code>v1.1.0</code> 论文源码——已签发 Zenodo 永久 DOI（<code>10.5281/zenodo.25436807</code> / <code>25436808</code>）、完整发表级矢量图与可复现 <code>pdflatex</code> 投稿包——已准备就绪。如您具备 arXiv <code>cs.CL</code> 或 <code>cs.LG</code> 背书资格并认可本研究，非常欢迎通过邮件联系。</span>
+              <span data-en>The clean <code>v1.1.1</code> manuscript—with Zenodo archival Concept DOI (<code>10.5281/zenodo.25436807</code>), publication vector figures, live open-source 0.3B weights, and reproducible <code>pdflatex</code> source—is ready for arXiv submission. If you are an eligible arXiv endorser in <code>cs.CL</code> or <code>cs.LG</code> and find this work useful, an endorsement would be warmly appreciated.</span>
+              <span data-zh>干净的 <code>v1.1.1</code> 论文源码——已签发 Zenodo 永久概念 DOI（<code>10.5281/zenodo.25436807</code>）、完整发表级矢量图、已上线 0.3B 开源权重与可复现 <code>pdflatex</code> 投稿包——已准备就绪。如您具备 arXiv <code>cs.CL</code> 或 <code>cs.LG</code> 背书资格并认可本研究，非常欢迎通过邮件联系。</span>
             </p>
             <p>
-              <span data-en><strong>Open Weights Status:</strong> Verified <code>MNN-Pocket-0.3B</code> MCP + PSD checkpoints (BF16 + W4A16 QAT + FP32 heads) are currently training on L4 for <a href="https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">Hugging Face release</a>.</span>
-              <span data-zh><strong>开源权重动态：</strong> 可复现的 <code>MNN-Pocket-0.3B</code> MCP + PSD 权重（BF16 + W4A16 QAT + FP32 头部）正在 L4 上训练验证，完成后即刻上线 <a href="https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">Hugging Face 仓库</a>。</span>
+              <span data-en><strong>Open Weights Live (Apache-2.0):</strong> Verified <code>MNN-Pocket-0.3B</code> MCP + PSD checkpoints (<code>BF16</code> + <code>W4A16</code> + <code>2.04 MB</code> FP32 heads; L4 reproduced <code>74.67%</code> BF16 / <code>70.00%</code> W4A16 E2E, <code>0.00%</code> halluc., <code>100.00%</code> abstain; live Apple Silicon MPS <code>demo.py</code> 0-token abstain in <code>105–126 ms</code>) are live on <a href="https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">Hugging Face</a> and <a href="https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">ModelScope</a>.</span>
+              <span data-zh><strong>开源权重已上线（Apache-2.0）：</strong> 经实测验证的 <code>MNN-Pocket-0.3B</code> MCP + PSD 权重（<code>BF16</code> + <code>W4A16</code> + <code>2.04 MB</code> FP32 双外部头；L4 复现 <code>74.67%</code> BF16 / <code>70.00%</code> W4A16 E2E、<code>0.00%</code> 幻觉、<code>100.00%</code> 拒答；Apple Silicon MPS 实机 <code>demo.py</code> 0-token 早退 <code>105–126 ms</code>）现已同步上线 <a href="https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">Hugging Face</a> 与 <a href="https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">ModelScope</a>。</span>
             </p>
             <div class="endorsement-actions">
               <a class="pill pill-primary" href="mailto:zhangcong1985@gmail.com?subject=arXiv%20Endorsement%20for%20Pointer-Slot%20Decoding%20(PSD)">
@@ -2168,7 +2173,9 @@
       <div class="footer-links">
         <a href="https://github.com/yes999zc/pointer-slot-decoding" target="_blank" rel="noopener">GitHub</a>
         <a href="https://doi.org/10.5281/zenodo.25436807" target="_blank" rel="noopener">Zenodo Concept DOI</a>
-        <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.0/Pointer-Slot-Decoding_arXiv_v1.1.0_PubFigs.pdf" target="_blank" rel="noopener">PDF v1.1.0</a>
+        <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.1/Pointer-Slot-Decoding_arXiv_v1.1.1_PubFigs.pdf" target="_blank" rel="noopener">PDF v1.1.1</a>
+        <a href="https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">Hugging Face</a>
+        <a href="https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">ModelScope</a>
         <a href="https://github.com/yes999zc/pointer-slot-decoding/blob/main/LICENSE" target="_blank" rel="noopener">LICENSE</a>
       </div>
     </div>
