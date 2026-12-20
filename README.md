@@ -271,6 +271,17 @@ Real 4-bit C++ MNN (`MNN-Pocket-0.3B`, Apple Silicon CPU, `--threads 8 --warm-pr
 
 ---
 
+<a id="model-zoo"></a>
+## Open-Source Model Zoo
+
+All model binaries are hosted on **Hugging Face** and **ModelScope** (never stored in Git); runnable inference examples live in [`examples/`](examples/):
+
+| Checkpoint | Base Backbone | External FP32 Heads | Benchmark (`K=32`) | Verified L4 Metrics (`N=600`) | Download & Demo |
+| :--- | :--- | :---: | :--- | :--- | :--- |
+| **PSD-0.3B-MCP** *(Apache-2.0)* | `taobao-mnn/MNN-Pocket-0.3B` (`361.6M`) | **`2.04 MB`** (`509,984` params) | Multi-Server MCP (`bfcl_mcp`) | BF16 **`74.67%`** E2E / W4A16† `70.00%` · **`0.00%`** halluc. · **`100.00%`** abstain (`105–126 ms`, `0` tok on Mac MPS) | [Hugging Face](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp) · [ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp) · [`demo_mcp_03b.py`](examples/demo_mcp_03b.py) |
+
+---
+
 <a id="quickstart"></a>
 ## Quickstart
 
@@ -283,12 +294,16 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev,paper]"
 ```
 
-### 2. Open-Source `0.3B` Weights Quickstart (Hugging Face / ModelScope)
+### 2. Run the Open-Source `0.3B` Checkpoint Locally (CUDA / Apple MPS / CPU)
 
 ```bash
+# Download from Hugging Face (or ModelScope mirror)
 huggingface-cli download Bask2021/pointer-slot-decoding-0.3b-mcp --local-dir ./psd-0.3b-mcp
-# Or ModelScope mirror: modelscope download --model CONG_ZHANG/pointer-slot-decoding-0.3b-mcp --local_dir ./psd-0.3b-mcp
-python3 ./psd-0.3b-mcp/demo.py --model-dir ./psd-0.3b-mcp --variant bf16
+# ModelScope mirror:
+# modelscope download --model CONG_ZHANG/pointer-slot-decoding-0.3b-mcp --local_dir ./psd-0.3b-mcp
+
+# Run bundled K=32 exec + 0-token counterfactual abstain demo
+python3 examples/demo_mcp_03b.py --model-dir ./psd-0.3b-mcp --variant bf16
 ```
 
 ### 3. Zero-GPU Verification & Paper Asset Pipeline
@@ -312,10 +327,13 @@ pointer-slot-decoding/
 ├── LICENSE / CITATION.cff / pyproject.toml  # Apache-2.0, CFF 1.2.0 metadata & packaging
 ├── configs/                                 # scales/, official_bfcl/, ablations/ (A1-A4)
 ├── docs/
+│   ├── CNAME                                # Custom domain (psd.bakeyzhang.dev)
 │   ├── index.html                           # Live bilingual GitHub Pages project site
 │   ├── assets/                              # 9 high-DPI PNG figures (7 paper + 2 EN/ZH overview)
 │   ├── METHODOLOGY.md                       # Mathematical & architectural specification
 │   └── ARXIV_OUTLINE.md / MILESTONES.md     # Paper outline & phase roadmap
+├── examples/
+│   └── demo_mcp_03b.py                      # Local K=32 MCP inference demo (CUDA / Apple MPS / CPU)
 ├── experiments/
 │   ├── benchmark1_home_control/             # Read-only anonymized 4-bit MLX & C++ MNN aggregates
 │   ├── phase4b_clean/                       # Canonical A100 4B MCP/GUI + 0.3B/4B Official BFCL v4 JSONs

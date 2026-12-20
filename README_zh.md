@@ -271,6 +271,17 @@ PSD 直接运行在标准因果解码器（`MNN-Pocket-0.3B`、`Qwen3-4B`）之�
 
 ---
 
+<a id="model-zoo"></a>
+## 开源权重一览（Model Zoo）
+
+所有大权重文件均托管于 **Hugging Face** 与 **魔搭 ModelScope**（不占 Git 仓库体积），配套可运行推理示例位于 [`examples/`](examples/)：
+
+| 开源模型 | 底座模型 | 外部 FP32 头 | 适用基准（`K=32`） | L4 实测复现指标（`N=600`） | 下载与示例 |
+| :--- | :--- | :---: | :--- | :--- | :--- |
+| **PSD-0.3B-MCP** *（Apache-2.0）* | `taobao-mnn/MNN-Pocket-0.3B`（`361.6M`） | **`2.04 MB`**（`509,984` 参数） | 多服务器 MCP（`bfcl_mcp`） | BF16 **`74.67%`** E2E / W4A16† `70.00%` · **`0.00%`** 幻觉 · **`100.00%`** 拒答（Mac MPS `105–126 ms`、`0` token 早退） | [Hugging Face](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp) · [魔搭 ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp) · [`demo_mcp_03b.py`](examples/demo_mcp_03b.py) |
+
+---
+
 <a id="quickstart"></a>
 ## 快速上手
 
@@ -283,12 +294,16 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev,paper]"
 ```
 
-### 2. 开源 `0.3B` 权重快速体验（Hugging Face / ModelScope）
+### 2. 本地体验开源 `0.3B` 权重（支持 CUDA / Apple MPS / CPU）
 
 ```bash
+# 从 Hugging Face 下载（或使用下方魔搭镜像）
 huggingface-cli download Bask2021/pointer-slot-decoding-0.3b-mcp --local-dir ./psd-0.3b-mcp
-# 或使用魔搭 ModelScope 镜像：modelscope download --model CONG_ZHANG/pointer-slot-decoding-0.3b-mcp --local_dir ./psd-0.3b-mcp
-python3 ./psd-0.3b-mcp/demo.py --model-dir ./psd-0.3b-mcp --variant bf16
+# 魔搭 ModelScope 镜像：
+# modelscope download --model CONG_ZHANG/pointer-slot-decoding-0.3b-mcp --local_dir ./psd-0.3b-mcp
+
+# 运行 K=32 工具调用 + 0-token 反事实拒答实测脚本
+python3 examples/demo_mcp_03b.py --model-dir ./psd-0.3b-mcp --variant bf16
 ```
 
 ### 3. 零 GPU 全量本地验证与论文资产校验
@@ -312,10 +327,13 @@ pointer-slot-decoding/
 ├── LICENSE / CITATION.cff / pyproject.toml  # Apache-2.0 协议、CFF 1.2.0 元数据与包配置
 ├── configs/                                 # scales/、official_bfcl/、ablations/ (A1-A4)
 ├── docs/
+│   ├── CNAME                                # 自定义域名配置（psd.bakeyzhang.dev）
 │   ├── index.html                           # 双语 GitHub Pages 学术展示页源码
 │   ├── assets/                              # 9 张高分辨率 PNG 图表（7 张论文图 + 2 张中英原理图）
 │   ├── METHODOLOGY.md                       # 完整数学公式与架构设计规范
 │   └── ARXIV_OUTLINE.md / MILESTONES.md     # 论文大纲与阶段路线图
+├── examples/
+│   └── demo_mcp_03b.py                      # 本地 K=32 MCP 推理示例脚本（CUDA / Apple MPS / CPU）
 ├── experiments/
 │   ├── benchmark1_home_control/             # 严格只读匿名化 4-bit MLX 与 C++ MNN 端侧汇总
 │   ├── phase4b_clean/                       # 标准 A100 4B MCP/GUI 及 0.3B/4B 官方 BFCL v4 结果 JSON
