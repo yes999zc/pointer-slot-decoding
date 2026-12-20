@@ -1,0 +1,2467 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (function () {
+      try {
+        var cs = localStorage.getItem('psd-color-scheme');
+        if (cs === 'light' || cs === 'dark') {
+          document.querySelector('meta[name="color-scheme"]').content = cs;
+        }
+        var lang = localStorage.getItem('psd-lang');
+        if (lang === 'zh' || lang === 'en') {
+          document.documentElement.dataset.lang = lang;
+          document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <title>Pointer-Slot Decoding (PSD) — Unified Single-Backbone, Single-KV Structured Execution</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230F766E'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='20' fill='%23FFFFFF'%3EP%3C/text%3E%3C/svg%3E">
+  <meta name="description" content="Pointer-Slot Decoding (PSD): Unified single-backbone, single-KV structured execution for LLM agents across 0.3B and 4B scales with zero-token early exit and real 4-bit edge validation.">
+  <meta property="og:title" content="Pointer-Slot Decoding (PSD)">
+  <meta property="og:description" content="Unified Single-Backbone, Single-KV Structured Execution for LLM Agents (v1.1.0, CONG ZHANG).">
+  <meta property="og:type" content="article">
+  <meta property="og:image" content="https://yes999zc.github.io/pointer-slot-decoding/assets/fig1_architecture.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400&display=swap">
+  <style>
+    :root {
+      color-scheme: light dark;
+      /* Semantic Palette — Okabe-Ito Nature/NeurIPS Editorial */
+      --bg: light-dark(#FAFAF9, #0B1120);
+      --surface: light-dark(#FFFFFF, #111827);
+      --surface-muted: light-dark(#F3F4F2, #172033);
+      --surface-code: light-dark(#F6F7F5, #0E1626);
+      --ink: light-dark(#0F172A, #F1F5F9);
+      --ink-secondary: light-dark(#334155, #CBD5E1);
+      --ink-muted: light-dark(#526071, #94A3B8);
+      --border: light-dark(#E2E8F0, #233044);
+      --border-strong: light-dark(#CBD5E1, #334155);
+
+      --teal: light-dark(#0F766E, #2DD4BF);
+      --teal-hover: light-dark(#115E59, #5EEAD4);
+      --teal-ink: light-dark(#FFFFFF, #042F2E);
+      --teal-wash: light-dark(#F0FDFA, rgba(45, 212, 191, 0.11));
+      --teal-border: light-dark(#99F6E4, rgba(45, 212, 191, 0.32));
+
+      --blue: light-dark(#0072B2, #38BDF8);
+      --blue-wash: light-dark(#F0F9FF, rgba(56, 189, 248, 0.10));
+      --blue-border: light-dark(#BAE6FD, rgba(56, 189, 248, 0.30));
+
+      --vermilion: light-dark(#D55E00, #FB923C);
+      --vermilion-wash: light-dark(#FFF7ED, rgba(251, 146, 60, 0.11));
+      --vermilion-border: light-dark(#FED7AA, rgba(251, 146, 60, 0.32));
+
+      --shadow-plate: light-dark(0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.35));
+      --shadow-dialog: 0 24px 64px rgba(2, 6, 23, 0.45);
+      --topbar-bg: light-dark(rgba(250, 250, 249, 0.88), rgba(11, 17, 32, 0.88));
+
+      --font-serif: 'Newsreader', Georgia, 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+      --max-w: 1080px;
+      --measure: 70ch;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-pill: 999px;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+    }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 4.75rem;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 1rem;
+      line-height: 1.68;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    html[data-lang="zh"] body {
+      line-height: 1.78;
+    }
+
+    /* Language switching */
+    html[data-lang="en"] [data-zh],
+    html[data-lang="zh"] [data-en] {
+      display: none !important;
+    }
+
+    /* Browser surfaces themed to palette */
+    ::selection {
+      background: var(--teal-wash);
+      color: var(--teal);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--teal);
+      outline-offset: 2px;
+      border-radius: 3px;
+    }
+
+    a {
+      color: var(--blue);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.2em;
+    }
+    a:hover {
+      color: var(--teal);
+    }
+
+    code, .mono {
+      font-family: var(--font-mono);
+      font-size: 0.875em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: absolute;
+      inset-inline-start: 1rem;
+      inset-block-start: -3.5rem;
+      z-index: 200;
+      padding: 0.5rem 0.9rem;
+      background: var(--teal);
+      color: var(--teal-ink);
+      border-radius: var(--radius-sm);
+      font-weight: 500;
+      text-decoration: none;
+    }
+    .skip-link:focus {
+      inset-block-start: 0.75rem;
+    }
+
+    .container {
+      width: min(100% - 2rem, var(--max-w));
+      margin-inline: auto;
+    }
+
+    /* Sticky Minimal Top Bar */
+    .topbar {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 50;
+      background: var(--topbar-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-block-end: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      min-block-size: 3.5rem;
+    }
+
+    .wordmark {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.45rem;
+      color: var(--ink);
+      text-decoration: none;
+      font-family: var(--font-serif);
+      font-weight: 600;
+      font-size: 1.15rem;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    .wordmark:hover { color: var(--teal); }
+    .wordmark-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--teal);
+      background: var(--teal-wash);
+      border: 1px solid var(--teal-border);
+      padding: 0.1rem 0.42rem;
+      border-radius: var(--radius-pill);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav-links::-webkit-scrollbar { display: none; }
+    .nav-links a {
+      color: var(--ink-secondary);
+      text-decoration: none;
+      font-size: 0.875rem;
+      font-weight: 500;
+      padding: 0.35rem 0.65rem;
+      border-radius: var(--radius-sm);
+      white-space: nowrap;
+      transition: color 140ms ease, background-color 140ms ease;
+    }
+    .nav-links a:hover {
+      color: var(--ink);
+      background: var(--surface-muted);
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      padding: 2px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      background: var(--surface);
+    }
+    .lang-btn {
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.24rem 0.62rem;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+    .lang-btn[aria-pressed="true"] {
+      background: var(--teal);
+      color: var(--teal-ink);
+    }
+
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      inline-size: 2rem;
+      block-size: 2rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: border-color 140ms ease, color 140ms ease;
+    }
+    .theme-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    /* Reflect light/dark icon branch via CSS color-scheme without relying only on JS class */
+    .theme-btn .icon-sun { display: none; }
+    .theme-btn .icon-moon { display: block; }
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-btn .icon-sun { display: block; }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-btn .icon-moon { display: none; }
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-btn .icon-sun { display: block; }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-btn .icon-moon { display: none; }
+
+    /* Academic Hero */
+    .hero {
+      padding-block: clamp(2.5rem, 5vw, 4rem) clamp(2rem, 4vw, 3rem);
+      text-align: center;
+    }
+
+    .hero-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      color: var(--teal);
+      background: var(--teal-wash);
+      border: 1px solid var(--teal-border);
+      border-radius: var(--radius-pill);
+      padding: 0.22rem 0.8rem;
+      margin-block-end: 1.15rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hero h1 {
+      margin: 0 auto 0.65rem;
+      max-inline-size: 22ch;
+      font-family: var(--font-serif);
+      font-size: clamp(2.15rem, 4.6vw, 3.35rem);
+      font-weight: 600;
+      line-height: 1.1;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+      color: var(--ink);
+    }
+
+    .hero-subtitle {
+      margin: 0 auto 1.35rem;
+      max-inline-size: 58ch;
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: clamp(1.1rem, 2vw, 1.35rem);
+      line-height: 1.42;
+      color: var(--ink-secondary);
+      text-wrap: balance;
+    }
+    html[data-lang="zh"] .hero-subtitle {
+      font-style: normal;
+      letter-spacing: 0.01em;
+    }
+
+    .author-block {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem 0.9rem;
+      font-size: 0.95rem;
+      color: var(--ink-secondary);
+      margin-block-end: 1.65rem;
+    }
+    .author-name {
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: 0.02em;
+    }
+    .author-sep {
+      color: var(--border-strong);
+      user-select: none;
+    }
+    .author-email {
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      color: var(--ink-secondary);
+      text-decoration: none;
+    }
+    .author-email:hover {
+      color: var(--teal);
+      text-decoration: underline;
+    }
+
+    /* Action Pills */
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.55rem;
+      max-inline-size: 860px;
+      margin: 0 auto 2.25rem;
+    }
+    .action-break {
+      flex-basis: 100%;
+      block-size: 0;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.56rem 1rem;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.875rem;
+      font-weight: 500;
+      text-decoration: none;
+      line-height: 1.2;
+      transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease, transform 140ms ease;
+    }
+    .pill:hover {
+      border-color: var(--teal);
+      color: var(--teal);
+      transform: translateY(-1px);
+    }
+    .pill svg {
+      inline-size: 1rem;
+      block-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .pill-primary {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: var(--teal-ink);
+    }
+    .pill-primary:hover {
+      background: var(--teal-hover);
+      border-color: var(--teal-hover);
+      color: var(--teal-ink);
+    }
+
+    .pill-status {
+      border-style: dashed;
+      color: var(--ink-secondary);
+    }
+    .pill-status-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 0.1rem 0.45rem;
+      border-radius: var(--radius-pill);
+      background: var(--vermilion-wash);
+      color: var(--vermilion);
+      border: 1px solid var(--vermilion-border);
+    }
+    .pill-status-tag.is-blue {
+      background: var(--blue-wash);
+      color: var(--blue);
+      border-color: var(--blue-border);
+    }
+
+    /* 4-KPI Architectural Ledger Strip */
+    .kpi-ledger {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-block: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: var(--radius-md);
+      border-inline: 1px solid var(--border);
+      box-shadow: var(--shadow-plate);
+      text-align: left;
+      overflow: hidden;
+    }
+
+    .kpi-cell {
+      padding: 1.15rem 1.25rem;
+      position: relative;
+    }
+    .kpi-cell + .kpi-cell {
+      border-inline-start: 1px solid var(--border);
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-size: clamp(1.25rem, 2.2vw, 1.6rem);
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--teal);
+      line-height: 1.2;
+      margin-block-end: 0.35rem;
+    }
+    .kpi-cell:nth-child(2) .kpi-value { color: var(--blue); }
+    .kpi-cell:nth-child(3) .kpi-value { color: var(--teal); }
+    .kpi-cell:nth-child(4) .kpi-value { color: var(--ink); }
+
+    .kpi-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.35;
+      margin-block-end: 0.2rem;
+    }
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Sections */
+    .section {
+      padding-block: clamp(2.25rem, 4.5vw, 3.5rem);
+      border-block-start: 1px solid var(--border);
+    }
+    .section-tight-top {
+      padding-block-start: 0;
+      border-block-start: 0;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem 1.5rem;
+      margin-block-end: 1.5rem;
+    }
+
+    .section h2 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(1.55rem, 2.8vw, 2rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+
+    .section-lead {
+      margin: 0.45rem 0 0;
+      max-inline-size: var(--measure);
+      color: var(--ink-secondary);
+      font-size: 0.96rem;
+    }
+
+    /* Figure 1 Hero Plate & Figure Plates */
+    .fig-plate {
+      margin: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-plate);
+      overflow: hidden;
+    }
+
+    .fig-stage {
+      display: block;
+      inline-size: 100%;
+      padding: 0;
+      border: 0;
+      background: #FFFFFF;
+      cursor: zoom-in;
+      position: relative;
+      text-align: center;
+      color-scheme: light;
+    }
+
+    .fig-stage img {
+      display: block;
+      inline-size: 100%;
+      block-size: auto;
+      padding: clamp(0.65rem, 1.5vw, 1.25rem);
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .fig-stage:hover img {
+      transform: scale(1.008);
+    }
+
+    .fig-zoom-hint {
+      position: absolute;
+      inset-inline-end: 0.75rem;
+      inset-block-end: 0.75rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.28rem 0.65rem;
+      border-radius: var(--radius-pill);
+      background: rgba(15, 23, 42, 0.80);
+      color: #F8FAFC;
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
+      font-weight: 500;
+      opacity: 0.86;
+      transition: opacity 150ms ease, background-color 150ms ease;
+    }
+    .fig-stage:hover .fig-zoom-hint,
+    .fig-stage:focus-visible .fig-zoom-hint {
+      opacity: 1;
+      background: #0F766E;
+    }
+    .fig-zoom-hint svg {
+      inline-size: 0.85rem;
+      block-size: 0.85rem;
+    }
+
+    .fig-caption {
+      padding: 1rem 1.25rem;
+      border-block-start: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.885rem;
+      color: var(--ink-secondary);
+      line-height: 1.58;
+    }
+    .fig-caption strong {
+      color: var(--ink);
+    }
+
+    /* Editorial Prose (Abstract & Method) */
+    .prose-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 290px;
+      gap: 2.5rem;
+      align-items: start;
+    }
+
+    .prose {
+      max-inline-size: var(--measure);
+      font-size: 1.02rem;
+      color: var(--ink-secondary);
+    }
+    .prose p {
+      margin: 0 0 1.05rem;
+    }
+    .prose p:last-child {
+      margin-block-end: 0;
+    }
+    .prose strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .spec-aside {
+      border-inline-start: 1px solid var(--border);
+      padding-inline-start: 1.35rem;
+      font-size: 0.875rem;
+    }
+    .spec-aside h3 {
+      margin: 0 0 0.75rem;
+      font-family: var(--font-serif);
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .spec-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.75rem;
+    }
+    .spec-list li {
+      color: var(--ink-secondary);
+      line-height: 1.48;
+    }
+    .spec-term {
+      display: block;
+      font-weight: 600;
+      color: var(--ink);
+      margin-block-end: 0.1rem;
+    }
+
+    /* Architecture 3-Stage Sequence (genuine ordered execution stages) */
+    .stage-flow {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.25rem;
+      margin-block-start: 1.5rem;
+    }
+    .stage-step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.15rem 1.25rem;
+    }
+    .stage-num {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--teal);
+      margin-block-end: 0.35rem;
+    }
+    .stage-step:nth-child(2) .stage-num { color: var(--vermilion); }
+    .stage-step:nth-child(3) .stage-num { color: var(--blue); }
+    .stage-step h3 {
+      margin: 0 0 0.45rem;
+      font-family: var(--font-serif);
+      font-size: 1.12rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .stage-step p {
+      margin: 0;
+      font-size: 0.885rem;
+      color: var(--ink-secondary);
+      line-height: 1.55;
+    }
+
+    /* Interactive Results Tabs (Modern Web Guidance: ARIA tablist + underline indicator + until-found) */
+    .tabs-bar {
+      display: flex;
+      gap: 0.25rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+      border-block-end: 1px solid var(--border);
+      margin-block-end: 1.15rem;
+      scroll-snap-type: inline proximity;
+    }
+    .tabs-bar::-webkit-scrollbar { display: none; }
+
+    .tab-btn {
+      position: relative;
+      flex: none;
+      scroll-snap-align: start;
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      font-weight: 500;
+      padding: 0.7rem 1rem 0.78rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 140ms ease;
+    }
+    .tab-btn:hover {
+      color: var(--ink);
+    }
+    .tab-btn[aria-selected="true"] {
+      color: var(--teal);
+    }
+    /* Shape indicator (border on pseudo-element, WCAG 1.4.1 & Forced Colors safe) */
+    .tab-btn[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 2.5px solid var(--teal);
+    }
+
+    /* Disclosure Badges */
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-block-end: 0.9rem;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--ink-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+    .badge-teal {
+      background: var(--teal-wash);
+      border-color: var(--teal-border);
+      color: var(--teal);
+    }
+    .badge-vermilion {
+      background: var(--vermilion-wash);
+      border-color: var(--vermilion-border);
+      color: var(--vermilion);
+    }
+    .badge-blue {
+      background: var(--blue-wash);
+      border-color: var(--blue-border);
+      color: var(--blue);
+    }
+
+    /* Tab panel inner wrapper (per MWG: no padding/border directly on hidden=until-found panel) */
+    .panel-inner {
+      display: grid;
+      gap: 1rem;
+    }
+
+    /* Responsive Accessible Data Table */
+    .table-wrapper {
+      overflow-x: auto;
+      max-inline-size: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-plate);
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.855rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.data-table caption {
+      text-align: left;
+      padding: 0.8rem 1rem 0.65rem;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      border-block-end: 1px solid var(--border);
+      background: var(--surface-muted);
+    }
+
+    table.data-table thead th {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+      background: var(--surface-muted);
+      color: var(--ink);
+      font-weight: 600;
+      text-align: right;
+      padding: 0.68rem 0.75rem;
+      border-block-end: 1px solid var(--border-strong);
+      white-space: nowrap;
+    }
+    table.data-table thead th:first-child {
+      text-align: left;
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 3;
+    }
+
+    table.data-table tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      background: var(--surface);
+      text-align: left;
+      font-weight: 500;
+      color: var(--ink);
+      padding: 0.56rem 0.75rem;
+      border-block-end: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    table.data-table tbody td {
+      text-align: right;
+      padding: 0.56rem 0.75rem;
+      border-block-end: 1px solid var(--border);
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      font-family: var(--font-mono);
+      font-size: 0.815rem;
+    }
+
+    table.data-table tbody tr.group-row td {
+      text-align: left;
+      font-family: var(--font-sans);
+      font-style: italic;
+      font-weight: 600;
+      font-size: 0.83rem;
+      color: var(--ink);
+      background: var(--surface-muted);
+      padding: 0.55rem 0.75rem;
+    }
+
+    table.data-table tbody tr.row-psd th,
+    table.data-table tbody tr.row-psd td {
+      background: var(--teal-wash);
+    }
+    table.data-table tbody tr.row-psd th {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    table.data-table tbody tr:last-child th,
+    table.data-table tbody tr:last-child td {
+      border-block-end: 0;
+    }
+
+    .best {
+      color: var(--teal);
+      font-weight: 600;
+    }
+    .spd {
+      font-size: 0.74rem;
+      color: var(--teal);
+      margin-inline-start: 0.2rem;
+    }
+
+    .table-footnote {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      line-height: 1.58;
+      max-inline-size: 92ch;
+    }
+
+    /* 7-Figure Interactive Gallery */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.35rem;
+    }
+
+    .gallery-grid .fig-stage img {
+      aspect-ratio: 16 / 8.5;
+      object-fit: contain;
+      background: #FFFFFF;
+    }
+
+    /* Scientific Boundaries (Structured 3-Item Disclosures) */
+    .boundaries-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.25rem;
+      align-items: stretch;
+    }
+
+    .boundary-item {
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.25rem 1.3rem;
+    }
+
+    .boundary-tag {
+      align-self: flex-start;
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 500;
+      padding: 0.16rem 0.52rem;
+      border-radius: var(--radius-sm);
+      background: var(--vermilion-wash);
+      color: var(--vermilion);
+      border: 1px solid var(--vermilion-border);
+      margin-block-end: 0.65rem;
+    }
+    .boundary-tag.is-blue {
+      background: var(--blue-wash);
+      color: var(--blue);
+      border-color: var(--blue-border);
+    }
+    .boundary-tag.is-teal {
+      background: var(--teal-wash);
+      color: var(--teal);
+      border-color: var(--teal-border);
+    }
+
+    .boundary-item h3 {
+      margin: 0 0 0.55rem;
+      font-family: var(--font-serif);
+      font-size: 1.18rem;
+      font-weight: 600;
+      line-height: 1.28;
+      color: var(--ink);
+    }
+
+    .boundary-summary {
+      margin: 0 0 0.85rem;
+      font-size: 0.885rem;
+      color: var(--ink-secondary);
+      line-height: 1.58;
+    }
+
+    .boundary-details {
+      margin-block-start: auto;
+      border-block-start: 1px solid var(--border);
+      padding-block-start: 0.7rem;
+      font-size: 0.845rem;
+      color: var(--ink-secondary);
+    }
+
+    .boundary-details summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--teal);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      user-select: none;
+    }
+    .boundary-details summary::-webkit-details-marker { display: none; }
+    .boundary-details summary::after {
+      content: "+";
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      line-height: 1;
+    }
+    .boundary-details[open] summary::after {
+      content: "−";
+    }
+    .boundary-details ul {
+      margin: 0.65rem 0 0;
+      padding-inline-start: 1.15rem;
+      display: grid;
+      gap: 0.45rem;
+      line-height: 1.5;
+    }
+
+    /* Citation + Endorsement Layout */
+    .cite-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    .bibtex-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .bibtex-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.65rem 1rem;
+      border-block-end: 1px solid var(--border);
+      background: var(--surface-muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 500;
+      padding: 0.34rem 0.75rem;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+    }
+    .copy-btn:hover {
+      border-color: var(--teal);
+      color: var(--teal);
+    }
+    .copy-btn.is-copied {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: var(--teal-ink);
+    }
+    .copy-btn svg {
+      inline-size: 0.9rem;
+      block-size: 0.9rem;
+    }
+
+    .bibtex-pre {
+      margin: 0;
+      padding: 1.05rem 1.15rem;
+      overflow-x: auto;
+      background: var(--surface-code);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      line-height: 1.62;
+    }
+
+    .endorsement-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.35rem 1.4rem;
+      display: grid;
+      gap: 0.8rem;
+    }
+    .endorsement-card h3 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 1.22rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .endorsement-card p {
+      margin: 0;
+      font-size: 0.895rem;
+      color: var(--ink-secondary);
+      line-height: 1.6;
+    }
+    .endorsement-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      margin-block-start: 0.2rem;
+    }
+
+    /* Footer */
+    .footer {
+      border-block-start: 1px solid var(--border);
+      padding-block: 2rem 2.75rem;
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1.5rem;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .footer-links a {
+      color: var(--ink-muted);
+      text-decoration: none;
+    }
+    .footer-links a:hover {
+      color: var(--teal);
+      text-decoration: underline;
+    }
+
+    /* Native <dialog> Lightbox (Modern Web Guidance compliant) */
+    dialog.lightbox {
+      margin: auto;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      color: var(--ink);
+      max-inline-size: min(94vw, 1280px);
+      max-block-size: 92dvh;
+      box-shadow: var(--shadow-dialog);
+      overflow: hidden;
+    }
+    dialog.lightbox[open] {
+      display: flex;
+      flex-direction: column;
+    }
+    dialog.lightbox:modal {
+      overscroll-behavior: contain;
+    }
+    dialog.lightbox::backdrop {
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(4px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    .lb-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.75rem 1rem;
+      border-block-end: 1px solid var(--border);
+      background: var(--surface-muted);
+    }
+    .lb-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+    .lb-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-shrink: 0;
+    }
+    .lb-counter {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      padding-inline: 0.35rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .lb-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      inline-size: 2rem;
+      block-size: 2rem;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .lb-btn:hover {
+      border-color: var(--teal);
+      color: var(--teal);
+    }
+
+    .lb-body {
+      overflow: auto;
+      background: #FFFFFF;
+      color-scheme: light;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(0.65rem, 1.5vw, 1.25rem);
+      flex: 1 1 auto;
+      min-block-size: 0;
+    }
+    .lb-body img {
+      max-inline-size: 100%;
+      max-block-size: 68dvh;
+      block-size: auto;
+      inline-size: auto;
+      display: block;
+    }
+
+    .lb-footer {
+      padding: 0.85rem 1.15rem;
+      border-block-start: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.86rem;
+      color: var(--ink-secondary);
+      line-height: 1.55;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 960px) {
+      .kpi-ledger {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .kpi-cell:nth-child(3) {
+        border-inline-start: 0;
+        border-block-start: 1px solid var(--border);
+      }
+      .kpi-cell:nth-child(4) {
+        border-block-start: 1px solid var(--border);
+      }
+      .prose-grid {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+      }
+      .spec-aside {
+        border-inline-start: 0;
+        border-block-start: 1px solid var(--border);
+        padding-inline-start: 0;
+        padding-block-start: 1.25rem;
+      }
+      .stage-flow,
+      .boundaries-grid,
+      .cite-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .nav-links {
+        display: none;
+      }
+      .gallery-grid {
+        grid-template-columns: 1fr;
+      }
+      .kpi-ledger {
+        grid-template-columns: 1fr;
+      }
+      .kpi-cell + .kpi-cell {
+        border-inline-start: 0;
+        border-block-start: 1px solid var(--border);
+      }
+      .hero {
+        text-align: left;
+      }
+      .hero h1,
+      .hero-subtitle {
+        margin-inline: 0;
+      }
+      .author-block,
+      .action-row {
+        justify-content: flex-start;
+      }
+      .action-break {
+        display: none;
+      }
+      .author-sep-email {
+        display: none;
+      }
+      .author-email {
+        flex-basis: 100%;
+      }
+      .pill-status {
+        border-radius: 12px;
+        flex-wrap: wrap;
+        row-gap: 0.3rem;
+      }
+      .pill-status-tag {
+        border-radius: 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">
+    <span data-en>Skip to content</span>
+    <span data-zh>跳至正文</span>
+  </a>
+
+  <!-- Sticky Minimal Top Bar -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="wordmark" href="#top" aria-label="Pointer-Slot Decoding Home">
+        <span>PSD</span>
+        <span class="wordmark-tag">v1.1.0</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary sections">
+        <a href="#abstract"><span data-en>Abstract</span><span data-zh>摘要</span></a>
+        <a href="#architecture"><span data-en>Architecture</span><span data-zh>架构</span></a>
+        <a href="#results"><span data-en>Results</span><span data-zh>实验结果</span></a>
+        <a href="#figures"><span data-en>Figures</span><span data-zh>图表</span></a>
+        <a href="#boundaries"><span data-en>Boundaries</span><span data-zh>边界与洞察</span></a>
+        <a href="#bibtex"><span data-en>BibTeX</span><span data-zh>引用</span></a>
+      </nav>
+
+      <div class="topbar-controls">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" id="btn-lang-en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" id="btn-lang-zh" aria-pressed="false">中文</button>
+        </div>
+        <button type="button" class="theme-btn" id="theme-toggle" aria-label="Toggle color theme">
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- Academic Hero -->
+    <section id="top" class="hero">
+      <div class="container">
+        <div class="hero-meta">
+          <span>v1.1.0</span>
+          <span aria-hidden="true">·</span>
+          <span data-en>December 2026</span>
+          <span data-zh>2026 年 12 月</span>
+        </div>
+
+        <h1>Pointer-Slot Decoding (PSD)</h1>
+
+        <p class="hero-subtitle">
+          <span data-en>Unified Single-Backbone, Single-KV Structured Execution for LLM Agents</span>
+          <span data-zh>面向量化与多工具智能体的单骨干、单 KV 缓存统一结构化执行架构</span>
+        </p>
+
+        <div class="author-block">
+          <span class="author-name">CONG ZHANG</span>
+          <span class="author-sep" aria-hidden="true">·</span>
+          <span>
+            <span data-en>Independent Researcher</span>
+            <span data-zh>独立研究者</span>
+          </span>
+          <span class="author-sep author-sep-email" aria-hidden="true">·</span>
+          <a class="author-email" href="mailto:zhangcong1985@gmail.com">zhangcong1985@gmail.com</a>
+        </div>
+
+        <div class="action-row">
+          <a class="pill pill-primary" href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.0/Pointer-Slot-Decoding_arXiv_v1.1.0_PubFigs.pdf" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>
+            </svg>
+            <span data-en>Paper PDF (v1.1.0)</span>
+            <span data-zh>论文 PDF (v1.1.0)</span>
+          </a>
+
+          <a class="pill" href="https://doi.org/10.5281/zenodo.25436807" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+            </svg>
+            <span>Zenodo DOI</span>
+          </a>
+
+          <a class="pill" href="https://github.com/yes999zc/pointer-slot-decoding" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>
+            </svg>
+            <span>GitHub</span>
+          </a>
+
+          <span class="action-break" aria-hidden="true"></span>
+
+          <a class="pill pill-status" href="https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+              <path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12"/>
+            </svg>
+            <span data-en>HF 0.3B Weights</span>
+            <span data-zh>HF 0.3B 权重</span>
+            <span class="pill-status-tag">
+              <span data-en>Coming Soon · Training on L4</span>
+              <span data-zh>即将发布 · L4 训练中</span>
+            </span>
+          </a>
+
+          <a class="pill pill-status" href="#endorsement">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+            </svg>
+            <span>arXiv</span>
+            <span class="pill-status-tag is-blue">
+              <span data-en>Preprint In Progress · Endorsement Welcome</span>
+              <span data-zh>预印本投稿中 · 欢迎背书</span>
+            </span>
+          </a>
+        </div>
+
+        <!-- 4-KPI Architectural Ledger Strip -->
+        <div class="kpi-ledger" role="list" aria-label="Key benchmark highlights">
+          <div class="kpi-cell" role="listitem">
+            <div class="kpi-value">+10.50 pp</div>
+            <div class="kpi-label">
+              <span data-en>0.3B MCP W4A16 QAT vs. AR+GBNF</span>
+              <span data-zh>0.3B MCP W4A16 QAT 领先 AR+GBNF</span>
+            </div>
+            <div class="kpi-sub">
+              <span data-en>75.50% vs. 65.00% E2E (4B: +6.17 pp)</span>
+              <span data-zh>端到端 75.50% vs. 65.00%（4B：+6.17 pp）</span>
+            </div>
+          </div>
+
+          <div class="kpi-cell" role="listitem">
+            <div class="kpi-value">2.36×–2.58×</div>
+            <div class="kpi-label">
+              <span data-en>Faster GUI Warm Execution</span>
+              <span data-zh>GUI 热执行延迟提速</span>
+            </div>
+            <div class="kpi-sub">
+              <span data-en>2.97 vs. 11.88 Stage-2 tok (4B QAT)</span>
+              <span data-zh>4B QAT 阶段 2 仅 2.97 vs. 11.88 tokens</span>
+            </div>
+          </div>
+
+          <div class="kpi-cell" role="listitem">
+            <div class="kpi-value">3.05×–3.42×</div>
+            <div class="kpi-label">
+              <span data-en>Zero-Token Abstain Early Exit</span>
+              <span data-zh>0-Token 拒答早退加速</span>
+            </div>
+            <div class="kpi-sub">
+              <span data-en>55.5–74.3 ms across all 0.3B–4B tasks</span>
+              <span data-zh>覆盖全部 0.3B–4B 基准（55.5–74.3 ms）</span>
+            </div>
+          </div>
+
+          <div class="kpi-cell" role="listitem">
+            <div class="kpi-value">169.14 MB</div>
+            <div class="kpi-label">
+              <span data-en>Real Packed 4-Bit Apple MLX</span>
+              <span data-zh>真实打包 4-bit Apple MLX 端侧</span>
+            </div>
+            <div class="kpi-sub">
+              <span data-en>98.33% fixed E2E · 51.55 ms · 0.00% flip</span>
+              <span data-zh>98.33% E2E · 51.55 ms · 0.00% 翻转率</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Figure 1 Hero Stage -->
+    <section id="architecture" class="section section-tight-top">
+      <div class="container">
+        <figure class="fig-plate">
+          <button type="button" class="fig-stage" data-lightbox-index="0" aria-label="Zoom Figure 1: PSD Architecture">
+            <img src="assets/fig1_architecture.png" alt="Pointer-Slot Decoding (PSD) Single Backbone, Single KV Cache, Two-Stage Causal Execution Architecture" width="1565" height="871" fetchpriority="high">
+            <span class="fig-zoom-hint" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/></svg>
+              <span data-en>Click to inspect</span>
+              <span data-zh>点击放大查看</span>
+            </span>
+          </button>
+          <figcaption class="fig-caption">
+            <span data-en><strong>Figure 1 — Pointer-Slot Decoding (PSD) Architecture.</strong> Native LaTeX TikZ schematic of the single-backbone, single-KV causal execution pipeline. Standard causal self-attention runs with zero custom 2D masks and zero vocabulary expansion: Stage 1A scores cacheable catalog options via labeled sentinels and a lightweight FP32 unit-RMSNorm pointer head (2.04 MB at 0.3B; 5.90 MB [0.0367%] at 4B); Stage 1B routes <code>exec</code> / <code>abstain</code> / <code>escalate</code> using the multi-slot boundary margin Δ<sub>bnd</sub> (exiting in 0 decoded tokens on abstention/escalation); Stage 2 deterministically pins chosen slot IDs into the exact same KV cache and decodes compact grammar-constrained arguments.</span>
+            <span data-zh><strong>图 1 — 指针-槽位解码（PSD）单骨干、单 KV 缓存架构。</strong> 原生 LaTeX TikZ 绘制的两阶段因果执行管线。全流程复用标准因果自注意力，零自定义 2D 掩码、零词表扩展：阶段 1A 复用可缓存目录前缀并追加带标签选项哨兵，由超轻 FP32 单位 RMSNorm 指针头（0.3B 仅 2.04 MB；4B 仅 5.90 MB [0.0367%]）打分；阶段 1B 基于多槽位边界间隔 Δ<sub>bnd</sub> 路由 <code>exec</code> / <code>abstain</code> / <code>escalate</code>（拒答或升级时以 0 生成 token 早退）；阶段 2 在同一 KV 缓存中确定性钉住选中槽位 ID，仅解码紧凑的语法受限参数。</span>
+          </figcaption>
+        </figure>
+
+        <div class="stage-flow">
+          <article class="stage-step">
+            <div class="stage-num">Stage 1A</div>
+            <h3>
+              <span data-en>Cacheable Prefix &amp; Labeled Sentinels</span>
+              <span data-zh>可缓存目录前缀与带标签哨兵</span>
+            </h3>
+            <p>
+              <span data-en>Bit-identical warm KV reuse over <code>#0..#(K-1)</code>, followed by escaped query tokens and <code>&lt;|box_start|&gt;#i id [label]&lt;|box_end&gt;</code> sentinels scored by an FP32 unit-RMSNorm multi-label pointer head.</span>
+              <span data-zh>对 <code>#0..#(K-1)</code> 目录前缀进行比特级一致热 KV 复用，随后追加转义查询与带标签选项哨兵，由 FP32 单位 RMSNorm 多标签指针头独立打分。</span>
+            </p>
+          </article>
+
+          <article class="stage-step">
+            <div class="stage-num">Stage 1B</div>
+            <h3>
+              <span data-en>Boundary-Margin Cascade Gate</span>
+              <span data-zh>多槽位边界间隔级联门</span>
+            </h3>
+            <p>
+              <span data-en>In strict causal <code>entity_first</code> order, a compact FP32 MLP consumes <code>RMS(h_rt)</code>, pointer stats, active slot count, and Δ<sub>bnd</sub> = min(H) − max(M) to trigger 0-token early exit on <code>abstain</code>/<code>escalate</code>.</span>
+              <span data-zh>在严格因果 <code>entity_first</code> 顺序下，轻量 FP32 级联 MLP 结合 <code>RMS(h_rt)</code>、指针统计与多槽位边界间隔 Δ<sub>bnd</sub> = min(H) − max(M)，实现拒答与升级的 0-token 早退。</span>
+            </p>
+          </article>
+
+          <article class="stage-step">
+            <div class="stage-num">Stage 2</div>
+            <h3>
+              <span data-en>Single-KV Slot-Pinned Decoding</span>
+              <span data-zh>单 KV 执行器钉住槽位解码</span>
+            </h3>
+            <p>
+              <span data-en>On <code>exec</code>, the runtime pins selected IDs (single <code>#05={...}</code>, parallel, or repeated-tool array <code>#05=[{...},{...}]</code>) directly into the shared KV cache and decodes short BPE-safe Trie / BalancedJSON arguments.</span>
+              <span data-zh>进入 <code>exec</code> 后零重算复用阶段 1 KV 缓存，由执行器确定性钉住选中槽位 ID（支持单次、并行及同工具重复数组 <code>#05=[{...},{...}]</code>），仅对短参数执行受限解码。</span>
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Abstract -->
+    <section id="abstract" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>
+            <span data-en>Abstract</span>
+            <span data-zh>摘要</span>
+          </h2>
+        </div>
+
+        <div class="prose-grid">
+          <div class="prose">
+            <div data-en>
+              <p>Structured execution in LLM agents—grounding user intents to exact tools, devices, or UI controls from dynamic catalogs and emitting valid arguments—currently splits into two incomplete paradigms. <em>Prefill-only decision models</em> (e.g., Gemini Decision 2, Kev, Clef, GUI-JEV) score bounded options in a single pass with zero output tokens, yet cannot emit free-form JSON arguments or heterogeneous multi-target chains. Conversely, <em>autoregressive constrained decoding</em> (e.g., XGrammar, PTC-Decoder, FACT) guarantees syntax, yet incurs a constraint tax on small models, near-neighbor prefix confusion, catalog-permutation instability, and a 3× unconstrained hallucination surge (<code>3.33% → 10.00%</code>) under 4-bit post-training quantization (PTQ) at 0.3B scale.</p>
+              <p>We formalize <strong>Pointer-Slot Decoding (PSD)</strong>, a unified single-backbone, single-KV execution architecture built on standard causal self-attention with zero custom 2D masks and zero vocabulary expansion. Stage 1 appends labeled option sentinels ahead of a routing token over a cacheable catalog prefix, feeding lightweight FP32 unit-RMSNorm multi-label pointer and boundary-margin (Δ<sub>bnd</sub>) cascade heads (<code>2.04 MB</code> at 0.3B; <code>5.90 MB</code> [<code>0.0367%</code>] at 4B). On <code>abstain</code>/<code>escalate</code>, inference terminates with zero decoded tokens; on <code>exec</code>, Stage 2 deterministically pins chosen slot IDs inside the exact same KV cache and decodes only compact grammar-constrained arguments.</p>
+              <p>Across four zero-leakage benchmarks spanning a 13.3× parameter range (0.3B and 4B on identical <code>NVIDIA A100-SXM4-40GB</code> hardware, plus real packed 4-bit Apple MLX and C++ MNN edge runtimes), PSD consistently dominates large near-neighbor catalogs (<code>K=32–36</code>), cuts warm GUI execution latency by <code>2.36×–2.58×</code>, accelerates warm abstention by <code>3.05×–3.42×</code>, and candidly delineates two boundaries: small-<code>K</code> nested-JSON Official BFCL v4 (where PSD matches Stage-1 grounding yet trails <code>AR+GBNF PTQ</code> on AST due to smaller Stage-2 gradient budget) and the <em>O(N)</em>-suffix vs. <em>O(1)</em>-prefix-key Cartesian-product superposition phase transition on heterogeneous multi-device commands.</p>
+            </div>
+            <div data-zh>
+              <p>大语言模型智能体（LLM Agents）中的结构化执行——即将用户意图精准锚定到动态目录中的工具、设备或界面控件并输出合法参数——目前分裂为两种各自不完整的范式。<em>仅预填充决策模型</em>（如 Gemini Decision 2、Kev、Clef、GUI-JEV）在单次预填充中以零生成 token 完成有限选项打分，却无法输出自由形态 JSON 参数或异构多目标调用链；<em>自回归受限解码</em>（如 XGrammar、PTC-Decoder、FACT）虽能保证语法合法性，却在小模型上引发约束税、近邻前缀混淆、目录排列不稳定性，并在 0.3B 规模下因 4-bit PTQ 导致无约束幻觉激增 3 倍（<code>3.33% → 10.00%</code>）。</p>
+              <p>本文提出<strong>指针-槽位解码（Pointer-Slot Decoding, PSD）</strong>，一种基于标准因果自注意力、零自定义 2D 掩码、零词表扩展的单骨干、单 KV 缓存统一执行架构。阶段 1 在可缓存目录前缀之后追加带标签选项哨兵与路由 token，送入轻量级 FP32 单位 RMSNorm 多标签指针头与边界间隔（Δ<sub>bnd</sub>）级联门（0.3B 仅 <code>2.04 MB</code>；4B 仅 <code>5.90 MB</code> [<code>0.0367%</code>]）。在 <code>abstain</code>/<code>escalate</code> 时以零生成 token 早退；在 <code>exec</code> 时，阶段 2 在同一 KV 缓存中确定性钉住选中槽位 ID，仅解码紧凑的语法受限参数。</p>
+              <p>在跨越 13.3× 参数规模的四个零泄露基准上（0.3B 与 4B 同机 <code>NVIDIA A100-SXM4-40GB</code>，辅以真实打包 4-bit Apple MLX 与 C++ MNN 端侧实测），PSD 在大型近邻目录（<code>K=32–36</code>）上全面领先，带来 <code>2.36×–2.58×</code> 热 GUI 执行提速与 <code>3.05×–3.42×</code> 零 token 拒答早退加速；同时坦诚刻画两项科学边界：小目录深嵌套官方 BFCL v4 上阶段 2 参数梯度预算不足导致的 AST 差距，以及真实 4-bit C++ MNN 上 <em>O(N)</em> 后缀键与 <em>O(1)</em> 前缀键间的多设备笛卡尔积叠加相变。</p>
+            </div>
+          </div>
+
+          <aside class="spec-aside" aria-label="Verified Scope Summary">
+            <h3>
+              <span data-en>Verified Artifact Scope</span>
+              <span data-zh>实证范围与复现核验</span>
+            </h3>
+            <ul class="spec-list">
+              <li>
+                <span class="spec-term">
+                  <span data-en>Backbones (13.3× span)</span>
+                  <span data-zh>实证骨干（13.3× 参数跨度）</span>
+                </span>
+                <code>MNN-Pocket-0.3B</code> &amp; <code>Qwen3-4B</code>
+              </li>
+              <li>
+                <span class="spec-term">
+                  <span data-en>FP32 External Heads</span>
+                  <span data-zh>FP32 外部头开销</span>
+                </span>
+                <code>2.04 MB</code> (0.3B) · <code>5.90 MB</code> (<code>0.0367%</code>, 4B)
+              </li>
+              <li>
+                <span class="spec-term">
+                  <span data-en>Quantization Disclosure</span>
+                  <span data-zh>量化来源透明标注</span>
+                </span>
+                <span data-en>CUDA W4A16 uses <code>simulated_bf16_fake_quant</code>; real packed 4-bit verified on Apple MLX &amp; C++ MNN.</span>
+                <span data-zh>CUDA W4A16 为 <code>simulated_bf16_fake_quant</code>；真实打包 4-bit 由 Apple MLX 与 C++ MNN 独立实测。</span>
+              </li>
+              <li>
+                <span class="spec-term">
+                  <span data-en>Official Evaluator Parity</span>
+                  <span data-zh>官方评测器对齐</span>
+                </span>
+                <span data-en><code>100.00%</code> parity (0 / 1,893 disagreements) with <code>bfcl-eval==2026.3.23</code>.</span>
+                <span data-zh>与官方 <code>bfcl-eval==2026.3.23</code> 全量 1,893 条样本达成 <code>100.00%</code>（0 分歧）对齐。</span>
+              </li>
+            </ul>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Benchmark Results Table -->
+    <section id="results" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>
+              <span data-en>Benchmark Results</span>
+              <span data-zh>核心基准实验结果</span>
+            </h2>
+            <p class="section-lead">
+              <span data-en>100% numeric parity with <code>paper/tables/*.tex</code> and <code>generated_macros.tex</code>. Zero out-of-catalog hallucination (<code>0.00%</code>) across every constrained and PSD row.</span>
+              <span data-zh>与论文 <code>paper/tables/*.tex</code> 及 <code>generated_macros.tex</code> 保持 100% 字节级数值一致。全部受限与 PSD 评测行均保持 <code>0.00%</code> 越界幻觉。</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="tabs-bar" role="tablist" aria-label="Benchmark result views">
+          <button type="button" class="tab-btn" role="tab" id="tab-03b" aria-selected="true" tabindex="0">
+            <span data-en>0.3B Cross-Domain (MCP &amp; GUI)</span>
+            <span data-zh>0.3B 跨领域（MCP &amp; GUI）</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tab-4b" aria-selected="false" tabindex="-1">
+            <span data-en>4B Cross-Domain (MCP &amp; GUI)</span>
+            <span data-zh>4B 跨领域（MCP &amp; GUI）</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tab-home" aria-selected="false" tabindex="-1">
+            <span data-en>Smart-Home (Real 4-Bit MLX)</span>
+            <span data-zh>智能家居（真实 4-bit MLX）</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tab-bfcl" aria-selected="false" tabindex="-1">
+            <span data-en>Official BFCL v4 (0.3B &amp; 4B)</span>
+            <span data-zh>官方 BFCL v4（0.3B &amp; 4B）</span>
+          </button>
+        </div>
+
+        <!-- Panel 1: 0.3B -->
+        <div role="tabpanel" id="panel-03b" aria-labelledby="tab-03b" tabindex="0">
+          <div class="panel-inner">
+            <div class="badge-row">
+              <span class="badge badge-teal">MNN-Pocket-0.3B · Plan-A r2_fixed</span>
+              <span class="badge badge-vermilion">CUDA W4A16: simulated_bf16_fake_quant</span>
+              <span class="badge badge-blue">Non-Esc N=540 + Overall N=600</span>
+              <span class="badge">A100-SXM4-40GB · Halluc. 0.00%</span>
+            </div>
+            <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-03b">
+              <table class="data-table">
+                <caption id="cap-03b">
+                  <span data-en>Benchmark #2 (Unseen MCP Servers, K=32) and Benchmark #3 (Unseen GUI Apps, K=36) on MNN-Pocket-0.3B. Warm p50 latency in ms via torch.cuda.synchronize().</span>
+                  <span data-zh>基准 #2（未见 MCP 服务，K=32）与基准 #3（未见 GUI 应用，K=36），MNN-Pocket-0.3B 同机 A100-40GB 评测；热 p50 延迟单位为 ms。</span>
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col"><span data-en>Paradigm &amp; Precision</span><span data-zh>范式与精度</span></th>
+                    <th scope="col">E2E (600)</th>
+                    <th scope="col">Non-Esc (540)</th>
+                    <th scope="col">ID Exact</th>
+                    <th scope="col">Arg / Free</th>
+                    <th scope="col">Abstain</th>
+                    <th scope="col">3-Seed Flip</th>
+                    <th scope="col">OOF ECE</th>
+                    <th scope="col">Exec w.p50</th>
+                    <th scope="col">Abst. w.p50</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="group-row"><td colspan="10">Benchmark #2: Multi-Server MCP (K=32) — MNN-Pocket-0.3B (Plan-A r2_fixed)</td></tr>
+                  <tr><th scope="row">AR+GBNF (BF16)</th><td>71.67%</td><td>78.89%</td><td>76.17%</td><td>81.28%</td><td>72.67%</td><td>17.72%</td><td>0.1981</td><td>1265.6</td><td>211.8</td></tr>
+                  <tr><th scope="row">AR+GBNF (W4A16 PTQ†)</th><td>65.00%</td><td>72.22%</td><td>68.67%</td><td>67.69%</td><td>84.00%</td><td>15.06%</td><td>0.2637</td><td>1262.7</td><td>207.6</td></tr>
+                  <tr><th scope="row">AR+GBNF (W4A16 QAT†)</th><td>65.00%</td><td>72.22%</td><td>68.67%</td><td>67.69%</td><td>84.00%</td><td>15.06%</td><td>0.2637</td><td>1267.5</td><td>207.5</td></tr>
+                  <tr><th scope="row">Pointer-Only (BF16)</th><td>24.83%</td><td>27.59%</td><td>86.33%</td><td>N/A</td><td>99.33%</td><td>7.17%</td><td>0.6718</td><td>69.3</td><td>69.0</td></tr>
+                  <tr class="row-psd"><th scope="row">PSD (BF16)</th><td class="best">78.67%</td><td class="best">87.41%</td><td>85.83%</td><td>82.82%</td><td>99.33%</td><td>8.89%</td><td>0.1338</td><td>981.0</td><td>63.7</td></tr>
+                  <tr class="row-psd"><th scope="row">PSD (W4A16 PTQ†)</th><td>72.67%</td><td>80.74%</td><td>83.83%</td><td>73.85%</td><td>98.67%</td><td>9.39%</td><td>0.1743</td><td>1200.5</td><td>64.9</td></tr>
+                  <tr class="row-psd"><th scope="row">PSD (W4A16 QAT†)</th><td class="best">75.50%</td><td>81.48%</td><td>84.00%</td><td>75.38%</td><td>97.33%</td><td>11.22%</td><td>0.1655</td><td>1312.5</td><td class="best">68.0 <span class="spd">(3.05×)</span></td></tr>
+
+                  <tr class="group-row"><td colspan="10">Benchmark #3: GUI Element Control (K=36) — MNN-Pocket-0.3B (Plan-A r2_fixed)</td></tr>
+                  <tr><th scope="row">AR+GBNF (BF16)</th><td>80.50%</td><td>89.44%</td><td>81.17%</td><td>97.94%</td><td>98.00%</td><td>2.06%</td><td>0.1743</td><td>604.6</td><td>206.1</td></tr>
+                  <tr><th scope="row">AR+GBNF (W4A16 PTQ†)</th><td>81.00%</td><td>90.00%</td><td>81.33%</td><td>98.77%</td><td>99.33%</td><td>2.17%</td><td>0.1503</td><td>627.1</td><td>207.9</td></tr>
+                  <tr><th scope="row">AR+GBNF (W4A16 QAT†)</th><td>81.00%</td><td>90.00%</td><td>81.00%</td><td>98.35%</td><td>99.33%</td><td>2.50%</td><td>0.1689</td><td>611.0</td><td>209.0</td></tr>
+                  <tr><th scope="row">Pointer-Only (BF16)</th><td>48.50%</td><td>53.89%</td><td>88.83%</td><td>N/A</td><td>100.00%</td><td>0.89%</td><td>0.3905</td><td>63.2</td><td>62.8</td></tr>
+                  <tr class="row-psd"><th scope="row">PSD (BF16)</th><td class="best">88.67%</td><td class="best">98.52%</td><td>88.67%</td><td>99.18%</td><td>100.00%</td><td>1.00%</td><td>0.0588</td><td>228.7</td><td>63.2</td></tr>
+                  <tr class="row-psd"><th scope="row">PSD (W4A16 PTQ†)</th><td>87.50%</td><td>97.22%</td><td>87.50%</td><td>97.53%</td><td>100.00%</td><td>1.89%</td><td>0.0687</td><td>236.8</td><td>64.9</td></tr>
+                  <tr class="row-psd"><th scope="row">PSD (W4A16 QAT†)</th><td class="best">88.00%</td><td>97.78%</td><td>88.00%</td><td>98.77%</td><td>100.00%</td><td>1.61%</td><td>0.0775</td><td class="best">237.1 <span class="spd">(2.58×)</span></td><td class="best">64.4 <span class="spd">(3.25×)</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="table-footnote">
+              <span data-en>†All CUDA W4A16 PTQ/QAT rows use <code>simulated_bf16_fake_quant</code> (group-64 affine fake quantization in BF16 compute, <code>is_real_int4_kernel=False</code>). Full-parameter AR QAT matches PSD Stage-3C epoch budget, LR, and CF ratio. Non-Esc (N=540) excludes the 60-sample 2-template synthetic <code>escalate</code> slice.</span>
+              <span data-zh>†全部 CUDA W4A16 PTQ/QAT 均采用 <code>simulated_bf16_fake_quant</code>（BF16 算力下的 group-64 仿射伪量化，<code>is_real_int4_kernel=False</code>）。全参数 AR QAT 与 PSD 阶段 3C 对齐训练轮数、学习率与反事实比例。非升级切片（N=540）剔除了 60 条基于 2 套模板生成的合成 <code>escalate</code> 样本。</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Panel 2: 4B -->
+        <div role="tabpanel" id="panel-4b" aria-labelledby="tab-4b" hidden="until-found">
+          <div class="panel-inner">
+            <div class="badge-row">
+              <span class="badge badge-teal">Qwen3-4B · bf16_sr_full QAT</span>
+              <span class="badge badge-vermilion">CUDA W4A16: simulated_bf16_fake_quant</span>
+              <span class="badge badge-blue">Non-Esc N=540 transparency disclosed</span>
+              <span class="badge">FP32 Heads: 5.90 MB (0.0367%)</span>
+            </div>
+            <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-4b">
+              <table class="data-table">
+                <caption id="cap-4b">
+                  <span data-en>Benchmark #2 (Unseen MCP Servers, K=32) and Benchmark #3 (Unseen GUI Apps, K=36) on Qwen3-4B (A100-SXM4-40GB).</span>
+                  <span data-zh>基准 #2（未见 MCP 服务，K=32）与基准 #3（未见 GUI 应用，K=36），Qwen3-4B 同机 A100-40GB 评测。</span>
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col"><span data-en>Paradigm &amp; Precision</span><span data-zh>范式与精度</span></th>
+                    <th scope="col">E2E (600)</th>
+                    <th scope="col">Non-Esc (540)</th>
+                    <th scope="col">ID Exact</th>
+                    <th scope="col">Arg / Free</th>
+                    <th scope="col">Abstain</th>
+                    <th scope="col">Escalate</th>
+                    <th scope="col">3-Seed Flip</th>
+                    <th scope="col">OOF ECE</th>
+                    <th scope="col">Exec w.p50</th>
+                    <th scope="col">Abst. w.p50</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="group-row"><td colspan="11">Benchmark #2: Multi-Server MCP (K=32) — Qwen3-4B (bf16_sr_full QAT)</td></tr>
+                  <tr><th scope="row">AR+GBNF (BF16)</th><td class="best">97.67%</td><td>97.41%</td><td>97.67%</td><td>98.97%</td><td>93.33%</td><td>100.00%</td><td>3.06%</td><td>0.0138</td><td>1469.7</td><td>238.5</td></tr>
+                  <tr><th scope="row">AR+GBNF (W4A16 PTQ†)</th><td>96.83%</td><td>96.48%</td><td>97.17%</td><td>98.21%</td><td>92.00%</td><td>100.00%</td><td>3.61%</td><td>0.0204</td><td>1452.8</td><td>236.8</td></tr>
+                  <tr><th scope="row">AR+GBNF (W4A16 QAT†)</th><td>91.00%</td><td>90.00%</td><td>92.33%</td><td>97.69%</td><td>70.00%</td><td>100.00%</td><td>7.78%</td><td>0.0124</td><td>1454.7</td><td>239.3</td></tr>
+                  <tr><th scope="row">Pointer-Only (BF16)</th><td>32.00%</td><td>27.78%</td><td>97.00%</td><td>N/A</td><td>100.00%</td><td>70.00%</td><td>3.67%</td><td>0.6624</td><td>72.7</td><td>73.8</td></tr>
+                  <tr class="row-psd"><th scope="row">PSD (BF16)</th><td>95.83%</td><td class="best">98.70%</td><td>97.00%</td><td>98.21%</td><td>100.00%</td><td>70.00%</td><td>3.17%</td><td>0.0251</td><td>1257.0</td><td>72.7</td></tr>
+                  <tr class="row-psd"><th scope="row">PSD (W4A16 PTQ†)</th><td>96.17%</td><td>98.33%</td><td>97.33%</td><td>97.69%</td><td>100.00%</td><td>76.67%</td><td>3.78%</td><td>0.0283</td><td>1273.2</td><td>74.5</td></tr>
+                  <tr class="row-psd"><th scope="row">PSD (W4A16 QAT†)</th><td class="best">97.17%</td><td>96.85%</td><td>98.33%</td><td>95.64%</td><td>100.00%</td><td>100.00%</td><td class="best">2.17%</td><td>0.0283</td><td>1291.4</td><td class="best">74.3 <span class="spd">(3.22×)</span></td></tr>
+
+                  <tr class="group-row"><td colspan="11">Benchmark #3: GUI Element Control (K=36) — Qwen3-4B (bf16_sr_full QAT)</td></tr>
+                  <tr><th scope="row">AR+GBNF (BF16)</th><td>94.33%</td><td>99.44%</td><td>94.33%</td><td>100.00%</td><td>98.67%</td><td>48.33%</td><td>2.06%</td><td>0.0495</td><td>617.6</td><td>230.6</td></tr>
+                  <tr><th scope="row">AR+GBNF (W4A16 PTQ†)</th><td>90.00%</td><td>99.07%</td><td>90.00%</td><td>99.59%</td><td>98.00%</td><td>8.33%</td><td>2.89%</td><td>0.0909</td><td>611.7</td><td>225.2</td></tr>
+                  <tr><th scope="row">AR+GBNF (W4A16 QAT†)</th><td class="best">98.50%</td><td>98.33%</td><td>98.50%</td><td>100.00%</td><td>99.33%</td><td>100.00%</td><td>1.00%</td><td>0.0219</td><td>614.3</td><td>228.7</td></tr>
+                  <tr><th scope="row">Pointer-Only (BF16)</th><td>53.17%</td><td>55.00%</td><td>93.50%</td><td>N/A</td><td>100.00%</td><td>36.67%</td><td>1.56%</td><td>0.4275</td><td>71.7</td><td>72.7</td></tr>
+                  <tr class="row-psd"><th scope="row">PSD (BF16)</th><td>93.50%</td><td>99.81%</td><td>93.50%</td><td>99.59%</td><td>100.00%</td><td>36.67%</td><td>1.17%</td><td>0.0242</td><td>258.0</td><td>71.4</td></tr>
+                  <tr class="row-psd"><th scope="row">PSD (W4A16 PTQ†)</th><td>91.67%</td><td>98.52%</td><td>92.83%</td><td>96.71%</td><td>100.00%</td><td>30.00%</td><td>1.11%</td><td>0.0394</td><td>256.6</td><td>72.8</td></tr>
+                  <tr class="row-psd"><th scope="row">PSD (W4A16 QAT†)</th><td>95.17%</td><td class="best">100.00%</td><td>95.17%</td><td>100.00%</td><td>100.00%</td><td>51.67%</td><td class="best">0.00%</td><td class="best">0.0065</td><td class="best">259.9 <span class="spd">(2.36×)</span></td><td class="best">71.6 <span class="spd">(3.20×)</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="table-footnote">
+              <span data-en>Slice transparency: on 4B GUI, <code>AR+GBNF QAT</code> leads overall E2E (98.50%) via 100.00% template memorization on the 60-sample 2-template <code>escalate</code> subset, while trailing <code>PSD QAT</code> on non-escalation (98.33% vs. <strong>100.00% [540/540]</strong>), 3-seed flip rate (1.00% vs. <strong>0.00%</strong>), OOF ECE (0.0219 vs. <strong>0.0065</strong>), and warm exec latency (614.3 vs. <strong>259.9 ms, 2.36×</strong>).</span>
+              <span data-zh>切片透明说明：在 4B GUI 上，<code>AR+GBNF QAT</code> 依靠对 60 条 2 模板合成 <code>escalate</code> 样本的 100.00% 记忆领跑总体（98.50%），但在真实执行+拒答非升级切片上落后于 <code>PSD QAT</code>（98.33% vs. <strong>100.00% [540/540]</strong>），且翻转率（1.00% vs. <strong>0.00%</strong>）、校准误差（0.0219 vs. <strong>0.0065</strong>）与热执行速度（614.3 vs. <strong>259.9 ms，2.36×</strong>）均逊于 PSD QAT。</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Panel 3: Smart-Home Real 4-Bit MLX -->
+        <div role="tabpanel" id="panel-home" aria-labelledby="tab-home" hidden="until-found">
+          <div class="panel-inner">
+            <div class="badge-row">
+              <span class="badge badge-teal">Real Packed 4-Bit Apple MLX · is_real_int4_kernel=True</span>
+              <span class="badge badge-blue">MNN-Pocket-0.3B · 2.04 MB FP32 Heads</span>
+              <span class="badge">Anonymized Read-Only Aggregates</span>
+            </div>
+            <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-home">
+              <table class="data-table">
+                <caption id="cap-home">
+                  <span data-en>Benchmark #1: Smart-Home Multi-Entity Control on real packed 4-bit Apple MLX (MNN-Pocket-0.3B, 2.04 MB FP32 heads).</span>
+                  <span data-zh>基准 #1：智能家居多实体控制，真实打包 4-bit Apple MLX 端侧实测（MNN-Pocket-0.3B，2.04 MB FP32 外部头）。</span>
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col"><span data-en>Variant (Real MLX Runtime)</span><span data-zh>变体（真实 MLX 运行时）</span></th>
+                    <th scope="col">E2E Raw</th>
+                    <th scope="col">E2E Fixed</th>
+                    <th scope="col">Entity / M1</th>
+                    <th scope="col">Halluc.</th>
+                    <th scope="col">3-Seed Flip</th>
+                    <th scope="col">OOF ECE</th>
+                    <th scope="col">Disk (MB)</th>
+                    <th scope="col">Peak RSS</th>
+                    <th scope="col">Warm p50</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="group-row"><td colspan="10">Panel A: Finalized Round 3 eval_120 (10 tools; 60 unseen virtual, 40 anonymized real-home, 20 adversarial)</td></tr>
+                  <tr><th scope="row">PSD BF16</th><td>91.67%</td><td>95.00%</td><td>96.67%</td><td>0.00%</td><td>4.17%</td><td>0.0379</td><td>584.13</td><td>824.92 MB</td><td>61.93 ms</td></tr>
+                  <tr><th scope="row">PSD 4-bit PTQ</th><td>90.83%</td><td>94.17%</td><td>95.83%</td><td>0.00%</td><td>6.67%</td><td>0.0480</td><td>169.14</td><td>397.84 MB</td><td>52.62 ms</td></tr>
+                  <tr class="row-psd"><th scope="row">PSD 4-bit Self-OPD QAT</th><td class="best">95.00%</td><td class="best">98.33%</td><td class="best">100.00%</td><td>0.00%</td><td class="best">0.00%</td><td class="best">0.0183</td><td>169.14</td><td>395.69 MB</td><td class="best">51.55 ms</td></tr>
+
+                  <tr class="group-row"><td colspan="10">Panel B: Provisional v3.8_clean Commercial eval_500 (17 tools, 10 modules; all_redlines_passed=false)</td></tr>
+                  <tr><th scope="row">PSD BF16</th><td>—</td><td>97.8%</td><td>98.75%</td><td>0.00%</td><td>0.0%</td><td>0.0114</td><td>584.14</td><td>851.14 MB</td><td>62.29 ms</td></tr>
+                  <tr><th scope="row">PSD 4-bit PTQ</th><td>—</td><td>96.6%</td><td>96.25%</td><td>0.00%</td><td>0.0%</td><td>0.0117</td><td>169.15</td><td>400.05 MB</td><td>47.29 ms</td></tr>
+                  <tr class="row-psd"><th scope="row">PSD 4-bit QAT + Policy</th><td>—</td><td class="best">98.4%</td><td class="best">98.75%</td><td>0.00%</td><td class="best">0.0%</td><td class="best">0.0054</td><td>169.15</td><td>382.22 MB</td><td class="best">50.53 ms</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="table-footnote">
+              <span data-en>Panel A reports finalized Round 3 <code>eval_120</code> (100.0% on 40 anonymized real-home test cases). Panel B reports the provisional <code>v3.8_clean</code> snapshot transparently flagged <code>all_redlines_passed=false</code> due to M8 safety wording (85.0%) and V3-5 high-confidence error (0.6% &gt; 0.5%).</span>
+              <span data-zh>面板 A 为定版 Round 3 <code>eval_120</code>（40 条匿名真实家居样本达 100.0%）。面板 B 为阶段性 <code>v3.8_clean</code> 快照，因 M8 安全措辞（85.0%）与 V3-5 高置信错误（0.6% &gt; 0.5%）如实标记为 <code>all_redlines_passed=false</code>。</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Panel 4: Official BFCL v4 -->
+        <div role="tabpanel" id="panel-bfcl" aria-labelledby="tab-bfcl" hidden="until-found">
+          <div class="panel-inner">
+            <div class="badge-row">
+              <span class="badge badge-blue">N_test=476 · schema_disjoint · 0 leakage</span>
+              <span class="badge badge-teal">100.00% parity with bfcl-eval==2026.3.23 (1,893/1,893)</span>
+              <span class="badge badge-vermilion">Honest Boundary: PSD trails AR PTQ on small-K nested JSON</span>
+            </div>
+            <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-bfcl">
+              <table class="data-table">
+                <caption id="cap-bfcl">
+                  <span data-en>Clean leak-free Official BFCL v4 evaluation (oracle AST ceiling 99.89% across 1,893 samples). AR+GBNF PTQ displayed transparently alongside fair AR+GBNF QAT and PSD.</span>
+                  <span data-zh>零泄露官方 BFCL v4 评测（全量 1,893 样本 Oracle AST 上限 99.89%）。透明并列展示 AR+GBNF PTQ、公平 AR+GBNF QAT 与 PSD。</span>
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col"><span data-en>Paradigm &amp; Precision</span><span data-zh>范式与精度</span></th>
+                    <th scope="col">AST Acc</th>
+                    <th scope="col">Mult.</th>
+                    <th scope="col">Live Mult.</th>
+                    <th scope="col">Parallel</th>
+                    <th scope="col">Par. Mult.</th>
+                    <th scope="col">Irrel.</th>
+                    <th scope="col">S1 Raw ID</th>
+                    <th scope="col">3-Seed Flip</th>
+                    <th scope="col">Exec w.p50</th>
+                    <th scope="col">Abst. w.p50</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="group-row"><td colspan="11">MNN-Pocket-0.3B (Official BFCL v4, A100-40GB, simulated_bf16_fake_quant)</td></tr>
+                  <tr><th scope="row">AR+GBNF (BF16)</th><td class="best">37.18%</td><td>35.42%</td><td>17.68%</td><td>56.94%</td><td>14.93%</td><td>100.00%</td><td>77.52%</td><td>28.29%</td><td>1154.7</td><td>182.6</td></tr>
+                  <tr><th scope="row">AR+GBNF (W4A16 PTQ†)</th><td>37.18%</td><td>39.58%</td><td>17.13%</td><td>51.39%</td><td>17.91%</td><td>98.33%</td><td>80.46%</td><td>31.02%</td><td>1051.6</td><td>181.5</td></tr>
+                  <tr><th scope="row">AR+GBNF (W4A16 QAT†)</th><td>35.71%</td><td>35.42%</td><td>18.23%</td><td>47.22%</td><td>13.43%</td><td>100.00%</td><td>77.10%</td><td>27.38%</td><td>1161.8</td><td>182.9</td></tr>
+                  <tr><th scope="row">Pointer-Only (BF16)</th><td>12.61%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>100.00%</td><td>88.24%</td><td>7.42%</td><td>58.0</td><td>53.5</td></tr>
+                  <tr class="row-psd"><th scope="row">PSD (BF16)</th><td>29.83%</td><td>36.46%</td><td>14.36%</td><td>23.61%</td><td>5.97%</td><td>100.00%</td><td>88.24%</td><td>38.66%</td><td>848.6</td><td>53.9</td></tr>
+                  <tr class="row-psd"><th scope="row">PSD (W4A16 PTQ†)</th><td>23.53%</td><td>25.00%</td><td>7.73%</td><td>18.06%</td><td>1.49%</td><td>100.00%</td><td>86.55%</td><td>41.39%</td><td>756.0</td><td>55.3</td></tr>
+                  <tr class="row-psd"><th scope="row">PSD (W4A16 QAT†)</th><td>34.87%</td><td>44.79%</td><td>14.92%</td><td>37.50%</td><td>13.43%</td><td>100.00%</td><td class="best">91.18%</td><td>36.48%</td><td>961.7</td><td class="best">55.5 <span class="spd">(3.30×)</span></td></tr>
+
+                  <tr class="group-row"><td colspan="11">Qwen3-4B (Official BFCL v4, A100-40GB, bf16_sr_full QAT)</td></tr>
+                  <tr><th scope="row">AR+GBNF (BF16)</th><td>64.92%</td><td>72.92%</td><td>43.65%</td><td>87.50%</td><td>58.21%</td><td>96.67%</td><td>95.59%</td><td>15.41%</td><td>1463.4</td><td>233.2</td></tr>
+                  <tr><th scope="row">AR+GBNF (W4A16 PTQ†)</th><td class="best">65.55%</td><td>69.79%</td><td>45.30%</td><td>84.72%</td><td>64.18%</td><td>98.33%</td><td>96.22%</td><td>15.34%</td><td>1518.7</td><td>232.8</td></tr>
+                  <tr><th scope="row">AR+GBNF (W4A16 QAT†)</th><td>57.56%</td><td>57.29%</td><td>33.15%</td><td>81.94%</td><td>59.70%</td><td>100.00%</td><td>89.50%</td><td>15.27%</td><td>1459.1</td><td>235.8</td></tr>
+                  <tr><th scope="row">Pointer-Only (BF16)</th><td>12.39%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>98.33%</td><td>95.59%</td><td>2.45%</td><td>70.0</td><td>67.8</td></tr>
+                  <tr class="row-psd"><th scope="row">PSD (BF16)</th><td>57.98%</td><td>64.58%</td><td>38.67%</td><td>73.61%</td><td>47.76%</td><td>98.33%</td><td>95.59%</td><td>20.17%</td><td>1426.9</td><td>68.5</td></tr>
+                  <tr class="row-psd"><th scope="row">PSD (W4A16 PTQ†)</th><td>56.09%</td><td>61.46%</td><td>37.57%</td><td>69.44%</td><td>46.27%</td><td>98.33%</td><td>95.80%</td><td>21.22%</td><td>1489.1</td><td>69.4</td></tr>
+                  <tr class="row-psd"><th scope="row">PSD (W4A16 QAT†)</th><td>58.61%</td><td>62.50%</td><td>34.81%</td><td>77.78%</td><td>59.70%</td><td>100.00%</td><td class="best">95.80%</td><td>17.02%</td><td>1417.0</td><td class="best">68.9 <span class="spd">(3.42×)</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="table-footnote">
+              <span data-en>PSD recovers +11.34 pp (0.3B) and +2.52 pp (4B) from PTQ via Self-OPD QAT, beats fair 4B <code>AR+GBNF QAT</code> (+1.05 pp), and matches Stage-1 grounding (95.80%), yet trails <code>AR+GBNF PTQ</code> (−2.31 pp at 0.3B; −6.94 pp at 4B) due to ~1/8 Stage-2 argument gradient budget on small-<code>K</code> (K=2–4) nested JSON.</span>
+              <span data-zh>PSD 通过 Self-OPD QAT 相对 PTQ 挽回 +11.34 pp（0.3B）与 +2.52 pp（4B），在 4B 上超越公平 <code>AR+GBNF QAT</code>（+1.05 pp）并匹配阶段 1 工具定位（95.80%），但在小目录（K=2–4）深嵌套 JSON 上因阶段 2 参数梯度预算约仅 ~1/8 而落后于 <code>AR+GBNF PTQ</code>（0.3B −2.31 pp；4B −6.94 pp）。</span>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7-Figure Interactive Gallery (Fig 1 is hero; Figs 2–7 here, all 7 navigable in Lightbox) -->
+    <section id="figures" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>
+              <span data-en>Publication Figures</span>
+              <span data-zh>论文核心实验图表</span>
+            </h2>
+            <p class="section-lead">
+              <span data-en>Click any figure plate to open the interactive lightbox with keyboard navigation (<code>←</code> / <code>→</code> / <code>Esc</code>) across all 7 paper figures.</span>
+              <span data-zh>点击任意图表打开交互式大图灯箱，支持键盘方向键（<code>←</code> / <code>→</code> / <code>Esc</code>）浏览全部 7 幅论文核心图表。</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="gallery-grid">
+          <figure class="fig-plate">
+            <button type="button" class="fig-stage" data-lightbox-index="1" aria-label="Zoom Figure 2: Empirical Diagnosis">
+              <img src="assets/fig_diagnosis.png" alt="Empirical diagnosis of quantization asymmetry and Trie near-neighbor prefix confusion" width="1726" height="626" loading="lazy">
+              <span class="fig-zoom-hint" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/></svg>
+                <span data-en>Zoom</span><span data-zh>放大</span>
+              </span>
+            </button>
+            <figcaption class="fig-caption">
+              <span data-en><strong>Empirical Diagnosis (Benchmark #1, Real 4-Bit MLX).</strong> 4-bit PTQ triples unconstrained 0.3B AR hallucination (<code>3.33% → 10.00%</code>) and spikes 3-seed flips to <code>45.0%</code>, whereas a bilinear pointer head holds <code>96.7%</code>. Trie masking clears hallucination but concentrates <code>84.6%</code> (<code>11/13</code>) of residual Qwen3-0.6B errors into near-neighbor siblings.</span>
+              <span data-zh><strong>实证诊断（基准 #1，真实 4-bit MLX）。</strong> 4-bit PTQ 使无约束 0.3B AR 幻觉激增 3 倍（<code>3.33% → 10.00%</code>）、翻转率飙升至 <code>45.0%</code>，而双线性指针头稳守 <code>96.7%</code>；Trie 掩码清零幻觉，却将 Qwen3-0.6B 残余错误的 <code>84.6%</code>（<code>11/13</code>）挤压为近邻兄弟混淆。</span>
+            </figcaption>
+          </figure>
+
+          <figure class="fig-plate">
+            <button type="button" class="fig-stage" data-lightbox-index="2" aria-label="Zoom Figure 3: Cross-Domain Accuracy-Latency Pareto Frontier">
+              <img src="assets/fig2_cross_domain_03b_4b.png" alt="0.3B to 4B cross-domain accuracy vs warm execution latency on MCP and GUI" width="1805" height="752" loading="lazy">
+              <span class="fig-zoom-hint" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/></svg>
+                <span data-en>Zoom</span><span data-zh>放大</span>
+              </span>
+            </button>
+            <figcaption class="fig-caption">
+              <span data-en><strong>Cross-Domain Accuracy–Latency Frontier (0.3B → 4B, A100-40GB).</strong> PSD shifts toward the upper-left Pareto frontier on both unseen MCP servers (<code>K=32</code>) and unseen GUI apps (<code>K=36</code>), reaching <code>100.00%</code> non-escalation accuracy and <code>0.00%</code> flips on 4B GUI QAT.</span>
+              <span data-zh><strong>跨领域精度-延迟帕累托前沿（0.3B → 4B，A100-40GB）。</strong> PSD 在未见 MCP 服务（<code>K=32</code>）与未见 GUI 应用（<code>K=36</code>）上均持续推向左上方帕累托前沿，4B GUI QAT 取得 <code>100.00%</code> 非升级准确率与 <code>0.00%</code> 翻转率。</span>
+            </figcaption>
+          </figure>
+
+          <figure class="fig-plate">
+            <button type="button" class="fig-stage" data-lightbox-index="3" aria-label="Zoom Figure 4: Synchronized 3-Slice Latency Breakdown">
+              <img src="assets/fig3_latency_3slice.png" alt="Synchronized 3-slice warm latency dumbbell comparison across MCP, GUI, and BFCL v4" width="1794" height="731" loading="lazy">
+              <span class="fig-zoom-hint" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/></svg>
+                <span data-en>Zoom</span><span data-zh>放大</span>
+              </span>
+            </button>
+            <figcaption class="fig-caption">
+              <span data-en><strong>Synchronized 3-Slice Latency Breakdown (W4A16 QAT, A100-40GB).</strong> Separating <code>exec_matched_catalog</code> from <code>abstain_early_exit</code> confirms <code>2.36×–2.58×</code> faster GUI warm execution (4× fewer Stage-2 tokens) and <code>3.05×–3.42×</code> faster 0-token abstention across all 6 task-scale cells.</span>
+              <span data-zh><strong>同步三切片延迟拆解（W4A16 QAT，A100-40GB）。</strong> 严格隔离 <code>exec_matched_catalog</code> 与 <code>abstain_early_exit</code>，验证了 GUI 热执行 <code>2.36×–2.58×</code> 提速（阶段 2 token 减少 4 倍）及全部 6 个任务-规模单元的 <code>3.05×–3.42×</code> 零 token 拒答早退。</span>
+            </figcaption>
+          </figure>
+
+          <figure class="fig-plate">
+            <button type="button" class="fig-stage" data-lightbox-index="4" aria-label="Zoom Figure 5: Official BFCL v4 Trajectory">
+              <img src="assets/fig4_official_bfcl.png" alt="Clean leak-free Official BFCL v4 precision trajectory and subset breakdown" width="1803" height="728" loading="lazy">
+              <span class="fig-zoom-hint" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/></svg>
+                <span data-en>Zoom</span><span data-zh>放大</span>
+              </span>
+            </button>
+            <figcaption class="fig-caption">
+              <span data-en><strong>Official BFCL v4 Precision Trajectory (N=476, 100.00% Parity).</strong> Self-OPD QAT recovers <code>+11.34 pp</code> (0.3B) and <code>+2.52 pp</code> (4B) over PTQ and beats fair 4B AR QAT (<code>+1.05 pp</code>), while transparently displaying the remaining gap to <code>AR+GBNF PTQ</code> on small-<code>K</code> nested JSON.</span>
+              <span data-zh><strong>官方 BFCL v4 精度轨迹（N=476，100.00% 对齐）。</strong> Self-OPD QAT 相对 PTQ 挽回 <code>+11.34 pp</code>（0.3B）与 <code>+2.52 pp</code>（4B）并超越公平 4B AR QAT（<code>+1.05 pp</code>），同时透明呈现小目录嵌套 JSON 下相对 <code>AR+GBNF PTQ</code> 的差距。</span>
+            </figcaption>
+          </figure>
+
+          <figure class="fig-plate">
+            <button type="button" class="fig-stage" data-lightbox-index="5" aria-label="Zoom Figure 6: O(N) vs O(1) Prefix-Key Phase Transition">
+              <img src="assets/fig5_prefix_key_transition.png" alt="O(N) suffix vs O(1) prefix-key speedup and multi-device Cartesian superposition phase transition" width="1588" height="811" loading="lazy">
+              <span class="fig-zoom-hint" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/></svg>
+                <span data-en>Zoom</span><span data-zh>放大</span>
+              </span>
+            </button>
+            <figcaption class="fig-caption">
+              <span data-en><strong>O(N) Suffix vs. O(1) Prefix-Key Phase Transition (4-Bit C++ MNN).</strong> Moving pointer keys into the cached prefix yields <code>9.74×</code> Stage-1 / <code>6.38×</code> E2E speedup at <code>N=60</code> (<code>239.18 → 24.56 ms</code>, 30 tokens), yet triggers Cartesian-product superposition collapse on heterogeneous 3–4 device commands (<code>100% → 36% → 56%</code>).</span>
+              <span data-zh><strong>O(N) 后缀键 vs. O(1) 前缀键相变（真实 4-bit C++ MNN）。</strong> 将指针键移入缓存前缀在 <code>N=60</code> 取得 <code>9.74×</code> 阶段 1 / <code>6.38×</code> 端到端提速（<code>239.18 → 24.56 ms</code>，30 tokens），但在异构 3–4 设备指令上触发笛卡尔积叠加坍塌（<code>100% → 36% → 56%</code>）。</span>
+            </figcaption>
+          </figure>
+
+          <figure class="fig-plate">
+            <button type="button" class="fig-stage" data-lightbox-index="6" aria-label="Zoom Figure 7: Clean 0.3B Ablations and Plan-A Anti-Overfit Diagnostic">
+              <img src="assets/fig6_ablations_plana.png" alt="Clean 0.3B A4 counterfactual ablation and Plan-A QAT anti-overfit gains" width="1805" height="704" loading="lazy">
+              <span class="fig-zoom-hint" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/></svg>
+                <span data-en>Zoom</span><span data-zh>放大</span>
+              </span>
+            </button>
+            <figcaption class="fig-caption">
+              <span data-en><strong>A4 Counterfactual Ablation &amp; Plan-A QAT Diagnostic (0.3B, A100-40GB).</strong> Removing 25% counterfactual training collapses GUI abstention from <code>100.00% → 0.00%</code> (<code>−15.34 pp</code> E2E). Plan-A surgical anti-overfit fixes lift 0.3B MCP W4A16 QAT by <code>+11.50 pp</code> (PSD) and <code>+31.67 pp</code> (AR+GBNF).</span>
+              <span data-zh><strong>A4 反事实消融与 Plan-A QAT 防过拟合诊断（0.3B，A100-40GB）。</strong> 移除 25% 反事实训练使 GUI 拒答准确率从 <code>100.00%</code> 坍塌至 <code>0.00%</code>（E2E <code>−15.34 pp</code>）；Plan-A 外科式防过拟合修复使 0.3B MCP QAT 分别回升 <code>+11.50 pp</code>（PSD）与 <code>+31.67 pp</code>（AR+GBNF）。</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- Honest Scientific Boundaries & Key Insights -->
+    <section id="boundaries" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>
+              <span data-en>Honest Scientific Boundaries &amp; Key Insights</span>
+              <span data-zh>坦诚的科学边界与核心机理洞察</span>
+            </h2>
+            <p class="section-lead">
+              <span data-en>We publish negative results, scope boundaries, and pre-fix training regressions alongside positive benchmarks to guide real-world deployment.</span>
+              <span data-zh>我们将负面结果、适用边界与修复前过拟合诊断与正面基准同等透明地公开，为工程选型提供可靠依据。</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="boundaries-grid">
+          <article class="boundary-item">
+            <span class="boundary-tag">Scope Boundary · BFCL v4</span>
+            <h3>
+              <span data-en>Stage-2 Gradient Budget on Small-K Nested JSON</span>
+              <span data-zh>小目录嵌套 JSON 下的阶段 2 梯度预算边界</span>
+            </h3>
+            <p class="boundary-summary">
+              <span data-en>On leak-free Official BFCL v4 (<code>K=2–4</code>), PSD matches Stage-1 grounding (<code>95.80%</code> at 4B) and cuts warm abstention by <code>3.30×–3.42×</code>, yet candidly trails <code>AR+GBNF PTQ</code> on overall AST (<code>−2.31 pp</code> at 0.3B; <code>−6.94 pp</code> at 4B).</span>
+              <span data-zh>在零泄露官方 BFCL v4（<code>K=2–4</code>）上，PSD 匹配阶段 1 工具定位（4B <code>95.80%</code>）并实现 <code>3.30×–3.42×</code> 热早退提速，但在总体 AST 上坦诚落后于 <code>AR+GBNF PTQ</code>（0.3B <code>−2.31 pp</code>；4B <code>−6.94 pp</code>）。</span>
+            </p>
+            <details class="boundary-details">
+              <summary>
+                <span data-en>Mechanism &amp; engineering guidance</span>
+                <span data-zh>根因分析与选型建议</span>
+              </summary>
+              <ul>
+                <li>
+                  <span data-en>PSD allocates roughly <code>~1/8</code> the Stage-2 argument gradient budget (<code>epochs_3b=2</code>, λ<sub>ar</sub>=0.25) while adapting to compact array-slot wire syntax (<code>#05=[{...},{...}]</code>).</span>
+                  <span data-zh>PSD 在阶段 2 参数解码上的有效梯度预算约仅 <code>~1/8</code>（<code>epochs_3b=2</code>，λ<sub>ar</sub>=0.25），且需适配紧凑数组槽位语法（<code>#05=[{...},{...}]</code>）。</span>
+                </li>
+                <li>
+                  <span data-en>Use PSD when catalogs are large or near-neighbor dense (<code>K ≥ 16</code>) or abstention latency matters; standard <code>AR+GBNF PTQ</code> remains strong for tiny catalogs with deeply nested JSON.</span>
+                  <span data-zh>在大型近邻目录（<code>K ≥ 16</code>）或高拒答占比场景下优先选用 PSD；极小目录且深层嵌套 JSON 场景下标准 <code>AR+GBNF PTQ</code> 依然强劲。</span>
+                </li>
+              </ul>
+            </details>
+          </article>
+
+          <article class="boundary-item">
+            <span class="boundary-tag is-blue">Negative Result · 4-Bit C++ MNN</span>
+            <h3>
+              <span data-en>O(N) Suffix vs. O(1) Prefix-Key Superposition</span>
+              <span data-zh>O(N) 后缀键 vs. O(1) 前缀键笛卡尔积叠加相变</span>
+            </h3>
+            <p class="boundary-summary">
+              <span data-en>Caching pointer keys in the prefix cuts warm Stage-1 tokens to <code>30</code> (<code>9.74×</code> S1 / <code>6.38×</code> E2E speedup at <code>N=60</code>), but induces a multi-device Cartesian-product superposition collapse on 3–4 device commands (<code>M2/multi_hetero</code>: <code>100% → 36% → 56%</code>).</span>
+              <span data-zh>将指针键前移至缓存前缀可将热阶段 1 降至恒定 <code>30</code> tokens（<code>N=60</code> 提速 <code>9.74×</code> S1 / <code>6.38×</code> E2E），但在 3–4 设备异构指令上引发笛卡尔积叠加坍塌（<code>M2/multi_hetero</code>：<code>100% → 36% → 56%</code>）。</span>
+            </p>
+            <details class="boundary-details">
+              <summary>
+                <span data-en>Forensic probe findings</span>
+                <span data-zh>取证探针发现</span>
+              </summary>
+              <ul>
+                <li>
+                  <span data-en><code>v3.9_clean</code> (<em>O(N)</em> suffix) reaches <code>99.2%</code> on <code>eval_500</code> and <code>25/25</code> (<code>100%</code>) on heterogeneous multi-device commands because keys <em>h<sub>k</sub></em> attend to the user query.</span>
+                  <span data-zh><code>v3.9_clean</code>（<em>O(N)</em> 后缀键）在 <code>eval_500</code> 达 <code>99.2%</code> 且多设备 <code>25/25</code> 全对，核心在于候选键 <em>h<sub>k</sub></em> 直接条件化于用户查询。</span>
+                </li>
+                <li>
+                  <span data-en>In <code>v3.10–v3.11b</code> (<em>O(1)</em> prefix keys), 100% of false positives are same-room diagonal mis-bindings; unnormalized cross-attention triggers Dead-GELU (<code>s_max=+140.5</code>), while QK-RMSNorm stabilizes scores (<code>s_max=3.47</code>, <code>pos=1.8%</code>) yet cannot resolve single-query superposition.</span>
+                  <span data-zh>在 <code>v3.10–v3.11b</code>（<em>O(1)</em> 前缀键）中，100% 误报为同房间对角误绑；未归一化交叉注意力导致 Dead-GELU（<code>s_max=+140.5</code>），QK-RMSNorm 虽稳定分数（<code>s_max=3.47</code>，<code>pos=1.8%</code>），仍无法消除单查询叠加瓶颈。</span>
+                </li>
+              </ul>
+            </details>
+          </article>
+
+          <article class="boundary-item">
+            <span class="boundary-tag is-teal">Training Lessons · 0.3B Plan-A</span>
+            <h3>
+              <span data-en>Anti-Overfit QAT &amp; Counterfactual Necessity</span>
+              <span data-zh>0.3B Plan-A 防过拟合 QAT 与反事实必要性</span>
+            </h3>
+            <p class="boundary-summary">
+              <span data-en>Compact 0.3B models easily overfit under 2-epoch W4A16 QAT. Plan-A surgical fixes recover <code>+11.50 pp</code> on PSD QAT (<code>64.00% → 75.50%</code>) and <code>+31.67 pp</code> on AR+GBNF QAT (<code>33.33% → 65.00%</code>), while A4 proves counterfactuals are essential for abstention.</span>
+              <span data-zh>超小 0.3B 模型在 2 轮 W4A16 QAT 下极易过拟合。Plan-A 外科修复使 PSD QAT 暴涨 <code>+11.50 pp</code>（<code>64.00% → 75.50%</code>）、AR+GBNF QAT 暴涨 <code>+31.67 pp</code>（<code>33.33% → 65.00%</code>），A4 消融同时证实反事实样本是拒答校准的基石。</span>
+            </p>
+            <details class="boundary-details">
+              <summary>
+                <span data-en>Plan-A recipe &amp; deferred ablations</span>
+                <span data-zh>Plan-A 配方与延期消融说明</span>
+              </summary>
+              <ul>
+                <li>
+                  <span data-en>Plan-A fixes (commit <code>2dacf7b</code>): <code>epochs_3c=1</code>, <code>lr=5e-6</code>, distillation <code>T=2.0</code>, PTQ validation floor, mid-epoch checkpointing (<code>epoch_1_mid</code>), and unified <code>boundary</code> margin.</span>
+                  <span data-zh>Plan-A 核心改动（commit <code>2dacf7b</code>）：<code>epochs_3c=1</code>、<code>lr=5e-6</code>、蒸馏温度 <code>T=2.0</code>、PTQ 验证集下界保护、半轮断点保存（<code>epoch_1_mid</code>）及统一 <code>boundary</code> 间隔。</span>
+                </li>
+                <li>
+                  <span data-en>Full disclosure: 7 remaining 0.3B ablations (<code>a4_cf000_shuffle_off</code>, 4× A2, 2× A3) were deferred at the A100 24h cap and intentionally excluded rather than mixing pre-fix <code>top1_top2</code> runs.</span>
+                  <span data-zh>透明披露：剩余 7 项 0.3B 消融（<code>a4_cf000_shuffle_off</code>、4× A2、2× A3）因触及 A100 24 小时限额延期，我们拒绝混入修复前 <code>top1_top2</code> 旧结果。</span>
+                </li>
+              </ul>
+            </details>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- BibTeX & arXiv Endorsement -->
+    <section id="bibtex" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>
+            <span data-en>Citation &amp; arXiv Endorsement</span>
+            <span data-zh>论文引用与 arXiv 背书说明</span>
+          </h2>
+        </div>
+
+        <div class="cite-grid">
+          <div class="bibtex-box">
+            <div class="bibtex-bar">
+              <span>BibTeX · Zenodo v1.1.0 (10.5281/zenodo.25436808)</span>
+              <button type="button" class="copy-btn" id="copy-bibtex-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+                <span id="copy-bibtex-label">
+                  <span data-en>Copy BibTeX</span>
+                  <span data-zh>复制 BibTeX</span>
+                </span>
+              </button>
+            </div>
+            <pre class="bibtex-pre" id="bibtex-code">@misc{zhang2026pointer,
+  title         = {Pointer-Then-Slot: Bridging Decision Models and Constrained Decoding via Single-KV Causal Execution},
+  author        = {Zhang, Cong},
+  year          = {2026},
+  month         = dec,
+  version       = {v1.1.0},
+  publisher     = {Zenodo},
+  doi           = {10.5281/zenodo.25436808},
+  url           = {https://doi.org/10.5281/zenodo.25436808},
+  note          = {Concept DOI: 10.5281/zenodo.25436807. Code and verified artifacts: https://github.com/yes999zc/pointer-slot-decoding}
+}</pre>
+          </div>
+
+          <aside id="endorsement" class="endorsement-card">
+            <h3>
+              <span data-en>arXiv Endorsement Welcome (cs.CL / cs.LG)</span>
+              <span data-zh>诚邀 arXiv 背书支持（cs.CL / cs.LG）</span>
+            </h3>
+            <p>
+              <span data-en>The clean <code>v1.1.0</code> manuscript—with Zenodo archival DOI (<code>10.5281/zenodo.25436807</code> / <code>25436808</code>), publication vector figures, and reproducible <code>pdflatex</code> source—is ready for arXiv submission. If you are an eligible arXiv endorser in <code>cs.CL</code> or <code>cs.LG</code> and find this work useful, an endorsement would be warmly appreciated.</span>
+              <span data-zh>干净的 <code>v1.1.0</code> 论文源码——已签发 Zenodo 永久 DOI（<code>10.5281/zenodo.25436807</code> / <code>25436808</code>）、完整发表级矢量图与可复现 <code>pdflatex</code> 投稿包——已准备就绪。如您具备 arXiv <code>cs.CL</code> 或 <code>cs.LG</code> 背书资格并认可本研究，非常欢迎通过邮件联系。</span>
+            </p>
+            <p>
+              <span data-en><strong>Open Weights Status:</strong> Verified <code>MNN-Pocket-0.3B</code> MCP + PSD checkpoints (BF16 + W4A16 QAT + FP32 heads) are currently training on L4 for <a href="https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">Hugging Face release</a>.</span>
+              <span data-zh><strong>开源权重动态：</strong> 可复现的 <code>MNN-Pocket-0.3B</code> MCP + PSD 权重（BF16 + W4A16 QAT + FP32 头部）正在 L4 上训练验证，完成后即刻上线 <a href="https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">Hugging Face 仓库</a>。</span>
+            </p>
+            <div class="endorsement-actions">
+              <a class="pill pill-primary" href="mailto:zhangcong1985@gmail.com?subject=arXiv%20Endorsement%20for%20Pointer-Slot%20Decoding%20(PSD)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                  <polyline points="22,6 12,13 2,6"/>
+                </svg>
+                <span>zhangcong1985@gmail.com</span>
+              </a>
+              <button type="button" class="copy-btn" id="copy-email-btn">
+                <span id="copy-email-label">
+                  <span data-en>Copy Email</span>
+                  <span data-zh>复制邮箱</span>
+                </span>
+              </button>
+            </div>
+          </aside>
+        </div>
+        <span class="sr-only" id="live-status" role="status" aria-live="polite"></span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <span data-en>Apache-2.0 License · CONG ZHANG · Hosted on GitHub Pages · Ready for custom domain</span>
+        <span data-zh>Apache-2.0 开源协议 · CONG ZHANG · 托管于 GitHub Pages · 支持自定义域名</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/yes999zc/pointer-slot-decoding" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://doi.org/10.5281/zenodo.25436807" target="_blank" rel="noopener">Zenodo Concept DOI</a>
+        <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.0/Pointer-Slot-Decoding_arXiv_v1.1.0_PubFigs.pdf" target="_blank" rel="noopener">PDF v1.1.0</a>
+        <a href="https://github.com/yes999zc/pointer-slot-decoding/blob/main/LICENSE" target="_blank" rel="noopener">LICENSE</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Native Modal <dialog> Figure Lightbox -->
+  <dialog id="fig-lightbox" class="lightbox" closedby="any" aria-labelledby="lb-title">
+    <div class="lb-header">
+      <h1 id="lb-title" class="lb-title">Figure</h1>
+      <div class="lb-controls">
+        <span class="lb-counter" id="lb-counter">1 / 7</span>
+        <button type="button" class="lb-btn" id="lb-prev" aria-label="Previous figure">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <button type="button" class="lb-btn" id="lb-next" aria-label="Next figure">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <form method="dialog" style="display:inline">
+          <button type="submit" class="lb-btn" id="lb-close" autofocus aria-label="Close figure viewer">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </form>
+      </div>
+    </div>
+    <div class="lb-body">
+      <img id="lb-img" src="" alt="">
+    </div>
+    <div class="lb-footer" id="lb-caption"></div>
+  </dialog>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* 1. Bilingual Toggle (EN / 中文) */
+      var htmlEl = document.documentElement;
+      var btnEn = document.getElementById('btn-lang-en');
+      var btnZh = document.getElementById('btn-lang-zh');
+
+      function applyLang(lang, persist) {
+        var next = lang === 'zh' ? 'zh' : 'en';
+        htmlEl.dataset.lang = next;
+        htmlEl.lang = next === 'zh' ? 'zh-CN' : 'en';
+        btnEn.setAttribute('aria-pressed', String(next === 'en'));
+        btnZh.setAttribute('aria-pressed', String(next === 'zh'));
+        document.title = next === 'zh'
+          ? 'Pointer-Slot Decoding (PSD) — 单骨干、单 KV 缓存统一结构化执行架构'
+          : 'Pointer-Slot Decoding (PSD) — Unified Single-Backbone, Single-KV Structured Execution';
+        if (persist) {
+          try { localStorage.setItem('psd-lang', next); } catch (e) {}
+        }
+        if (lightbox && lightbox.open) {
+          renderLightbox(currentFig);
+        }
+      }
+
+      btnEn.addEventListener('click', function () { applyLang('en', true); });
+      btnZh.addEventListener('click', function () { applyLang('zh', true); });
+      applyLang(htmlEl.dataset.lang || 'en', false);
+
+      /* 2. Two-State Light/Dark Theme Toggle (Modern Web Guidance color-scheme model) */
+      var themeBtn = document.getElementById('theme-toggle');
+      var metaScheme = document.querySelector('meta[name="color-scheme"]');
+      var mediaDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+      function getSystemScheme() {
+        return mediaDark.matches ? 'dark' : 'light';
+      }
+      function getRenderedScheme() {
+        var stored = null;
+        try { stored = localStorage.getItem('psd-color-scheme'); } catch (e) {}
+        if (stored === 'light' || stored === 'dark') return stored;
+        return getSystemScheme();
+      }
+      function setScheme(value) {
+        metaScheme.content = value || 'light dark';
+      }
+
+      themeBtn.addEventListener('click', function () {
+        var target = getRenderedScheme() === 'dark' ? 'light' : 'dark';
+        if (target === getSystemScheme()) {
+          try { localStorage.removeItem('psd-color-scheme'); } catch (e) {}
+          setScheme('light dark');
+        } else {
+          try { localStorage.setItem('psd-color-scheme', target); } catch (e) {}
+          setScheme(target);
+        }
+      });
+
+      window.addEventListener('storage', function (e) {
+        if (e.key === 'psd-color-scheme') {
+          setScheme(e.newValue === 'light' || e.newValue === 'dark' ? e.newValue : 'light dark');
+        } else if (e.key === 'psd-lang' && (e.newValue === 'en' || e.newValue === 'zh')) {
+          applyLang(e.newValue, false);
+        }
+      });
+
+      /* 3. Accessible Benchmark Tabs (keyboard roving + hidden="until-found" beforematch) */
+      var tabIds = ['tab-03b', 'tab-4b', 'tab-home', 'tab-bfcl'];
+      var panelIds = ['panel-03b', 'panel-4b', 'panel-home', 'panel-bfcl'];
+      var tabs = tabIds.map(function (id) { return document.getElementById(id); });
+      var panels = panelIds.map(function (id) { return document.getElementById(id); });
+
+      function selectTab(idx, focusTab) {
+        for (var i = 0; i < tabs.length; i++) {
+          var active = i === idx;
+          tabs[i].setAttribute('aria-selected', String(active));
+          tabs[i].tabIndex = active ? 0 : -1;
+          if (active) {
+            panels[i].removeAttribute('hidden');
+            panels[i].tabIndex = 0;
+          } else {
+            panels[i].setAttribute('hidden', 'until-found');
+            panels[i].removeAttribute('tabindex');
+          }
+        }
+        if (focusTab) {
+          tabs[idx].focus();
+        }
+        try {
+          tabs[idx].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        } catch (e) {}
+      }
+
+      tabs.forEach(function (tab, idx) {
+        tab.addEventListener('click', function () { selectTab(idx, false); });
+        tab.addEventListener('keydown', function (e) {
+          var nextIdx = null;
+          if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+          else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+          else if (e.key === 'Home') nextIdx = 0;
+          else if (e.key === 'End') nextIdx = tabs.length - 1;
+          if (nextIdx !== null) {
+            e.preventDefault();
+            selectTab(nextIdx, true);
+          }
+        });
+      });
+
+      panels.forEach(function (panel, idx) {
+        panel.addEventListener('beforematch', function () {
+          selectTab(idx, false);
+        });
+      });
+
+      /* 4. Native <dialog> 7-Figure Lightbox + Safari closedby="any" fallback */
+      var FIGURES = [
+        {
+          src: 'assets/fig1_architecture.png',
+          titleEn: 'Figure 1 — Pointer-Slot Decoding (PSD) Architecture',
+          titleZh: '图 1 — 指针-槽位解码（PSD）单骨干、单 KV 缓存架构',
+          capEn: 'Single-backbone, single-KV causal execution with zero custom 2D masks and zero vocabulary expansion. Stage 1A scores cacheable options via labeled sentinels and FP32 unit-RMSNorm pointer head (2.04 MB at 0.3B; 5.90 MB at 4B); Stage 1B routes via boundary margin Δ_bnd with 0-token early exit; Stage 2 pins chosen slot IDs into the shared KV cache.',
+          capZh: '零自定义 2D 掩码、零词表扩展的单骨干、单 KV 因果执行管线。阶段 1A 通过带标签哨兵与 FP32 单位 RMSNorm 指针头（0.3B 为 2.04 MB；4B 为 5.90 MB）打分；阶段 1B 基于边界间隔 Δ_bnd 实现 0-token 早退；阶段 2 在同一 KV 缓存中钉住槽位 ID 并解码短参数。'
+        },
+        {
+          src: 'assets/fig_diagnosis.png',
+          titleEn: 'Figure 2 — Empirical Diagnosis (Benchmark #1, Real 4-Bit MLX)',
+          titleZh: '图 2 — 实证诊断：量化不对称性与 Trie 近邻前缀坍塌',
+          capEn: '4-bit PTQ triples unconstrained 0.3B AR hallucination (3.33% → 10.00%) and spikes 3-seed flips to 45.0%, while a bilinear pointer head holds 96.7% (0.0% hallucination). Trie masking eliminates hallucination yet compresses 84.6% (11/13) of residual Qwen3-0.6B errors into near-neighbor siblings.',
+          capZh: '4-bit PTQ 使无约束 0.3B AR 幻觉激增 3 倍（3.33% → 10.00%）、三随机种子翻转率升至 45.0%，双线性指针头稳守 96.7%（0.0% 幻觉）；Trie 掩码清零幻觉，却将 Qwen3-0.6B 残余错误的 84.6%（11/13）压缩为近邻兄弟混淆。'
+        },
+        {
+          src: 'assets/fig2_cross_domain_03b_4b.png',
+          titleEn: 'Figure 3 — Cross-Domain Pareto Frontier (0.3B → 4B, A100-40GB)',
+          titleZh: '图 3 — 0.3B 至 4B 跨领域精度-延迟帕累托前沿（A100-40GB）',
+          capEn: 'Non-escalation accuracy (N=540) vs. warm exec latency p50 across unseen MCP servers (K=32) and unseen GUI apps (K=36). PSD QAT consistently advances toward the upper-left frontier, reaching 100.00% non-escalation accuracy and 0.00% flips on 4B GUI.',
+          capZh: '未见 MCP 服务（K=32）与未见 GUI 应用（K=36）的非升级准确率（N=540）对比热执行延迟 p50。PSD QAT 稳定推向左上方帕累托前沿，4B GUI 取得 100.00% 非升级准确率与 0.00% 翻转率。'
+        },
+        {
+          src: 'assets/fig3_latency_3slice.png',
+          titleEn: 'Figure 4 — Synchronized 3-Slice Latency Breakdown (W4A16 QAT)',
+          titleZh: '图 4 — 同步三切片延迟拆解（W4A16 QAT，A100-40GB）',
+          capEn: 'Synchronized torch.cuda.synchronize() warm p50 latency across exec_matched_catalog and abstain_early_exit: 2.36×–2.58× faster GUI warm execution (2.97 vs. 11.88 tokens at 4B) and 3.05×–3.42× faster 0-token abstention across every benchmark and scale.',
+          capZh: '基于 torch.cuda.synchronize() 的同步热 p50 延迟拆解：GUI 热执行提速 2.36×–2.58×（4B 仅 2.97 vs. 11.88 tokens），全部任务与规模的 0-token 拒答早退稳定提速 3.05×–3.42×。'
+        },
+        {
+          src: 'assets/fig4_official_bfcl.png',
+          titleEn: 'Figure 5 — Clean Official BFCL v4 Precision Trajectory (N=476)',
+          titleZh: '图 5 — 零泄露官方 BFCL v4 精度轨迹与子集拆解（N=476）',
+          capEn: '100.00% parity (0/1,893 disagreements) with bfcl-eval==2026.3.23. Self-OPD QAT recovers +11.34 pp (0.3B) and +2.52 pp (4B) over PTQ and outperforms fair 4B AR QAT (+1.05 pp), while transparently highlighting the remaining gap to AR+GBNF PTQ on small-K nested JSON.',
+          capZh: '与官方 bfcl-eval==2026.3.23 达成 100.00%（0/1,893 分歧）一致。Self-OPD QAT 相对 PTQ 挽回 +11.34 pp（0.3B）与 +2.52 pp（4B）并超越公平 4B AR QAT（+1.05 pp），同时坦诚展示小目录嵌套 JSON 场景相对 AR+GBNF PTQ 的差距。'
+        },
+        {
+          src: 'assets/fig5_prefix_key_transition.png',
+          titleEn: 'Figure 6 — O(N) Suffix vs. O(1) Prefix-Key Phase Transition (4-Bit MNN)',
+          titleZh: '图 6 — O(N) 后缀键 vs. O(1) 前缀键相变与笛卡尔积叠加机理',
+          capEn: 'Real 4-bit C++ MNN on Apple Silicon CPU (N=60): prefix-key caching achieves 9.74× Stage-1 / 6.38× E2E speedup (239.18 → 24.56 ms, 30 tokens) yet drops heterogeneous 3–4 device control (M2/multi_hetero) from 25/25 (100%) to 36%–56% via single-query Cartesian-product superposition.',
+          capZh: '真实 4-bit C++ MNN（Apple Silicon CPU，N=60）：前缀键缓存实现 9.74× 阶段 1 / 6.38× 端到端提速（239.18 → 24.56 ms，30 tokens），却因单查询笛卡尔积叠加使 3–4 设备异构指令（M2/multi_hetero）从 25/25（100%）降至 36%–56%。'
+        },
+        {
+          src: 'assets/fig6_ablations_plana.png',
+          titleEn: 'Figure 7 — 0.3B A4 Counterfactual Ablation & Plan-A Anti-Overfit Diagnostic',
+          titleZh: '图 7 — 0.3B A4 反事实消融与 Plan-A 防过拟合诊断',
+          capEn: 'Removing 25% counterfactual training collapses GUI abstention from 100.00% to 0.00% (−15.34 pp E2E). Plan-A surgical fixes (epochs_3c=1, lr=5e-6, T=2.0, PTQ valid floor, epoch_1_mid) recover +11.50 pp on 0.3B MCP PSD QAT and +31.67 pp on AR+GBNF QAT.',
+          capZh: '移除 25% 反事实训练使 GUI 拒答率从 100.00% 坍塌至 0.00%（E2E −15.34 pp）。Plan-A 外科式防过拟合修复（epochs_3c=1、lr=5e-6、T=2.0、PTQ 验证集下界、epoch_1_mid）使 0.3B MCP 的 PSD QAT 与 AR+GBNF QAT 分别提升 +11.50 pp 与 +31.67 pp。'
+        }
+      ];
+
+      var lightbox = document.getElementById('fig-lightbox');
+      var lbImg = document.getElementById('lb-img');
+      var lbTitle = document.getElementById('lb-title');
+      var lbCaption = document.getElementById('lb-caption');
+      var lbCounter = document.getElementById('lb-counter');
+      var lbPrev = document.getElementById('lb-prev');
+      var lbNext = document.getElementById('lb-next');
+      var currentFig = 0;
+
+      function renderLightbox(index) {
+        currentFig = (index + FIGURES.length) % FIGURES.length;
+        var item = FIGURES[currentFig];
+        var isZh = htmlEl.dataset.lang === 'zh';
+        lbImg.src = item.src;
+        lbImg.alt = isZh ? item.titleZh : item.titleEn;
+        lbTitle.textContent = isZh ? item.titleZh : item.titleEn;
+        lbCaption.textContent = isZh ? item.capZh : item.capEn;
+        lbCounter.textContent = (currentFig + 1) + ' / ' + FIGURES.length;
+      }
+
+      document.querySelectorAll('[data-lightbox-index]').forEach(function (trigger) {
+        trigger.addEventListener('click', function () {
+          var idx = parseInt(trigger.getAttribute('data-lightbox-index'), 10) || 0;
+          renderLightbox(idx);
+          lightbox.showModal();
+        });
+      });
+
+      lbPrev.addEventListener('click', function () { renderLightbox(currentFig - 1); });
+      lbNext.addEventListener('click', function () { renderLightbox(currentFig + 1); });
+
+      lightbox.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          renderLightbox(currentFig - 1);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          renderLightbox(currentFig + 1);
+        }
+      });
+
+      lightbox.addEventListener('close', function () {
+        lightbox.returnValue = '';
+      });
+
+      /* Mandatory fallback for browsers without <dialog closedby="any"> (e.g. Safari) */
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        var outside = function (e, dialog) {
+          var r = dialog.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        var pressedOutside = false;
+        lightbox.addEventListener('pointerdown', function (e) {
+          pressedOutside = outside(e, lightbox);
+        });
+        lightbox.addEventListener('pointerup', function (e) {
+          if (pressedOutside && outside(e, lightbox)) {
+            lightbox.close();
+          }
+        });
+      }
+
+      /* 5. One-Click Copy BibTeX & Email */
+      var liveStatus = document.getElementById('live-status');
+
+      function copyText(text, btn, labelEl, doneEn, doneZh) {
+        var finish = function () {
+          var isZh = htmlEl.dataset.lang === 'zh';
+          btn.classList.add('is-copied');
+          var origHtml = labelEl.innerHTML;
+          labelEl.textContent = isZh ? doneZh : doneEn;
+          liveStatus.textContent = isZh ? doneZh : doneEn;
+          setTimeout(function () {
+            btn.classList.remove('is-copied');
+            labelEl.innerHTML = origHtml;
+          }, 1800);
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(finish, function () {
+            fallbackCopy(text);
+            finish();
+          });
+        } else {
+          fallbackCopy(text);
+          finish();
+        }
+      }
+
+      function fallbackCopy(text) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+
+      var bibBtn = document.getElementById('copy-bibtex-btn');
+      var bibLabel = document.getElementById('copy-bibtex-label');
+      var bibCode = document.getElementById('bibtex-code');
+      bibBtn.addEventListener('click', function () {
+        copyText(bibCode.textContent, bibBtn, bibLabel, 'Copied!', '已复制！');
+      });
+
+      var emailBtn = document.getElementById('copy-email-btn');
+      var emailLabel = document.getElementById('copy-email-label');
+      emailBtn.addEventListener('click', function () {
+        copyText('zhangcong1985@gmail.com', emailBtn, emailLabel, 'Copied!', '已复制！');
+      });
+    })();
+  </script>
+</body>
+</html>
