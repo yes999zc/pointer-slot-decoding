@@ -21,7 +21,7 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://yes999zc.github.io/pointer-slot-decoding/"
+Homepage = "https://psd.bakeyzhang.dev"
 Repository = "https://github.com/yes999zc/pointer-slot-decoding"
 DOI = "https://doi.org/10.5281/zenodo.25436807"
 

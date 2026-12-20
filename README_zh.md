@@ -7,7 +7,7 @@
 **[English](README.md) · [简体中文](README_zh.md)**
 
 <p>
-  <a href="https://yes999zc.github.io/pointer-slot-decoding/"><img src="https://img.shields.io/badge/Project_Page-Live-0F766E.svg?logo=githubpages&logoColor=white" alt="项目主页"></a>
+  <a href="https://psd.bakeyzhang.dev"><img src="https://img.shields.io/badge/Project_Page-psd.bakeyzhang.dev-0F766E.svg?logo=githubpages&logoColor=white" alt="项目主页"></a>
   <a href="https://doi.org/10.5281/zenodo.25436807"><img src="https://zenodo.org/badge/github/1503899180.svg" alt="Zenodo DOI"></a>
   <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.1/Pointer-Slot-Decoding_arXiv_v1.1.1_PubFigs.pdf"><img src="https://img.shields.io/badge/Paper_PDF-v1.1.1-0072B2.svg?logo=adobeacrobatreader&logoColor=white" alt="论文 PDF v1.1.1"></a>
   <a href="#arxiv-status"><img src="https://img.shields.io/badge/arXiv-In_Progress-B31B1B.svg?logo=arxiv&logoColor=white" alt="arXiv 进行中"></a>
@@ -22,7 +22,7 @@
   <a href="https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp"><img src="https://img.shields.io/badge/ModelScope-0.3B_MCP_Live-0F766E.svg" alt="ModelScope 0.3B MCP 已上线"></a>
 </p>
 
-**[项目展示页](https://yes999zc.github.io/pointer-slot-decoding/) · [论文 PDF（`v1.1.1`）](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.1/Pointer-Slot-Decoding_arXiv_v1.1.1_PubFigs.pdf) · [HF 权重](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp) · [ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp) · [核心亮点](#why-psd) · [方法架构](#architecture) · [主要结果](#main-results) · [科学边界](#honest-scientific-boundaries) · [快速上手](#quickstart) · [引用信息](#citation)**
+**[项目展示页](https://psd.bakeyzhang.dev) · [论文 PDF（`v1.1.1`）](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.1/Pointer-Slot-Decoding_arXiv_v1.1.1_PubFigs.pdf) · [HF 权重](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp) · [ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp) · [核心亮点](#why-psd) · [方法架构](#architecture) · [主要结果](#main-results) · [科学边界](#honest-scientific-boundaries) · [快速上手](#quickstart) · [引用信息](#citation)**
 
 <br/>
 
@@ -38,7 +38,7 @@
 ## 动态与路线图
 
 - **`2026-12-20` · 开源权重正式上线（`0.3B MCP + PSD`，Apache-2.0）与 `v1.1.1` 发布：** 验证版 `MNN-Pocket-0.3B` 权重（`BF16` + `W4A16` + `2.04 MB` FP32 双外部头）现已同步上线 **[Hugging Face](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp)** 与 **[ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp)**（L4 实测复现 `74.67%` BF16 / `70.00%` W4A16 E2E、`0.00%` 幻觉、`100.00%` 拒答；Apple Silicon MPS 实机 `demo.py` 0-token 拒答早退 `105–126 ms`），并同步发布更新版 [论文 PDF（`v1.1.1`）](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.1/Pointer-Slot-Decoding_arXiv_v1.1.1_PubFigs.pdf)、概念 DOI [`10.5281/zenodo.25436807`](https://doi.org/10.5281/zenodo.25436807) 与 [中文精读版全文](paper/zh/Pointer-Slot-Decoding_中文精读版_v1.1.md)。
-- **`2026-12-20` · 双语学术项目主页上线：** 交互式实验对比表、7 图灯箱与一键中英切换，访问 **[yes999zc.github.io/pointer-slot-decoding](https://yes999zc.github.io/pointer-slot-decoding/)**。
+- **`2026-12-20` · 双语学术项目主页上线：** 交互式实验对比表、7 图灯箱与一键中英切换，访问 **[psd.bakeyzhang.dev](https://psd.bakeyzhang.dev)**。
 - **`进行中` · arXiv 预印本投稿（`cs.CL` / `cs.LG`）：** 干净的 `pdflatex` 投稿源码包已就绪，诚挚欢迎合格学者背书（[详情](#arxiv-status)）。
 
 ---

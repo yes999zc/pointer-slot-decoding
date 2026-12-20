@@ -7,7 +7,7 @@
 **[English](README.md) · [简体中文](README_zh.md)**
 
 <p>
-  <a href="https://yes999zc.github.io/pointer-slot-decoding/"><img src="https://img.shields.io/badge/Project_Page-Live-0F766E.svg?logo=githubpages&logoColor=white" alt="Project Page"></a>
+  <a href="https://psd.bakeyzhang.dev"><img src="https://img.shields.io/badge/Project_Page-psd.bakeyzhang.dev-0F766E.svg?logo=githubpages&logoColor=white" alt="Project Page"></a>
   <a href="https://doi.org/10.5281/zenodo.25436807"><img src="https://zenodo.org/badge/github/1503899180.svg" alt="Zenodo DOI"></a>
   <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.1/Pointer-Slot-Decoding_arXiv_v1.1.1_PubFigs.pdf"><img src="https://img.shields.io/badge/Paper_PDF-v1.1.1-0072B2.svg?logo=adobeacrobatreader&logoColor=white" alt="Paper PDF v1.1.1"></a>
   <a href="#arxiv-status"><img src="https://img.shields.io/badge/arXiv-In_Progress-B31B1B.svg?logo=arxiv&logoColor=white" alt="arXiv In Progress"></a>
@@ -22,7 +22,7 @@
   <a href="https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp"><img src="https://img.shields.io/badge/ModelScope-0.3B_MCP_Live-0F766E.svg" alt="ModelScope 0.3B MCP Live"></a>
 </p>
 
-**[Project Page](https://yes999zc.github.io/pointer-slot-decoding/) · [Paper PDF (`v1.1.1`)](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.1/Pointer-Slot-Decoding_arXiv_v1.1.1_PubFigs.pdf) · [HF Weights](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp) · [ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp) · [Why PSD?](#why-psd) · [Architecture](#architecture) · [Results](#main-results) · [Boundaries](#honest-scientific-boundaries) · [Quickstart](#quickstart) · [Citation](#citation)**
+**[Project Page](https://psd.bakeyzhang.dev) · [Paper PDF (`v1.1.1`)](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.1/Pointer-Slot-Decoding_arXiv_v1.1.1_PubFigs.pdf) · [HF Weights](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp) · [ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp) · [Why PSD?](#why-psd) · [Architecture](#architecture) · [Results](#main-results) · [Boundaries](#honest-scientific-boundaries) · [Quickstart](#quickstart) · [Citation](#citation)**
 
 <br/>
 
@@ -38,7 +38,7 @@
 ## News & Roadmap
 
 - **`2026-12-20` · Open-Source Weights Live (`0.3B MCP + PSD`, Apache-2.0) & Release `v1.1.1`:** Verified `MNN-Pocket-0.3B` checkpoints (`BF16` + `W4A16` + `2.04 MB` FP32 heads) are now **LIVE** on **[Hugging Face](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp)** and **[ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp)** (L4 reproduced `74.67%` BF16 / `70.00%` W4A16 E2E, `0.00%` hallucination, `100.00%` abstention; live Apple Silicon MPS `demo.py` verified with `0`-token abstain in `105–126 ms`), alongside updated [Paper PDF (`v1.1.1`)](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.1/Pointer-Slot-Decoding_arXiv_v1.1.1_PubFigs.pdf), Concept DOI [`10.5281/zenodo.25436807`](https://doi.org/10.5281/zenodo.25436807), and [Chinese Reading Edition](paper/zh/Pointer-Slot-Decoding_中文精读版_v1.1.md).
-- **`2026-12-20` · Bilingual Project Page Live:** Interactive tables, 7-figure lightbox, and EN/中文 toggle at **[yes999zc.github.io/pointer-slot-decoding](https://yes999zc.github.io/pointer-slot-decoding/)**.
+- **`2026-12-20` · Bilingual Project Page Live:** Interactive tables, 7-figure lightbox, and EN/中文 toggle at **[psd.bakeyzhang.dev](https://psd.bakeyzhang.dev)**.
 - **`In Progress` · arXiv Preprint (`cs.CL` / `cs.LG`):** Clean `pdflatex` submission bundle finalized; endorsement warmly welcomed ([details](#arxiv-status)).
 
 ---
