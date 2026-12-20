@@ -1,0 +1,505 @@
+\documentclass[10.5pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{xeCJK}
+\usepackage{titlesec}
+\usepackage[colorlinks=true,linkcolor=teal!75!black,citecolor=teal!70!black,urlcolor=blue!65!black]{hyperref}
+
+% Verified macOS Chinese fonts (fc-list :lang=zh)
+\setCJKmainfont[BoldFont={Songti SC Bold},ItalicFont={STKaiti}]{Songti SC}
+\setCJKsansfont[BoldFont={PingFang SC Semibold}]{PingFang SC}
+\setCJKmonofont{PingFang SC}
+\setmainfont{Times New Roman}
+\setsansfont{Helvetica Neue}
+\setmonofont[Scale=0.88]{Menlo}
+
+\linespread{1.24}
+\setlength{\parskip}{3.5pt}
+\emergencystretch=1.8em
+\let\OrigUnderscore\_
+\renewcommand{\_}{\OrigUnderscore\allowbreak}
+
+\renewcommand{\figurename}{图}
+\renewcommand{\tablename}{表}
+\renewcommand{\abstractname}{摘要}
+\renewcommand{\contentsname}{目录}
+\renewcommand{\refname}{参考文献}
+\floatname{algorithm}{算法}
+
+\titleformat{\section}{\large\bfseries\sffamily\color{teal!60!black}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\normalsize\bfseries\sffamily\color{black!85}}{\thesubsection}{0.6em}{}
+
+\renewcommand{\topfraction}{0.88}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.72}
+
+% 直接复用英文版自动生成的数值宏，保证 100% 数值一致
+\input{../tables/generated_macros}
+
+\title{\sffamily\bfseries Pointer-Then-Slot：通过单 KV 因果执行桥接决策模型与受限解码\\[0.4em]
+\normalsize\normalfont\color{black!65} Pointer-Then-Slot: Bridging Decision Models and Constrained Decoding via Single-KV Causal Execution\\[0.2em]
+\small 中文精读版 v1.1（完整嵌入 7 幅出版级矢量图与全部 8 张核心表格）}
+
+\author{
+  CONG ZHANG \\
+  Independent Researcher（独立研究者） \\
+  \texttt{bakey.zhang@bd-ae.com | zhangcong1985@gmail.com} \\
+  \small\texttt{https://github.com/yes999zc/pointer-slot-decoding}
+}
+
+\date{2026 年 12 月}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent 大语言模型智能体（LLM Agents）中的结构化执行——即将用户意图精准锚定到动态目录中的工具、设备或界面控件，并输出合法参数——目前分裂为两种各自不完整的范式。\emph{仅预填充决策模型}（如 Gemini Decision~2、Kev、Clef、GUI-JEV）在单次前向预填充中以零生成 token 完成有限选项打分，却无法输出自由形态 JSON 参数或异构多目标调用链。相反，\emph{自回归受限解码}（如 XGrammar、PTC-Decoder、FACT）虽能保证语法合法性，却在小模型上引发显著的约束税、近邻前缀混淆、目录排列不稳定性，并在 0.3B 规模下遭遇 4-bit 训练后量化（PTQ）导致的无约束幻觉 $3\times$ 激增（\RTwoArBfHalluc{} $\to$ \RTwoArFourBitHalluc{}）。
+
+本文形式化提出 \textbf{指针-槽位解码（Pointer-Slot Decoding, PSD）}——一种基于标准因果自注意力、零自定义 2D 掩码、零词表扩展的单骨干、单 KV 缓存统一执行架构。阶段~1 在可缓存目录前缀之后追加\emph{带标签选项哨兵（labeled option sentinels）}与路由 token，送入轻量级 FP32 单位 RMSNorm 多标签指针头与边界间隔（$\Delta_{\text{bnd}}$）级联路由头（0.3B 为 \HomeRThreeHeadsMb{}；4B 为 \FourBHeadsFpMb{} [\FourBHeadsPct{}]）。在 \texttt{abstain}/\texttt{escalate} 时，推理以零生成 token 立即终止；在 \texttt{exec} 时，阶段~2 在同一个 KV 缓存中确定性钉住选中槽位 ID——原生支持单次、并行与同工具重复调用（\texttt{\#05=[\{...\},\{...\}]}）——仅对极短参数区间执行语法受限解码。
+
+我们在跨越 $13.3\times$ 参数规模（0.3B 与 4B，同机 \texttt{NVIDIA A100-SXM4-40GB}；外加真实打包 4-bit Apple MLX 与 C++ MNN 端侧运行时）的四个零泄露基准上，报告了同步三切片延迟（\texttt{exec\_matched\_catalog}、\texttt{abstain\_early\_exit}、\texttt{overall\_natural}）与公平全参数 W4A16 QAT 对比。在大型近邻目录（$K=32$--$36$）上，0.3B PSD 在 MCP（\McpZeroThreePsdBfEtwoE{} vs.\ \McpZeroThreeArBfEtwoE{} BF16；\McpZeroThreePsdQatEtwoE{} vs.\ \McpZeroThreeArQatEtwoE{} QAT）与 GUI（\GuiZeroThreePsdBfEtwoE{} vs.\ \GuiZeroThreeArBfEtwoE{} BF16；\GuiZeroThreePsdQatEtwoE{} vs.\ \GuiZeroThreeArQatEtwoE{} QAT，热执行提速 \GuiZeroThreeExecWarmSpd{}）的全精度均领先 \texttt{AR+GBNF}。在 4B 规模下，W4A16 QAT PSD 在 MCP 上超越公平全参数 \texttt{AR+GBNF QAT}（\McpFourBPsdQatEtwoE{} vs.\ \McpFourBArQatEtwoE{}，翻转率 \McpFourBPsdQatFlip{} vs.\ \McpFourBArQatFlip{}），在 GUI 上达成 \GuiFourBPsdQatNonEsc{} 非升级准确率（$540/540$）、\GuiFourBPsdQatFlip{} 三随机种子翻转率、\GuiFourBPsdQatEce{} ECE 与 \GuiFourBExecWarmSpd{} 热执行提速（\GuiFourBPsdExecTok{} vs.\ \GuiFourBArExecTok{} 阶段~2 tokens）；\texttt{abstain\_early\_exit} 在全部 0.3B--4B 任务上稳定提速 $3.05\times$--$3.42\times$。在零泄露官方 BFCL~v4 上（与 \texttt{bfcl-eval==2026.3.23} $100.00\%$ 一致），PSD 匹配了阶段~1 工具定位（4B：\BfclFourBPsdQatRawId{} vs.\ \BfclFourBArBfRawId{}）且通过 Self-OPD QAT 挽回 \BfclZeroThreePsdQatRec{}（0.3B）/ \BfclFourBPsdQatRec{}（4B），但坦诚落后于 \texttt{AR+GBNF PTQ}（0.3B \BfclZeroThreePsdQatVsArPtq{}；4B \BfclFourBPsdQatVsArPtq{}），根因在于小 $K$ 嵌套 JSON 场景下阶段~2 参数梯度预算较小。最后，真实 4-bit C++ MNN 端侧实验揭示了 $O(N)$ 后缀键 vs.\ $O(1)$ 前缀键相变：将指针键移入缓存前缀在 $N=60$ 取得 \PkVThreeElevenBSpd{} 阶段~1 提速（\PkVThreeNineSOneSixty{} $\to$ \PkVThreeElevenBSOneSixty{}），却在 3--4 设备异构指令上暴露多设备笛卡尔积叠加瓶颈。
+\end{abstract}
+
+\section{引言（Introduction）}
+\label{sec:intro}
+
+大语言模型智能体中的结构化执行——即将用户请求精准锚定到动态 Model Context Protocol（MCP）工具目录~\cite{mcpbench2025,mcpatlas2026}、充满重复标签的密集 DOM 可访问性树~\cite{guijev2026}、多房间智能家居设备表及公开函数调用 API~\cite{patil2025bfcl}——需同时满足四项要求：（i）零越界幻觉的精确候选定位；（ii）自由形态参数生成及并行/重复多目标调用；（iii）目标缺失或歧义时的良好校准拒答与升级；（iv）面对目录排列扰动与 4-bit 量化的高度稳定性与低延迟。
+
+现有结构化执行方案分裂为两条互补但均不完备的路线。第一类为\textbf{仅预填充的系统~1 决策模型}——例如工业界发布的 Gemini Decision~2~\cite{geminidecision2026}、开源权重 Kev~\cite{jaredpalmer2026kev}、Cloudflare Clef / Clef-Flash (9B) / Clef-Omni (30B-A3B MoE)~\cite{clef2026}，以及学术界的 GUI-JEV~\cite{guijev2026} 与系统评测研究~\cite{fastmodels2026,decisionmodels2026}——它们在单次预填充内以零输出 token 完成有界选项打分。同期工作 System~X~\cite{systemx2026} 将单选决策模型扩展为从决策 KV 缓存续写自由文本回复，但仍不支持多槽位并行绑定或槽位受限 JSON 载荷。第二类为\textbf{自回归受限解码}——包括 XGrammar~\cite{dong2024xgrammar}、PTC-Decoder~\cite{ptcdecoder2026}、FACT~\cite{fact2026} 与 DCCD~\cite{dccd2026}——虽可保证语法合规，但近期研究证实其在小模型上带来显著的\emph{约束税}~\cite{constrainttax2026slm,constrainttax2026tool}。我们在第~\ref{sec:diagnosis}~节的 0.3B--0.6B 受控诊断进一步锁定三种具体失效：（1）\emph{近邻前缀混淆}（即便在 Trie 约束下的 Qwen3-0.6B 上仍占残余错误的 \RTwoQwenSixBTrieNnShare{}）；（2）\emph{目录排列不稳定性}（\RTwoQwenSixBTrieFlip{} 成对翻转率）；（3）\emph{超小/无约束 AR 骨干的低比特脆弱性}（4-bit PTQ 使无约束 0.3B 实体幻觉激增 $3\times$：\RTwoArBfHalluc{} $\to$ \RTwoArFourBitHalluc{}）。
+
+这些现象揭示了一种经校准的\textbf{量化不对称性}：在超小规模（0.3B）或无约束自回归模型上，4-bit PTQ 剧烈扰动长程子词标识符拼接，而双线性隐空间指针匹配保持不变（\RTwoPtrBfAcc{} $\to$ \RTwoPtrFourBitAcc{}）。相反，强 Trie 约束的 4B 自回归基线在 W4A16 PTQ 下掉点极小，因此阶段~3C 的 W4A16 Self-OPD QAT 对 PSD 而言并非可选微调，而是让外部 FP32 指针/路由头与量化骨干残差流协同适配的\emph{必要机制}。
+
+我们在\textbf{指针-槽位解码（PSD）}（图~\ref{fig:architecture}）中统一了两类范式。本文贡献归纳如下：
+\begin{enumerate}
+  \item \textbf{单 KV 指针-槽位解码架构（第~\ref{sec:method}~节）：} 在单个标准因果 KV 缓存内统一带标签选项哨兵、多槽位边界间隔 $\Delta_{\text{bnd}}$ 与执行器钉住的短受限解码，零 2D 掩码改动、零词表扩展，并与 System~X 等 2026 年代表性系统做出结构化对比（表~\ref{tab:systemx-comparison}）。
+  \item \textbf{同机单卡 0.3B + 4B 干净评测、公平 QAT 与三切片延迟（第~\ref{sec:setup}--\ref{sec:res-latency}~节）：} 在同机 \texttt{A100-SXM4-40GB} 上与全参数 \texttt{AR+GBNF QAT} 公平对比，明确标注 \texttt{simulated\_bf16\_fake\_quant} 来源，同步披露 $N=600$ 与 $N=540$ 非升级准确率及三切片延迟。
+  \item \textbf{零泄露官方 BFCL~v4 验证与坦诚能力边界（第~\ref{sec:res-bfcl}~节）：} 与官方 \texttt{bfcl-eval==2026.3.23} 在全部 \BfclParityN{} 样本上达成 $100.00\%$ 一致；匹配阶段~1 工具定位并带来 $3.3\times$--$3.4\times$ 热早退提速，同时坦诚剖析小 $K$ 嵌套 JSON 场景下相对 \texttt{AR+GBNF PTQ} 的 AST 差距根因。
+  \item \textbf{真实 4-bit 端侧部署与 $O(N)$ vs.\ $O(1)$ 前缀键相变分析（第~\ref{sec:res-prefix-key}~节）：} 以真实打包 4-bit Apple MLX 与 C++ MNN 端侧实测（\HomeRThreeDiskQatMb{} 磁盘、\HomeRThreeQatRss{} RSS）补足 CUDA 实验，给出 $9.74\times$ 阶段~1 提速伴随的多设备笛卡尔积叠加坍塌、Dead-GELU 与残差 BCE 抑制机制分析。
+  \item \textbf{透明诊断与确定性资产校验（第~\ref{sec:ablations}~节）：} 报告干净 A4 消融与 Plan-A 防过拟合 QAT 修复前后对比，并通过 \texttt{generate\_paper\_assets.py -\/-verify} 保证全量图表字节级可复现。
+\end{enumerate}
+
+\section{相关工作（Related Work）}
+\label{sec:related}
+
+PSD 构建于五条研究主线之上并与之形成清晰区隔（表~\ref{tab:systemx-comparison}）：
+
+\begin{table*}[t]
+\centering
+\caption{PSD 与 2026 年后期系统~1 决策模型（Gemini Decision~2~\cite{geminidecision2026}、Kev~\cite{jaredpalmer2026kev}、Clef~\cite{clef2026}、GUI-JEV~\cite{guijev2026}）、KV 复用决策回复（System~X~\cite{systemx2026}）及受限自回归解码（XGrammar~\cite{dong2024xgrammar}、FACT~\cite{fact2026}、PTC-Decoder~\cite{ptcdecoder2026}、DCCD~\cite{dccd2026}）的架构维度对比。}
+\label{tab:systemx-comparison}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{能力 / 架构维度} & \textbf{预填充决策模型} & \textbf{System~X}~\cite{systemx2026} & \textbf{受限自回归解码} & \textbf{PSD（本文）} \\
+ & {\footnotesize (Decision~2 / Kev / Clef / GUI-JEV)} & {\footnotesize (arXiv:2610.25456)} & {\footnotesize (XGrammar / FACT / DCCD)} & {\footnotesize (单 KV 指针-槽位)} \\
+\midrule
+单 KV 预填充复用（零重算） & 仅预填充 & 是（自由文本回复） & 仅前缀缓存 & \textbf{是（槽位绑定 JSON）} \\
+多槽位并行 / 同工具重复绑定 & 单选 / Top-1 & 单选 & 顺序 AR token & \textbf{多标签 + \texttt{\#i=[\{..\}]}} \\
+槽位受限 JSON / Trie 解码 & 否（0 输出 token） & 否（无约束文本） & 全串完整语法 & \textbf{执行器钉住短 S2 解码} \\
+带标签哨兵与 $\Delta_{\text{bnd}}$（$K=32$--$36$） & 否 & 否 & 不适用（AR 前缀） & \textbf{是（$0\%$ 幻觉）} \\
+等长反事实拒答 & 视任务而定 & 低置信文本回退 & 需完整解码 & \textbf{是（0-tok S1 早退）} \\
+W4A16 Self-OPD QAT 协同适配 & 未涉及 & 未涉及 & 标准 PTQ / QAT & \textbf{是（未冻结 S1+S2）} \\
+真实 4-bit 端侧 C++ / MLX 部署 & 云端 / 9B--30B (Clef) & Apple M4 Pro (0.6B/1.7B) & GPU / 端侧 SLM & \textbf{是（0.3B 169\,MB, 382\,MB RSS）} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\paragraph{预填充决策模型与 System~X。}
+Pointer Networks~\cite{vinyals2015pointer} 开创了输入端指针机制；近期工业界 Gemini Decision~2~\cite{geminidecision2026}、Kev~\cite{jaredpalmer2026kev}、Cloudflare Clef 系列~\cite{clef2026}（作为架构动机引用而非同行评审基线）及学术界 GUI-JEV~\cite{guijev2026} 与系统研究~\cite{fastmodels2026,decisionmodels2026} 重燃零输出单遍打分路线。同期最接近的 System~X~\cite{systemx2026} 允许单选决策头复用 KV 缓存续写自由文本（在 Apple M4 Pro 上节省 15--39\% 延迟）。如表~\ref{tab:systemx-comparison} 所示，PSD 在多标签并行/重复槽位绑定、槽位受限短 JSON/Trie 解码、带标签哨兵与 $\Delta_{\text{bnd}}$、等长反事实零 token 早退、W4A16 Self-OPD QAT 协同适配以及亚 400~MB RSS 真实 4-bit 端侧部署六个维度上存在本质差异。
+
+\paragraph{受限解码、KV 复用、在线策略蒸馏与基准。}
+XGrammar~\cite{dong2024xgrammar}、FACT~\cite{fact2026}、PTC-Decoder~\cite{ptcdecoder2026} 与 SimpleTool~\cite{simpletool2026} 保证格式合法，但 2026 年研究表明硬约束在小模型上引发显著约束税~\cite{constrainttax2026slm,constrainttax2026tool,dccd2026}；PSD 无需两遍草稿即可在连续隐空间完成全局身份锁定。在缓存复用与校准方面，ReCache~\cite{recache2026}、Tool-Prune~\cite{toolprune2026}、温度缩放~\cite{guo2017calibration}、Prefill Routing~\cite{prefillrouting2026}、MICE~\cite{mice2025} 与 UCCI~\cite{ucci2026} 探索了前缀复用与级联校准。在低比特量化方面，\emph{Train Where the Quantized Model Goes}~\cite{opdlowbit2026}、OnlineQAT~\cite{onlineqat2026} 与 SteerDistill~\cite{steerdistill2026} 用反向 KL 抑制暴露偏差；PSD 将其适配为阶段~3B 指针 KL 锚定 + 阶段~3C 未冻结双阶段 Self-OPD QAT。评测体系结合了真实端侧家居控制、服务器隔离 MCP~\cite{mcpbench2025,mcpatlas2026}、应用隔离 GUI 与官方 BFCL~v4~\cite{patil2025bfcl}。
+
+\section{实证诊断：量化不对称性与前缀坍塌}
+\label{sec:diagnosis}
+
+为论证 PSD 两阶段设计的动机，我们在基准~\#1（\texttt{eval\_120}：60 个未见虚拟家庭、40 个匿名真实家庭、20 个对抗样本，10 工具，零泄露，真实打包 4-bit Apple MLX \texttt{real\_int4\_mlx}）上进行受控诊断（表~\ref{tab:diagnosis-r2} 与图~\ref{fig:diagnosis}）。
+
+\begin{table}[t]
+\centering
+\caption{基准~\#1（\texttt{eval\_120}，零泄露，真实 4-bit Apple MLX）实证诊断。4-bit PTQ 使无约束 AR 幻觉激增 $3\times$、翻转率飙升，而双线性指针头保持不变；动态 Trie 消除幻觉却暴露近邻前缀混淆与高翻转率。}
+\label{tab:diagnosis-r2}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+\textbf{模型与范式} & \textbf{精度} & \textbf{准确率$^\dagger$} & \textbf{幻觉率} & \textbf{近邻占比} & \textbf{3-Seed 翻转} \\
+\midrule
+MNN-0.3B AR (Free) & BF16 & 56.67\% & 3.33\% & --- & 29.2\% \\
+MNN-0.3B AR (Free) & 4-bit PTQ & 54.17\% & \textbf{10.00\%} & --- & \textbf{45.0\%} \\
+MNN-0.3B AR + Trie & 4-bit PTQ & 58.33\% & 0.00\% & 48.8\% & 25.0\% \\
+Qwen3-0.6B AR (Free) & 4-bit PTQ & 84.17\% & 3.33\% & 60.0\% & 36.7\% \\
+Qwen3-0.6B AR + Trie & 4-bit PTQ & 85.83\% & 0.00\% & \textbf{84.6\%} & \textbf{31.7\%} \\
+\midrule
+MNN-0.3B Pointer Head$^*$ & BF16 & \textbf{96.7\%} & 0.00\% & 0 错 & \textbf{2.5\%} \\
+MNN-0.3B Pointer Head$^*$ & 4-bit PTQ & \textbf{96.7\%} & 0.00\% & 1 错 & \textbf{5.0\%} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+{\footnotesize $^\dagger$AR 行报告完整 E2E 准确率；$^*$Pointer Head 行仅报告阶段~1 目标实体选择准确率（无阶段~2 参数解码）。所有 4-bit 均运行真实打包 4-bit Apple MLX（\texttt{real\_int4\_mlx}）。}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{../figures/fig_diagnosis.pdf}
+  \caption{基准~\#1（\texttt{eval\_120}，真实打包 4-bit Apple MLX，精确数值来自表~\ref{tab:diagnosis-r2}）实证动机图。（a）\texttt{MNN-Pocket-0.3B} 由 BF16 至 4-bit PTQ 的斜率图：无约束 AR 实体幻觉激增 $3\times$（\RTwoArBfHalluc{} $\to$ \RTwoArFourBitHalluc{}）、三随机种子翻转率上升 $+15.8$~pp，而双线性指针头稳守 \RTwoPtrFourBitAcc{}（$0.00\%$ 幻觉）；（b）4-bit PTQ 下残余设备控制错误组成：动态 Trie 清零幻觉（$0.0\%$），但将 \RTwoQwenSixBTrieNnShare{}（\RTwoQwenSixBTrieNnCount{}/13，\texttt{Qwen3-0.6B + Trie}）的残余错误压缩为近邻兄弟实体混淆，并残留 \RTwoQwenSixBTrieFlip{} 排列翻转。}
+  \label{fig:diagnosis}
+\end{figure}
+
+\paragraph{发现 1：超小无约束 AR 与隐空间指针的量化不对称性。}
+在 \texttt{MNN-Pocket-0.3B} 上，真实 4-bit PTQ 使无约束 AR LoRA 的实体幻觉翻三倍（\RTwoArBfHalluc{} $\to$ \RTwoArFourBitHalluc{}），E2E 准确率由 \RTwoArBfEtwoE{} 降至 \RTwoArFourBitEtwoE{}，三随机种子翻转率由 \RTwoArBfFlip{} 飙至 \RTwoArFourBitFlip{}（任意翻转 $62.5\%$）。相反，同一 4-bit 骨干上的双线性指针头保持 \RTwoPtrBfAcc{}（BF16）vs.\ \RTwoPtrFourBitAcc{}（4-bit）的阶段~1 实体准确率，幻觉 $0.00\%$，翻转率低一个数量级（\RTwoPtrBfFlip{} / \RTwoPtrFourBitFlip{}）。同时我们基于第~\ref{sec:results}~节 4B 实验坦诚校准：强 Trie 约束 4B \texttt{AR+GBNF} 在 W4A16 PTQ 下掉点极小（4B MCP \McpFourBArBfEtwoE{} $\to$ \McpFourBArPtqEtwoE{}；4B BFCL \BfclFourBArBfAst{} $\to$ \BfclFourBArPtqAst{}），大尺度下指针-槽位解耦的核心优势体现在消除自回归标识符 token、压低排列翻转、提供可校准零 token 早退与 Self-OPD QAT 协同稳定部署。
+
+\paragraph{发现 2：动态 Trie 掩码暴露近邻前缀天花板。}
+动态字符级 Trie 清零了越界幻觉（$0.00\%$），将 \texttt{MNN-0.3B} 提至 \RTwoArFourBitTrieEtwoE{}、\texttt{Qwen3-0.6B} 提至 \RTwoQwenSixBTrieEtwoE{}；然而在 \texttt{Qwen3-0.6B + Trie} 上，高达 \textbf{\RTwoQwenSixBTrieNnShare{}}（\RTwoQwenSixBTrieNnCount{}/13）的残余设备控制错误为近邻前缀混淆，翻转率仍达 \textbf{\RTwoQwenSixBTrieFlip{}}（任意翻转 \RTwoQwenSixBTrieAnyFlip{}）。左到右的 Trie 无法阻止局部前缀概率漂移至相邻合法兄弟节点，而纯指针头无法输出参数——直接催生了 PSD。
+
+\section{方法：指针-槽位解码（PSD）}
+\label{sec:method}
+
+给定动态候选目录 $C = \{c_0, \dots, c_{K-1}\}$ 与用户查询 $q$，PSD 联合预测目标槽位子集 $\mathcal{S} \subseteq \{0,\dots,K-1\}$、路由 $r \in \{\texttt{exec}, \texttt{abstain}, \texttt{escalate}\}$ 与粗动作 $a$，并在 $r=\texttt{exec}$ 时输出严格绑定至各槽位 $i \in \mathcal{S}$ 的紧凑参数。图~\ref{fig:architecture} 展示了完整的单骨干、单 KV 流水线。
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{../figures/fig1_architecture.pdf}
+  \caption{指针-槽位解码（PSD）整体架构。单个标准因果解码器在零自定义 2D 掩码与零词表扩展下依次处理可缓存目录前缀、转义查询、阶段~1A 带标签选项哨兵与阶段~1B 路由 token。轻量 FP32 外部头（0.3B \HomeRThreeHeadsMb{}；4B \FourBHeadsFpMb{} [\FourBHeadsPct{}]）执行多标签指针打分与边界间隔（$\Delta_{\text{bnd}}$）级联路由。在 \texttt{abstain}/\texttt{escalate} 时零 token 早退；在 \texttt{exec} 时于同一 KV 缓存内钉住槽位 ID（支持重复调用数组 \texttt{\#05=[\{...\},\{...\}]}）并解码短受限参数。}
+  \label{fig:architecture}
+\end{figure}
+
+\subsection{单骨干因果排序与带标签选项哨兵}
+PSD 复用 Qwen3 / MNN-Pocket 既有保留控制 token（\texttt{<|fim\_prefix|>}、\texttt{<|fim\_middle|>}、\texttt{<|box\_start|>}、\texttt{<|box\_end|>}、\texttt{<|fim\_suffix|>}），通过确定性转义器防止哨兵注入，并将阶段~1 拆分为两段比特级可拼接序列（$\mathbf{x}_{\text{full}} = \mathbf{x}_{\text{prefix}} \Vert \mathbf{x}_{\text{suffix}}$）：
+\begin{align}
+  \mathbf{x}_{\text{prefix}} &= \texttt{STATE} \;\Vert\; \text{Header} \;\Vert\; \big\|_{i=0}^{K-1} \big(\texttt{\#}i \; [\text{group}_i]\; \text{id}_i \;\texttt{|}\; \text{text}_i\big), \\
+  \mathbf{x}_{\text{suffix}} &= \text{Context} \;\Vert\; \text{Query} \;\Vert\; \underbrace{\texttt{Q}_{\text{cand}} \Vert \text{OPT}(\texttt{NONE}) \Vert \big\|_{i=0}^{K-1} \text{OPT}(c_i) \Vert \texttt{DEC}_{\text{cand}}}_{\text{Stage 1A: 候选定位}} \;\Vert\; \underbrace{\texttt{Q}_{\text{route}} \Vert \texttt{DEC}_{\text{route}}}_{\text{Stage 1B: 路由}}.
+\end{align}
+为避免长上下文 MCP 目录（$K=32, L\approx 1{,}250$）中裸数字哨兵的两跳 RoPE 涂抹，我们在哨兵中嵌入转义后的词法身份：
+\begin{equation}
+  \text{OPT}_{\text{labeled}}(c_i) = \texttt{<|box\_start|>\#}i \; \text{id}_i \; [\text{label}_i]\texttt{<|box\_end|>},
+\end{equation}
+将未见 \texttt{exec\_top1} 从 $<20\%$ 瞬间拉升至 $>85\%$，同时 100\% 保持热前缀 KV 比特一致。
+
+\subsection{外部 FP32 指针头与多槽位边界间隔（$\Delta_{\text{bnd}}$）}
+外部双头保持 FP32（0.3B \HomeRThreeHeadsMb{} [$0.168\%$]；4B \FourBHeadsFpMb{} [\FourBHeadsParams{} 参数，\FourBHeadsPct{}]）。多标签指针头通过单位 RMSNorm 抑制量化异常通道：
+\begin{equation}
+  z_j = \frac{1}{\sqrt{p}} \big(W_k \operatorname{RMS}(h_j) + b_k\big)^\top \big(W_q \operatorname{RMS}(h_{\text{dec}}) + b_q\big), \qquad j \in \{0, 1, \dots, K\},
+\end{equation}
+独立 Bernoulli 概率 $p_j = \sigma(z_j)$ 天然支持零目标、单目标与多目标。级联门 MLP 输入为：
+\begin{equation}
+  \phi = \Big[\operatorname{RMS}(h_{\text{rt}}) \;;\; p_0 \;;\; \max_{j \ge 1} p_j \;;\; \Delta_{\text{bnd}} \;;\; \frac{1}{4}\sum_{j=1}^{K} \mathbb{I}[p_j > \tau] \;;\; \frac{\sum_{j=1}^{K} p_j \tilde{h}_j}{\max\!\big(1,\, \sum_{j=1}^{K} p_j\big)}\Big],
+\end{equation}
+其中\textbf{多槽位边界间隔（Multi-Slot Boundary Margin）}定义为：
+\begin{equation}
+  \Delta_{\text{bnd}} =
+  \begin{cases}
+    \min_{i \in \mathcal{H}} p_i - \max_{j \in \mathcal{M}} p_j & \text{if } \mathcal{H} \neq \emptyset \text{ and } \mathcal{M} \neq \emptyset, \\
+    \min_{i \in \mathcal{H}} p_i & \text{if } \mathcal{M} = \emptyset, \\
+    p_{(1)} - p_{(2)} & \text{if } \mathcal{H} = \emptyset,
+  \end{cases}
+\end{equation}
+$\mathcal{H} = \{i \ge 1 : p_i \ge \tau\}$，$\mathcal{M} = \{1,\dots,K\} \setminus \mathcal{H}$（$\tau=0.5$），有效避免经典 $p_{(1)}-p_{(2)}$ 在高置信度并行双工具调用时坍缩至 $0$。
+
+\subsection{单 KV 短受限解码与三阶段 Self-OPD QAT 训练}
+算法~\ref{alg:psd-infer} 给出推理流程：阶段~1 填充共享 KV 缓存 $\mathcal{K}_{\text{S1}}$，经折外温度校准后，若 $\hat{r} \neq \texttt{exec}$ 则以零解码 token 早退；否则将不可变槽位前缀 \texttt{\#}$i$\texttt{=} 直接写入 $\mathcal{K}_{\text{S1}}$，并经 BPE 安全语法（\texttt{FiniteTrieGrammar} / \texttt{BalancedJsonValueGrammar}）贪心解码短参数。
+
+\begin{algorithm}[t]
+\caption{单 KV 指针-槽位解码（推理流程）}
+\label{alg:psd-infer}
+\begin{algorithmic}[1]
+\Require 目录 $C$，查询 $q$，缓存前缀 $\mathcal{K}_{\text{prefix}}$（可选），校准温度 $T$，策略 $\Pi$
+\State 编码 $\mathbf{x}_{\text{prefix}}, \mathbf{x}_{\text{suffix}} \gets \text{CausalPromptEncoder}(C, q)$（带标签哨兵）
+\State 单遍前向扩展 $\mathcal{K}_{\text{prefix}} \to$ 共享缓存 $\mathcal{K}_{\text{S1}}$ 与 $(h_{\text{dec}}, H_{\text{opts}}, h_{\text{rt}})$
+\State 计算校准指针概率 $\mathbf{p} \gets \sigma(\text{PointerHead}(h_{\text{dec}}, H_{\text{opts}}) / T_{\text{ptr}})$
+\State 计算校准路由/动作 $(\hat{r}, \hat{a}) \gets \text{CascadeGateMLP}(h_{\text{rt}}, \mathbf{p}, H_{\text{opts}}; T_{\text{rt}}, T_{\text{act}})$
+\If{$\hat{r} \neq \texttt{exec}$}
+  \State \Return $(\hat{r}, \emptyset, \emptyset)$ \Comment{零阶段~2 解码 token 早退}
+\EndIf
+\State 选择活跃槽位 $\mathcal{S} \gets \text{SelectSlots}(\mathbf{p}_{1:K}; \Pi, \hat{a}, \text{groups}(C))$
+\For{按规范执行顺序遍历每个槽位 $i \in \mathcal{S}$}
+  \State 将不可变槽位前缀（\texttt{\#}$i$\texttt{=}）确定性写入共享缓存 $\mathcal{K}_{\text{S1}}$
+  \State 在 $\text{SlotGrammar}(c_i, \hat{a})$ 约束下延续 $\mathcal{K}_{\text{S1}}$ 贪心解码短参数 $y_i$（\texttt{\{...\}} 或 \texttt{[\{...\},\{...\}]}）
+\EndFor
+\State \Return $(\texttt{exec}, \mathcal{S}, \{y_i\}_{i \in \mathcal{S}})$
+\end{algorithmic}
+\end{algorithm}
+
+训练分三阶段：（1）\textbf{阶段~3A}：LoRA（$r=32, \alpha=64$）与 FP32 外部头联合预热；（2）\textbf{阶段~3B}：引入阶段~2 参数 CE（$\lambda_{\text{ar}}=0.25$）并以阶段~3A 教师经前向 Bernoulli KL（$\lambda_{\text{kl}}=0.50$）锚定阶段~1 指针，随后永久合并 LoRA；（3）\textbf{阶段~3C}：解冻 100\% 骨干权重并包裹 group-64 4-bit STE，同时保持 FP32 外部头未冻结，执行 Top-$K$（$K=64$）反向 KL Self-OPD~\cite{opdlowbit2026}（4B 在 40~GB A100 上采用 \texttt{bf16\_sr\_full} 随机舍入优化器 + \texttt{gc\_3c\_only}，峰值显存 $\sim 32$--$36$~GB）。训练期引入 25\% 等长反事实删减对与每轮动态打乱，推理前在加宽 241 点对数网格 $T \in [0.05, 10.0]$ 上拟合折外温度缩放。
+
+\section{实验设置（Experimental Setup）}
+\label{sec:setup}
+
+我们在跨越 $13.3\times$ 参数规模（\textbf{0.3B} \texttt{MNN-Pocket-0.3B} 与 \textbf{4B} \texttt{Qwen3-4B}）的四个零泄露基准上评测：基准~\#2--\#4 运行于同机 \texttt{NVIDIA A100-SXM4-40GB}（\texttt{seed=42}），基准~\#1 运行于真实打包 4-bit Apple MLX 与 C++ MNN 端侧运行时。
+\begin{itemize}
+  \item \textbf{基准~\#1（智能家居多实体控制，只读匿名汇总）：} 覆盖定稿 Round~3 \texttt{eval\_120}（10 工具）、临时版 \texttt{\HomeVThreeVersionTag{}} 商业 \texttt{eval\_500}（17 工具，\texttt{use\_pinyin\_channel=true}，\texttt{all\_redlines\_passed=false}）以及真实 4-bit C++ MNN $O(N)$ vs.\ $O(1)$ 前缀键追踪。
+  \item \textbf{基准~\#2（多服务器近邻 MCP，$K=32$）与基准~\#3（跨应用 GUI，$K=36$）：} 严格服务器/应用隔离（训练 2,400 / 验证 480 / 测试 600），含并行/链式调用、25\% 反事实拒答（$n=150$）与 10\% 两模板合成升级（$n=60$）；故\textbf{同步报告总体（$N=600$）与精确非升级准确率（$N=540$）}。
+  \item \textbf{基准~\#4（零泄露官方 BFCL~v4）：} 未修改上游 Berkeley BFCL~v4~\cite{patil2025bfcl} 5 类 AST 子集，\texttt{schema\_disjoint} 划分（训练 \BfclTrainCount{} / 验证 \BfclValidCount{} / 测试 \BfclTestCount{}），零 \texttt{bfcl\_category=} 提示泄露；离线核验与官方 \texttt{bfcl-eval==2026.3.23} 在全部 \BfclParityN{} 样本上 $100.00\%$ 一致（理论上限 \BfclOraclePct{}）。
+  \item \textbf{量化来源与延迟协议：} 仅基准~\#1 运行真实打包 4-bit 内核（\texttt{real\_int4\_mlx}）；基准~\#2--\#4 的 CUDA W4A16 为 BF16 伪量化（\texttt{simulated\_bf16\_fake\_quant}, \texttt{is\_real\_int4\_kernel=False}）。4B 与 BFCL 使用 \texttt{eff6142}，0.3B MCP/GUI/A4 使用 Plan-A \texttt{2dacf7b}（\texttt{r2\_fixed}）。所有 CUDA 延迟带外层 \texttt{torch.cuda.synchronize()} 与共享纯 Python 掩码参考，严格分离 \texttt{exec\_matched\_catalog}、\texttt{abstain\_early\_exit} 与 \texttt{overall\_natural}。
+\end{itemize}
+
+\section{主要实验结果（Main Results）}
+\label{sec:results}
+
+\subsection{基准~\#1：真实 4-bit 智能家居多实体控制}
+\label{sec:res-home}
+
+表~\ref{tab:main-home} 汇总真实打包 4-bit Apple MLX 实测结果。在已定稿 Round~3 \texttt{eval\_120}（Panel~A）上，Self-OPD 4-bit QAT 无论按原始输出（\HomeRThreeQatRaw{}）还是修解码器后输出（\textbf{\HomeRThreeQatFixed{}}）均领先 BF16 与 PTQ，实体精确率与匿名真实家庭 40 例均达 $100\%$，翻转率 \textbf{\HomeRThreeQatFlip{}}，磁盘 \HomeRThreeDiskQatMb{}，峰值 RSS \HomeRThreeQatRss{}，热 p50 \HomeRThreeQatWarmPfifty{}。在临时快照 \texttt{\HomeVThreeVersionTag{}} \texttt{eval\_500}（Panel~B）上，4-bit QAT+Policy 达 \textbf{\HomeVThreeQatPolicyEtwoE{}} E2E、\HomeVThreeQatPolicyFlip{} 60 实体翻转、\HomeVThreeQatPolicyEce{} ECE、\HomeVThreeQatPolicyRss{} RSS 与 \HomeVThreeQatPolicyWarmPfifty{} 热 p50（同时披露因 M8 安全措辞 \HomeVThreeQatSafetyAcc{} 与 V3-5 高置信错误 $0.6\% > 0.5\%$ 标记为 \texttt{all\_redlines\_passed=false}）。
+
+\begin{table*}[t]
+\centering
+\caption{基准~\#1（智能家居多实体控制，\texttt{MNN-Pocket-0.3B}，2.04~MB FP32 头部，真实打包 4-bit Apple MLX \texttt{real\_int4\_mlx}）。Panel~A 报告定稿 Round~3 \texttt{eval\_120}；Panel~B 报告临时版 \texttt{v3.8\_clean} 17 工具 \texttt{eval\_500}（\texttt{use\_pinyin\_channel=true}，\texttt{all\_redlines\_passed=false}）。}
+\label{tab:main-home}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+\textbf{变体（真实 MLX 运行时）} & \textbf{E2E Raw} & \textbf{E2E Fixed} & \textbf{实体 / M1} & \textbf{幻觉率} & \textbf{3-Seed 翻转} & \textbf{OOF ECE} & \textbf{磁盘 (MB)} & \textbf{峰值 RSS} & \textbf{热 p50} \\
+\midrule
+\multicolumn{10}{@{}l}{\textit{Panel A：已定稿 Round~3 \texttt{eval\_120}（10 工具；60 虚拟 + 40 真实家庭 + 20 对抗）}} \\
+PSD BF16 & 91.67\% & 95.00\% & 96.67\% & 0.00\% & 4.17\% & 0.0379 & 584.13 & 824.92~MB & 61.93~ms \\
+PSD 4-bit PTQ & 90.83\% & 94.17\% & 95.83\% & 0.00\% & 6.67\% & 0.0480 & 169.14 & 397.84~MB & 52.62~ms \\
+PSD 4-bit Self-OPD QAT & \textbf{95.00\%} & \textbf{98.33\%} & \textbf{100.00\%} & 0.00\% & \textbf{0.00\%} & \textbf{0.0183} & 169.14 & 395.69~MB & \textbf{51.55~ms} \\
+\midrule
+\multicolumn{10}{@{}l}{\textit{Panel B：临时版 \texttt{v3.8\_clean} 商业 \texttt{eval\_500}（17 工具，10 模块；\texttt{all\_redlines\_passed=false}）}} \\
+PSD BF16 & --- & 97.8\% & 98.75\% & 0.00\% & 0.0\% & 0.0114 & 584.14 & 851.14~MB & 62.29~ms \\
+PSD 4-bit PTQ & --- & 96.6\% & 96.25\% & 0.00\% & 0.0\% & 0.0117 & 169.15 & 400.05~MB & 47.29~ms \\
+PSD 4-bit QAT + Policy & --- & \textbf{98.4\%} & \textbf{98.75\%} & 0.00\% & \textbf{0.0\%} & \textbf{0.0054} & 169.15 & 382.22~MB & \textbf{50.53~ms} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\subsection{基准~\#2 与~\#3：同机单卡 0.3B + 4B 跨领域对比}
+\label{sec:res-cross}
+
+表~\ref{tab:main-cross-domain} 与图~\ref{fig:cross-domain-03b-4b} 展示同机 \texttt{A100-40GB} 跨领域对比。在 \textbf{0.3B}（Plan-A \texttt{r2\_fixed}）上，PSD 在 MCP（BF16 \McpZeroThreePsdBfEtwoE{} vs.\ \McpZeroThreeArBfEtwoE{}；QAT \McpZeroThreePsdQatEtwoE{} vs.\ \McpZeroThreeArQatEtwoE{}，\McpZeroThreePsdQatVsAr{}）与 GUI（BF16 \GuiZeroThreePsdBfEtwoE{} vs.\ \GuiZeroThreeArBfEtwoE{}；QAT \GuiZeroThreePsdQatEtwoE{} vs.\ \GuiZeroThreeArQatEtwoE{}，\GuiZeroThreePsdQatVsAr{}）所有精度均领先。在 \textbf{4B} 上，W4A16 QAT PSD 在 MCP 达 \textbf{\McpFourBPsdQatEtwoE{}}，领先公平 \texttt{AR+GBNF QAT}（\McpFourBArQatEtwoE{}）达 \textbf{\McpFourBPsdQatVsArQat{}} 且翻转率大幅压低（\McpFourBPsdQatFlip{} vs.\ \McpFourBArQatFlip{}）；在 GUI 上，\texttt{AR+GBNF QAT} 靠记住 2 模板合成升级（$60/60$）取得 \GuiFourBArQatEtwoE{} 总体分，但在真实非升级切片（$N=540$）跌至 \GuiFourBArQatNonEsc{}，而 \textbf{\texttt{PSD QAT} 达成 \GuiFourBPsdQatNonEsc{}（$540/540$）满分}、\textbf{\GuiFourBPsdQatFlip{} 三随机种子翻转}、\textbf{\GuiFourBPsdQatEce{} ECE} 与 \textbf{\GuiFourBExecWarmSpd{} 热执行加速}。
+
+\begin{table*}[t]
+\centering
+\caption{同机单卡（\texttt{NVIDIA A100-SXM4-40GB}）基准~\#2（未见 MCP，$K=32$）与基准~\#3（未见 GUI，$K=36$）跨领域评测。同步报告总体（$N=600$）与非升级（$N=540$）准确率及热执行/早退 p50 延迟（ms）。全表幻觉率均为 $0.00\%$。}
+\label{tab:main-cross-domain}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+\textbf{范式与精度} & \textbf{E2E (600)} & \textbf{Non-Esc (540)} & \textbf{ID Exact} & \textbf{Arg / Free} & \textbf{Abstain} & \textbf{Escalate} & \textbf{3-Seed Flip} & \textbf{OOF ECE} & \textbf{Exec w.p50} & \textbf{Abst. w.p50} \\
+\midrule
+\multicolumn{11}{@{}l}{\textit{基准~\#2：多服务器 MCP ($K=32$) --- \texttt{MNN-Pocket-0.3B}（Plan-A \texttt{r2\_fixed}）}} \\
+AR+GBNF (BF16) & 71.67\% & 78.89\% & 76.17\% & 81.28\% & 72.67\% & 6.67\% & 17.72\% & 0.1981 & 1265.6 & 211.8 \\
+AR+GBNF (W4A16 PTQ$^\dagger$) & 65.00\% & 72.22\% & 68.67\% & 67.69\% & 84.00\% & 0.00\% & 15.06\% & 0.2637 & 1262.7 & 207.6 \\
+AR+GBNF (W4A16 QAT$^\dagger$) & 65.00\% & 72.22\% & 68.67\% & 67.69\% & 84.00\% & 0.00\% & 15.06\% & 0.2637 & 1267.5 & 207.5 \\
+Pointer-Only (BF16) & 24.83\% & 27.59\% & 86.33\% & N/A & 99.33\% & 0.00\% & 7.17\% & 0.6718 & 69.3 & 69.0 \\
+PSD (BF16) & \textbf{78.67\%} & \textbf{87.41\%} & 85.83\% & 82.82\% & 99.33\% & 0.00\% & 8.89\% & 0.1338 & 981.0 & 63.7 \\
+PSD (W4A16 PTQ$^\dagger$) & 72.67\% & 80.74\% & 83.83\% & 73.85\% & 98.67\% & 0.00\% & 9.39\% & 0.1743 & 1200.5 & 64.9 \\
+PSD (W4A16 QAT$^\dagger$) & 75.50\% & 81.48\% & 84.00\% & 75.38\% & 97.33\% & 21.67\% & 11.22\% & 0.1655 & 1312.5 & 68.0 \\
+\midrule
+\multicolumn{11}{@{}l}{\textit{基准~\#2：多服务器 MCP ($K=32$) --- \texttt{Qwen3-4B}（\texttt{bf16\_sr\_full} QAT）}} \\
+AR+GBNF (BF16) & \textbf{97.67\%} & 97.41\% & 97.67\% & 98.97\% & 93.33\% & 100.00\% & 3.06\% & 0.0138 & 1469.7 & 238.5 \\
+AR+GBNF (W4A16 PTQ$^\dagger$) & 96.83\% & 96.48\% & 97.17\% & 98.21\% & 92.00\% & 100.00\% & 3.61\% & 0.0204 & 1452.8 & 236.8 \\
+AR+GBNF (W4A16 QAT$^\dagger$) & 91.00\% & 90.00\% & 92.33\% & 97.69\% & 70.00\% & 100.00\% & 7.78\% & 0.0124 & 1454.7 & 239.3 \\
+Pointer-Only (BF16) & 32.00\% & 27.78\% & 97.00\% & N/A & 100.00\% & 70.00\% & 3.67\% & 0.6624 & 72.7 & 73.8 \\
+PSD (BF16) & 95.83\% & \textbf{98.70\%} & 97.00\% & 98.21\% & 100.00\% & 70.00\% & 3.17\% & 0.0251 & 1257.0 & 72.7 \\
+PSD (W4A16 PTQ$^\dagger$) & 96.17\% & 98.33\% & 97.33\% & 97.69\% & 100.00\% & 76.67\% & 3.78\% & 0.0283 & 1273.2 & 74.5 \\
+PSD (W4A16 QAT$^\dagger$) & 97.17\% & 96.85\% & 98.33\% & 95.64\% & 100.00\% & 100.00\% & 2.17\% & 0.0283 & 1291.4 & 74.3 \\
+\midrule
+\multicolumn{11}{@{}l}{\textit{基准~\#3：GUI 控件操作 ($K=36$) --- \texttt{MNN-Pocket-0.3B}（Plan-A \texttt{r2\_fixed}）}} \\
+AR+GBNF (BF16) & 80.50\% & 89.44\% & 81.17\% & 97.94\% & 98.00\% & 0.00\% & 2.06\% & 0.1743 & 604.6 & 206.1 \\
+AR+GBNF (W4A16 PTQ$^\dagger$) & 81.00\% & 90.00\% & 81.33\% & 98.77\% & 99.33\% & 0.00\% & 2.17\% & 0.1503 & 627.1 & 207.9 \\
+AR+GBNF (W4A16 QAT$^\dagger$) & 81.00\% & 90.00\% & 81.00\% & 98.35\% & 99.33\% & 0.00\% & 2.50\% & 0.1689 & 611.0 & 209.0 \\
+Pointer-Only (BF16) & 48.50\% & 53.89\% & 88.83\% & N/A & 100.00\% & 0.00\% & 0.89\% & 0.3905 & 63.2 & 62.8 \\
+PSD (BF16) & \textbf{88.67\%} & \textbf{98.52\%} & 88.67\% & 99.18\% & 100.00\% & 0.00\% & 1.00\% & 0.0588 & 228.7 & 63.2 \\
+PSD (W4A16 PTQ$^\dagger$) & 87.50\% & 97.22\% & 87.50\% & 97.53\% & 100.00\% & 0.00\% & 1.89\% & 0.0687 & 236.8 & 64.9 \\
+PSD (W4A16 QAT$^\dagger$) & 88.00\% & 97.78\% & 88.00\% & 98.77\% & 100.00\% & 0.00\% & 1.61\% & 0.0775 & 237.1 & 64.4 \\
+\midrule
+\multicolumn{11}{@{}l}{\textit{基准~\#3：GUI 控件操作 ($K=36$) --- \texttt{Qwen3-4B}（\texttt{bf16\_sr\_full} QAT）}} \\
+AR+GBNF (BF16) & 94.33\% & 99.44\% & 94.33\% & 100.00\% & 98.67\% & 48.33\% & 2.06\% & 0.0495 & 617.6 & 230.6 \\
+AR+GBNF (W4A16 PTQ$^\dagger$) & 90.00\% & 99.07\% & 90.00\% & 99.59\% & 98.00\% & 8.33\% & 2.89\% & 0.0909 & 611.7 & 225.2 \\
+AR+GBNF (W4A16 QAT$^\dagger$) & \textbf{98.50\%} & 98.33\% & 98.50\% & 100.00\% & 99.33\% & 100.00\% & 1.00\% & 0.0219 & 614.3 & 228.7 \\
+Pointer-Only (BF16) & 53.17\% & 55.00\% & 93.50\% & N/A & 100.00\% & 36.67\% & 1.56\% & 0.4275 & 71.7 & 72.7 \\
+PSD (BF16) & 93.50\% & 99.81\% & 93.50\% & 99.59\% & 100.00\% & 36.67\% & 1.17\% & 0.0242 & 258.0 & 71.4 \\
+PSD (W4A16 PTQ$^\dagger$) & 91.67\% & 98.52\% & 92.83\% & 96.71\% & 100.00\% & 30.00\% & 1.11\% & 0.0394 & 256.6 & 72.8 \\
+PSD (W4A16 QAT$^\dagger$) & 95.17\% & \textbf{100.00\%} & 95.17\% & 100.00\% & 100.00\% & 51.67\% & 0.00\% & 0.0065 & 259.9 & 71.6 \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+{\footnotesize $^\dagger$CUDA W4A16 均使用 \texttt{simulated\_bf16\_fake\_quant}（\texttt{is\_real\_int4\_kernel=False}）；4B GUI \texttt{AR+GBNF QAT} 靠 2 模板合成升级取得总体第一（$98.50\%$），而在非升级真实查询上落后于 \texttt{PSD QAT}（$98.33\%$ vs.\ \textbf{100.00\%}）。}
+\end{table*}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{../figures/fig2_cross_domain_03b_4b.pdf}
+  \caption{同机 \texttt{A100-40GB} 二维帕累托前沿轨迹图（空心标记 0.3B $\to$ 实心标记 4B），横轴为 \texttt{exec\_matched\_catalog} 热 E2E p50 延迟，纵轴为精确非升级准确率（$N=540$）。（a）未见 MCP（$K=32$）：\texttt{PSD QAT} 在 0.3B（$+10.50$~pp E2E）与 4B（\McpFourBPsdQatEtwoE{} vs.\ \McpFourBArQatEtwoE{} E2E）双规模领先；（b）未见 GUI（$K=36$）：4B \texttt{PSD QAT} 达成 \textbf{\GuiFourBPsdQatNonEsc{}}（$540/540$）、\GuiFourBPsdQatFlip{} 翻转与 \GuiFourBExecWarmSpd{} 热执行加速。}
+  \label{fig:cross-domain-03b-4b}
+\end{figure}
+
+\subsection{同步三切片延迟拆解}
+\label{sec:res-latency}
+
+表~\ref{tab:latency-3slice} 与图~\ref{fig:latency-3slice} 呈现严格分离的三切片延迟：（1）\textbf{短参数执行（GUI）}：阶段~2 tokens 锐减 $4.0\times$（4B \GuiFourBPsdExecTok{} vs.\ \GuiFourBArExecTok{}），纯执行热提速 \textbf{\GuiFourBExecWarmSpd{}}（4B）与 \textbf{\GuiZeroThreeExecWarmSpd{}}（0.3B）；（2）\textbf{拒答早退}：全部 6 组任务-规模上以 0 解码 token 取得 \textbf{$3.05\times$--\BfclFourBAbsWarmSpd{}} 热加速；（3）\textbf{长嵌套 JSON 执行（MCP/BFCL）}：纯 Python 掩码下阶段~2 主导延迟，4B MCP 提速 $1.13\times$、4B BFCL 持平、0.3B MCP 略慢 $45$~ms。
+
+\begin{table*}[t]
+\centering
+\caption{同机 \texttt{A100-40GB} 同步三切片延迟（ms，W4A16 QAT 公平对比，共享纯 Python 掩码参考，\texttt{simulated\_bf16\_fake\_quant}）。}
+\label{tab:latency-3slice}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccccccccc@{}}
+\toprule
+ & & \multicolumn{5}{c}{\textbf{(a) \texttt{exec\_matched\_catalog}（阶段~2 $>0$~ms）}} & \multicolumn{2}{c}{\textbf{(b) \texttt{abstain\_early\_exit}}} & \multicolumn{2}{c}{\textbf{(c) \texttt{overall\_natural}}} \\
+\cmidrule(lr){3-7}\cmidrule(lr){8-9}\cmidrule(lr){10-11}
+\textbf{任务} & \textbf{范式} & \textbf{Exec Tok} & \textbf{Cold p50} & \textbf{Cold p95} & \textbf{Warm p50} & \textbf{Warm p95} & \textbf{Cold p50} & \textbf{Warm p50} & \textbf{Cold p50} & \textbf{Warm p50} \\
+\midrule
+MCP 0.3B & AR+GBNF QAT & 22.91 & 1265.4 & 2454.3 & 1267.5 & 2454.5 & 204.3 & 207.5 & 798.6 & 803.1 \\
+MCP 0.3B & PSD QAT & 25.53 & 1319.9 & 3507.2 & 1312.5 & 3571.8 & 63.0 & \textbf{68.0} & 839.0 & 834.4 \\
+MCP 4B & AR+GBNF QAT & 25.56 & 1466.5 & 2657.2 & 1454.7 & 2653.5 & 236.7 & 239.3 & 1421.6 & 1412.7 \\
+MCP 4B & PSD QAT & 18.34 & 1321.7 & 2093.3 & 1291.4 & 2015.2 & 88.6 & \textbf{74.3} & 888.2 & 867.8 \\
+\midrule
+GUI 0.3B & AR+GBNF QAT & 12.66 & 609.0 & 928.6 & 611.0 & 1086.8 & 206.4 & 209.0 & 612.5 & 616.2 \\
+GUI 0.3B & PSD QAT & 3.19 & 233.1 & 697.5 & \textbf{237.1} & 694.5 & 59.1 & \textbf{64.4} & 224.7 & 229.8 \\
+GUI 4B & AR+GBNF QAT & 11.88 & 614.9 & 1073.9 & 614.3 & 1067.2 & 225.3 & 228.7 & 576.4 & 566.6 \\
+GUI 4B & PSD QAT & 2.97 & 288.5 & 721.3 & \textbf{259.9} & 700.3 & 97.1 & \textbf{71.6} & 278.8 & 253.4 \\
+\midrule
+BFCL 0.3B & AR+GBNF QAT & 37.75 & 1156.0 & 5927.2 & 1161.8 & 4833.7 & 177.1 & 182.9 & 873.0 & 875.1 \\
+BFCL 0.3B & PSD QAT & 16.78 & 960.3 & 1487.6 & 961.7 & 1455.2 & 48.8 & \textbf{55.5} & 973.4 & 1002.0 \\
+BFCL 4B & AR+GBNF QAT & 31.41 & 1468.3 & 3619.3 & 1459.1 & 3626.2 & 229.7 & 235.8 & 1509.6 & 1474.9 \\
+BFCL 4B & PSD QAT & 27.09 & 1423.1 & 3356.1 & 1417.0 & 3359.6 & 61.5 & \textbf{68.9} & 1371.1 & 1379.2 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{../figures/fig3_latency_3slice.pdf}
+  \caption{同机 \texttt{A100-40GB} 同步三切片热 E2E p50 延迟水平哑铃图（W4A16 QAT）。（a）\texttt{exec\_matched\_catalog}：短参数 GUI 取得 \GuiZeroThreeExecWarmSpd{}（0.3B）与 \GuiFourBExecWarmSpd{}（4B）提速，4B MCP 提速 $1.13\times$，长 JSON BFCL 持平；（b）\texttt{abstain\_early\_exit}：全部 6 组均达 $3.05\times$--$3.42\times$ 零 token 早退加速。}
+  \label{fig:latency-3slice}
+\end{figure}
+
+\subsection{基准~\#4：零泄露官方 BFCL~v4 与坦诚能力边界}
+\label{sec:res-bfcl}
+
+表~\ref{tab:official-bfcl} 与图~\ref{fig:official-bfcl} 完整展示零泄露官方 BFCL~v4 结果（不隐藏 \texttt{AR+GBNF PTQ}）。PSD 保持 $0.00\%$ 幻觉、$98.33\%$--$100.00\%$ 无关拒答（\BfclZeroThreeAbsWarmSpd{}--\BfclFourBAbsWarmSpd{} 热早退提速），阶段~1 原始 Tool-ID 在双规模均持平或超越 AR（0.3B $91.18\%$ vs.\ $77.52\%$；4B \BfclFourBPsdQatRawId{} vs.\ \BfclFourBArBfRawId{}），且 Self-OPD QAT 分别挽回 \BfclZeroThreePsdQatRec{}（0.3B）与 \BfclFourBPsdQatRec{}（4B），在 4B 上反超公平 \texttt{AR+GBNF QAT}（\BfclFourBPsdQatVsArQat{}）。但 \texttt{PSD QAT} 整体 AST 落后于 \texttt{AR+GBNF PTQ}（0.3B \BfclZeroThreePsdQatVsArPtq{}；4B \BfclFourBPsdQatVsArPtq{}），归因于：（1）原生 BFCL~v4 单轮仅 $K=2$--$4$ 工具，指针定位增益空间有限；（2）PSD 阶段~2 参数梯度预算约为 AR 的 $1/8$，且需从 \BfclTrainCount{} 例学习非标准数组槽位语法。
+
+\begin{table*}[t]
+\centering
+\caption{零泄露官方 BFCL~v4 评测（$N_{\text{test}}=476$，与官方 \texttt{bfcl-eval==2026.3.23} 在全部 1,893 样本上 $100.00\%$ 一致$^*$，全表幻觉率 $0.00\%$）。透明并列展示 \texttt{AR+GBNF PTQ}、公平 \texttt{AR+GBNF QAT} 与 \texttt{PSD}。}
+\label{tab:official-bfcl}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+\textbf{范式与精度} & \textbf{AST Acc} & \textbf{Mult.} & \textbf{Live Mult.} & \textbf{Parallel} & \textbf{Par. Mult.} & \textbf{Irrel.} & \textbf{S1 Raw ID} & \textbf{3-Seed Flip} & \textbf{Exec w.p50} & \textbf{Abst. w.p50} \\
+\midrule
+\multicolumn{11}{@{}l}{\textit{\texttt{MNN-Pocket-0.3B}（官方 BFCL~v4，\texttt{A100-40GB}，\texttt{standard} QAT）}} \\
+AR+GBNF (BF16) & \textbf{37.18\%} & 35.42\% & 17.68\% & 56.94\% & 14.93\% & 100.00\% & 77.52\% & 28.29\% & 1154.7 & 182.6 \\
+AR+GBNF (W4A16 PTQ$^\dagger$) & 37.18\% & 39.58\% & 17.13\% & 51.39\% & 17.91\% & 98.33\% & 80.46\% & 31.02\% & 1051.6 & 181.5 \\
+AR+GBNF (W4A16 QAT$^\dagger$) & 35.71\% & 35.42\% & 18.23\% & 47.22\% & 13.43\% & 100.00\% & 77.10\% & 27.38\% & 1161.8 & 182.9 \\
+Pointer-Only (BF16) & 12.61\% & 0.00\% & 0.00\% & 0.00\% & 0.00\% & 100.00\% & 88.24\% & 7.42\% & 58.0 & 53.5 \\
+PSD (BF16) & 29.83\% & 36.46\% & 14.36\% & 23.61\% & 5.97\% & 100.00\% & 88.24\% & 38.66\% & 848.6 & 53.9 \\
+PSD (W4A16 PTQ$^\dagger$) & 23.53\% & 25.00\% & 7.73\% & 18.06\% & 1.49\% & 100.00\% & 86.55\% & 41.39\% & 756.0 & 55.3 \\
+PSD (W4A16 QAT$^\dagger$) & 34.87\% & 44.79\% & 14.92\% & 37.50\% & 13.43\% & 100.00\% & 91.18\% & 36.48\% & 961.7 & 55.5 \\
+\midrule
+\multicolumn{11}{@{}l}{\textit{\texttt{Qwen3-4B}（官方 BFCL~v4，\texttt{A100-40GB}，\texttt{bf16\_sr\_full} QAT）}} \\
+AR+GBNF (BF16) & 64.92\% & 72.92\% & 43.65\% & 87.50\% & 58.21\% & 96.67\% & 95.59\% & 15.41\% & 1463.4 & 233.2 \\
+AR+GBNF (W4A16 PTQ$^\dagger$) & \textbf{65.55\%} & 69.79\% & 45.30\% & 84.72\% & 64.18\% & 98.33\% & 96.22\% & 15.34\% & 1518.7 & 232.8 \\
+AR+GBNF (W4A16 QAT$^\dagger$) & 57.56\% & 57.29\% & 33.15\% & 81.94\% & 59.70\% & 100.00\% & 89.50\% & 15.27\% & 1459.1 & 235.8 \\
+Pointer-Only (BF16) & 12.39\% & 0.00\% & 0.00\% & 0.00\% & 0.00\% & 98.33\% & 95.59\% & 2.45\% & 70.0 & 67.8 \\
+PSD (BF16) & 57.98\% & 64.58\% & 38.67\% & 73.61\% & 47.76\% & 98.33\% & 95.59\% & 20.17\% & 1426.9 & 68.5 \\
+PSD (W4A16 PTQ$^\dagger$) & 56.09\% & 61.46\% & 37.57\% & 69.44\% & 46.27\% & 98.33\% & 95.80\% & 21.22\% & 1489.1 & 69.4 \\
+PSD (W4A16 QAT$^\dagger$) & 58.61\% & 62.50\% & 34.81\% & 77.78\% & 59.70\% & 100.00\% & 95.80\% & 17.02\% & 1417.0 & 68.9 \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+{\footnotesize $^*$上游 2 条数据存在内部模式与真值矛盾（理论上限 $1{,}891/1{,}893 = 99.89\%$）。$^\dagger$BF16 伪量化（\texttt{simulated\_bf16\_fake\_quant}）。}
+\end{table*}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{../figures/fig4_official_bfcl.pdf}
+  \caption{零泄露官方 BFCL~v4 机制归因双图（$N_{\text{test}}=476$）。（a）$\text{BF16} \to \text{PTQ} \to \text{QAT}$ 轨迹：突出 PSD QAT 强恢复（\BfclZeroThreePsdQatRec{} / \BfclFourBPsdQatRec{}）与 AR QAT 退化，同时坦诚保留 \texttt{AR PTQ}（\BfclZeroThreeArPtqAst{} / \BfclFourBArPtqAst{}）；（b）4B 水平子集柱状图：高亮 \texttt{Raw Stage-1 ID}（\BfclFourBPsdQatRawId{} vs.\ \BfclFourBArBfRawId{} BF16），直观归因于阶段~2 嵌套 JSON 约 $1/8$ 参数梯度预算。}
+  \label{fig:official-bfcl}
+\end{figure}
+
+\subsection{深度分析：$O(N)$ 后缀键 vs.\ $O(1)$ 前缀键相变（真实 4-bit C++ MNN）}
+\label{sec:res-prefix-key}
+
+表~\ref{tab:prefix-key-transition} 与图~\ref{fig:prefix-key-transition} 揭示将指针键移入缓存前缀（常数 30 tokens）引发的相变：虽然 $N=60$ 时阶段~1 延迟从 \PkVThreeNineSOneSixty{} 骤降至 \PkVThreeElevenBSOneSixty{}（\textbf{\PkVThreeElevenBSpd{}} 提速；E2E 提速 \PkVThreeElevenBEtwoESpd{}）且单槽位保持 $99.0\%$--$99.2\%$，但 3--4 设备异构指令（\texttt{M2/multi\_hetero}）从 $100\%$ 坍塌至 $36\%$（MLX $28\%$）--$56\%$，剩余 $100\%$（$9/9$）假阳性均为同房间笛卡尔积交叉误绑定。取证分析进一步锁定冻结骨干头部交叉注意力的两大机制：\texttt{v3.11} 无 QK 归一化引发点积爆炸（\PkDeadGeluMaxScore{}）导致 64 个 GELU 单元 $0\%$ 激活的 \textbf{Dead-GELU 死区}；\texttt{v3.11b} 引入 QK-RMSNorm 将点积压至 \PkNormMaxScore{}，但热启动双线性分支（base logit $9.16$）触发\textbf{残差 BCE 抑制}（\texttt{pre\_gelu\_pos} $=$ \PkVThreeElevenBPreGeluPos{}）。在低功耗 Intel N100 端侧实测中，256-bit VEX AVX-VNNI 可减低纯 CPU GEMM 延迟约 27--30\%，而单线程隔离 \texttt{sherpa-onnx} ASR 可彻底消除 \PkEdgeOrtSlowdown{} 的自旋锁拖慢（$974.8 \to 2{,}304.6$~ms）。
+
+\begin{table*}[t]
+\centering
+\caption{真实 4-bit C++ MNN 上 $O(N)$ 后缀键 vs.\ $O(1)$ 前缀键相变（\texttt{MNN-Pocket-0.3B}，Apple Silicon CPU，只读匿名汇总）。}
+\label{tab:prefix-key-transition}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+\textbf{架构（4-bit C++ MNN）} & \textbf{前向 Tok ($N=60$)} & \textbf{S1 p50 ($N=60$)} & \textbf{E2E p50 ($N=60$)} & \textbf{S1 加速} & \textbf{\texttt{eval\_500}} & \textbf{\texttt{M2/multi}} & \textbf{同房间 FP} & \textbf{幻觉/翻转} & \textbf{取证探针} \\
+\midrule
+\texttt{v3.9\_clean} ($O(N)$ 后缀) & 334 & 239.18~ms & 278.89~ms & 1.00$\times$ & \textbf{99.2\%} & \textbf{25/25 (100\%)} & 0\% & 0.0\% / 0.0\% & 查询条件化 $h_k$ \\
+\texttt{v3.10} ($O(1)$ 双线性) & \textbf{30} & 24.91~ms & 44.94~ms & 9.60$\times$ & 94.6\% & 9/25 (36\%) & 100\% & 0.0\% / 0.0\% & 单查询叠加 \\
+\texttt{v3.11} ($O(1)$ CA 未归一) & \textbf{30} & 25.62~ms & 44.94~ms & 9.34$\times$ & 95.8\% & 14/25 (56\%) & 12/12 (100\%) & 0.0\% / 0.0\% & Dead-GELU ($s_{\max}=+140.5$) \\
+\texttt{v3.11b} ($O(1)$ QK-RMSNorm CA) & \textbf{30} & \textbf{24.56~ms} & \textbf{43.71~ms} & \textbf{9.74$\times$} & 95.6\% & 14/25 (56\%) & 9/9 (100\%) & 0.0\% / 0.0\% & $s_{\max}=3.47$, $\text{pos}=1.8\%$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{../figures/fig5_prefix_key_transition.pdf}
+  \caption{真实 4-bit C++ MNN 上 $O(N)$ 后缀键 vs.\ $O(1)$ 前缀键相变。（a）极简延迟曲线：$N=60$ 时阶段~1 获 \PkVThreeElevenBSpd{} 提速（\PkVThreeNineSOneSixty{} $\to$ \PkVThreeElevenBSOneSixty{}）；（b）相变哑铃图与笛卡尔积叠加示意图：单槽位精度保持不变，3--4 设备异构指令从 $100\%$ 崩塌至 $28\%$--$56\%$，$100\%$ 假阳性源于对角线交叉误绑定。}
+  \label{fig:prefix-key-transition}
+\end{figure}
+
+\section{消融实验与 Plan-A 防过拟合诊断}
+\label{sec:ablations}
+
+表~\ref{tab:a4-plana} 与图~\ref{fig:ablations-plana} 报告干净 0.3B A4 消融与 Plan-A 防过拟合 QAT 诊断。在 GUI A4 消融中，去掉 25\% 反事实删减（\texttt{cf=0.0}）使拒答准确率从 $100\%$ 彻底归零（\AblAFourCfOffAbstain{}），E2E 暴跌 \AblAFourCfDrop{}；关闭每轮重排在已预随机化的合成 GUI 上达 \AblAFourShufOffEtwoE{}（\AblAFourShufOffFlip{} 翻转），而 7 项触达 24h 会话上限的 0.3B 消融重跑诚实延后、绝不混入旧版 \texttt{top1\_top2} 不可比结果。在 0.3B MCP 诊断中，Plan-A 外科式修复（\texttt{epochs\_3c=1}、\texttt{lr=5e-6}、$T=2.0$、0.5-ep 存盘与 PTQ 验证下限）将 \texttt{AR+GBNF QAT} 由 \McpPreFixArQatEtwoE{} 拉升 \textbf{\McpPlanAArQatGain{}} 至 \McpZeroThreeArQatEtwoE{}，并将 \texttt{PSD QAT} 由 \McpPreFixPsdQatEtwoE{} 拉升 \textbf{\McpPlanAPsdQatGain{}} 至 \McpZeroThreePsdQatEtwoE{}。
+
+\begin{table*}[t]
+\centering
+\caption{干净 0.3B A4 消融（GUI $K=36$, BF16, \texttt{r2\_fixed}）与 Plan-A 防过拟合诊断（0.3B MCP $K=32$, 修复前 \texttt{eff6142} vs.\ Plan-A \texttt{2dacf7b}）。}
+\label{tab:a4-plana}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\multicolumn{8}{@{}l}{\textbf{Panel A：干净 0.3B A4 反事实与打乱消融（GUI $K=36$, BF16, \texttt{r2\_fixed}）}} \\
+\textbf{变体} & \textbf{Train CF} & \textbf{Shuffle} & \textbf{E2E (600)} & \textbf{Non-Esc (540)} & \textbf{Abstain} & \textbf{3-Seed 翻转} & \textbf{OOF ECE} \\
+\midrule
+Full PSD (\texttt{r2\_fixed}) & 0.25 & On & 88.67\% & 98.52\% & 100.00\% & 1.00\% & 0.0588 \\
+\texttt{a4\_cf000\_shuffle\_on} & 0.00 & On & 73.33\% & 71.11\% & \textbf{0.00\%} & 2.33\% & 0.0590 \\
+\texttt{a4\_cf025\_shuffle\_off} & 0.25 & Off & \textbf{95.17\%} & \textbf{100.00\%} & 100.00\% & \textbf{0.33\%} & 0.0645 \\
+\texttt{a4\_cf000\_shuffle\_off}, $4\times$A2, $2\times$A3 & \multicolumn{7}{c}{\textit{触达 A100 24h 会话上限延后（拒绝混入旧版 \texttt{top1\_top2} 不可比结果）}} \\
+\midrule
+\multicolumn{8}{@{}l}{\textbf{Panel B：Plan-A 外科式防过拟合诊断（0.3B MCP $K=32$, \texttt{eff6142} vs.\ \texttt{2dacf7b}）}} \\
+\textbf{范式} & \textbf{修复前 E2E} & \textbf{Plan-A E2E} & \textbf{$\Delta$ (pp)} & \multicolumn{4}{l}{\textbf{根因 / 阶段~3C 选择结果}} \\
+\midrule
+PSD BF16 & 77.67\% & \textbf{78.67\%} & +1.00~pp & \multicolumn{4}{l}{统一 \texttt{margin\_mode=boundary}} \\
+PSD W4A16 PTQ & 70.33\% & \textbf{72.67\%} & +2.34~pp & \multicolumn{4}{l}{统一 \texttt{margin\_mode=boundary}} \\
+PSD W4A16 QAT & 64.00\% & \textbf{75.50\%} & \textbf{+11.50~pp} & \multicolumn{4}{l}{选中 \texttt{epoch\_1\_mid}（未触发回退；验证 $3.59\to3.66$）} \\
+AR+GBNF W4A16 QAT & 33.33\% & \textbf{65.00\%} & \textbf{+31.67~pp} & \multicolumn{4}{l}{PTQ 验证下限阻断 2-epoch QAT 过拟合坍塌} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{../figures/fig6_ablations_plana.pdf}
+  \caption{（a）0.3B GUI A4 消融：移除 25\% 反事实删减使拒答归零（\AblAFourCfDrop{} E2E），关闭重排达 \AblAFourShufOffEtwoE{}（\AblAFourShufOffFlip{} 翻转）；（b）0.3B MCP Plan-A 修复前后垂直哑铃跃升图：修复分别挽救 \texttt{AR+GBNF QAT}（\McpPlanAArQatGain{}）与 \texttt{PSD QAT}（\McpPlanAPsdQatGain{}）。}
+  \label{fig:ablations-plana}
+\end{figure}
+
+\section{局限性与结论（Limitations and Conclusion）}
+\label{sec:limitations}
+
+\paragraph{六项坦诚局限。}
+（1）\textbf{单一种子与单一骨干家族}：A100 实验在单一家族（\texttt{Qwen3} / \texttt{MNN-Pocket}）的 0.3B 与 4B 规模采用 \texttt{seed=42}，多种子、跨家族验证及 7 项延后消融留待后续；（2）\textbf{CUDA 伪量化与纯 Python 掩码}：除基准~\#1 运行真实 4-bit 内核外，基准~\#2--\#4 为 \texttt{simulated\_bf16\_fake\_quant} 与纯 Python 掩码，实测打包 INT4 Marlin/AWQ 配编译型 XGrammar/FACT FSM 为直接后续工作；（3）\textbf{合成升级模板与 AR 校准}：基准~\#2/\#3 的 60 例升级切片源自 2 个合成模板（已同步披露 $N=540$），且 AR 基线无独立校准头；（4）\textbf{官方 BFCL~v4 小 $K$ 嵌套 JSON 差距}：阶段~2 参数梯度预算较小（$\approx 1/8$）及紧凑数组语法导致整体 AST 落后于 \texttt{AR+GBNF PTQ}（\BfclZeroThreePsdQatVsArPtq{} / \BfclFourBPsdQatVsArPtq{}）；（5）\textbf{$O(1)$ 前缀键多设备叠加与基准~\#1 红线}：消除 3--4 设备笛卡尔积误绑定需解冻骨干 LoRA 联合训练，临时版 \texttt{\HomeVThreeVersionTag{}} 目前仍记 \texttt{all\_redlines\_passed=false}；（6）\textbf{多模态与多轮循环}：视觉截图前缀与多轮有状态工具反馈循环尚待实证。
+
+\paragraph{结论。}
+本文提出\textbf{指针-槽位解码（PSD）}，以标准因果注意力、零词表扩展与超轻 FP32 外部头（0.3B \HomeRThreeHeadsMb{}；4B \FourBHeadsFpMb{} [\FourBHeadsPct{}]），在单一骨干与单一 KV 缓存内桥接了预填充决策模型与受限自回归解码。跨越 0.3B--4B 同机单卡评测与真实 4-bit 端侧运行时的系统实验表明，PSD 在大型近邻目录精度、排列稳定性（4B GUI \GuiFourBPsdQatFlip{} 翻转与 \GuiFourBPsdQatNonEsc{} 非升级准确率）、概率校准、零 token 早退加速（$3.05\times$--$3.42\times$）与超紧凑端侧落地（\HomeRThreeDiskQatMb{} 磁盘 / \HomeRThreeQatRss{} RSS）上具有显著优势；结合对 BFCL~v4 能力边界与 $O(N)$ vs.\ $O(1)$ 前缀键相变的坦诚机理剖析，为低比特智能体结构化执行奠定了可复现的工程蓝图。
+
+\clearpage
+\bibliographystyle{plain}
+\bibliography{../references}
+
+\end{document}
