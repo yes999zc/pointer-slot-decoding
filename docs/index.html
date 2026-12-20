@@ -1497,6 +1497,17 @@
           </figcaption>
         </figure>
 
+        <figure class="fig-plate" style="margin-top: 1.5rem;">
+          <div class="fig-stage" style="cursor: default;">
+            <img data-en src="assets/psd_how_it_works_en.png" alt="How Pointer-Slot Decoding (PSD) Works — 4 Blocks, 1 Cache" loading="lazy">
+            <img data-zh src="assets/psd_how_it_works_zh.png" alt="Pointer-Slot Decoding (PSD) 怎么工作？—— 4 大模块 + 1 份缓存" loading="lazy">
+          </div>
+          <figcaption class="fig-caption">
+            <span data-en><strong>At a Glance — 4 Blocks, 1 Cache (Plain-Language Overview).</strong> Native LaTeX TikZ walkthrough of how data flows through PSD: Block 1 reads the query and tool list once and stores memory in Block 2 (shared KV cache); Block 3 (2–6 MB KEV/JEV head+) picks the tool and checks intent — stopping with 0 words generated on abstain/escalate, or passing the locked slot to Block 4 to reuse the same KV cache and emit a short JSON call.</span>
+            <span data-zh><strong>一张图看懂 —— 4 大模块 + 1 份缓存（大白话数据流）。</strong> 原生 LaTeX TikZ + xeCJK 矢量绘制：模块 1 只读一遍指令和工具清单并存入模块 2（共享 KV Cache）；模块 3（仅 2–6 MB 轻量外挂头）同时完成选工具与意图判断——拒答/转人工直接 0 字输出早退（快 3×），执行则把锁死的编号交给模块 4，复用刚才的记忆填入短 JSON 参数，绝不重读第二遍。</span>
+          </figcaption>
+        </figure>
+
         <div class="section-head" style="margin-block: 2rem 0.5rem;">
           <h2>
             <span data-en>Two-Stage Single-KV Architecture</span>

@@ -28,6 +28,12 @@
 
 <p><em><strong>Pointer-Slot Decoding (PSD)</strong> bridges prefill-only decision models and grammar-constrained decoding inside a single causal backbone and a single shared KV cache — with zero custom 2D masks, zero vocabulary expansion, and 0-token early exit on abstention/escalation.</em></p>
 
+<br/>
+
+<img src="docs/assets/psd_how_it_works_en.png" alt="How Pointer-Slot Decoding (PSD) Works — 4 Blocks, 1 Cache" width="96%"/>
+
+<p><em><strong>At a Glance (Plain-Language Overview):</strong> 1 base LLM reads your query + tool list once, saves memory in 1 shared KV cache, asks a tiny 2–6 MB pointer + intent add-on to pick the tool or stop early (0 tokens generated), and reuses that same KV cache to fill in a short JSON call.</em></p>
+
 </div>
 
 ---

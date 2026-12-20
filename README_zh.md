@@ -28,6 +28,12 @@
 
 <p><em><strong>指针-槽位解码（Pointer-Slot Decoding, PSD）</strong>在单个标准因果骨干与同一份共享 KV 缓存内桥接了“仅预填充决策模型”与“语法受限自回归解码”——零自定义 2D 掩码、零词表扩展，并在拒答（<code>abstain</code>）/ 升级澄清（<code>escalate</code>）时实现 0 生成 token 早退。</em></p>
 
+<br/>
+
+<img src="docs/assets/psd_how_it_works_zh.png" alt="Pointer-Slot Decoding (PSD) 怎么工作？—— 4 大模块 + 1 份缓存" width="96%"/>
+
+<p><em><strong>一张图看懂（大白话版）：</strong>1 个基础 LLM 只读一遍指令和工具清单，把记忆存进 1 份共用 KV Cache；超轻 2–6 MB 外挂头立刻选出工具并决定执行还是直接停（0 字早退）；如果要执行，同一个 LLM 直接复用刚才的记忆填入短 JSON 参数，绝不重读第二遍、0% 编造工具名。</em></p>
+
 </div>
 
 ---
