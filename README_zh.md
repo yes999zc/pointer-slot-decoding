@@ -9,7 +9,7 @@
 <p>
   <a href="https://yes999zc.github.io/pointer-slot-decoding/"><img src="https://img.shields.io/badge/Project_Page-Live-0F766E.svg?logo=githubpages&logoColor=white" alt="项目主页"></a>
   <a href="https://doi.org/10.5281/zenodo.25436807"><img src="https://zenodo.org/badge/github/1503899180.svg" alt="Zenodo DOI"></a>
-  <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.0/Pointer-Slot-Decoding_arXiv_v1.1.0_PubFigs.pdf"><img src="https://img.shields.io/badge/Paper_PDF-v1.1.0-0072B2.svg?logo=adobeacrobatreader&logoColor=white" alt="论文 PDF v1.1.0"></a>
+  <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.1/Pointer-Slot-Decoding_arXiv_v1.1.1_PubFigs.pdf"><img src="https://img.shields.io/badge/Paper_PDF-v1.1.1-0072B2.svg?logo=adobeacrobatreader&logoColor=white" alt="论文 PDF v1.1.1"></a>
   <a href="#arxiv-status"><img src="https://img.shields.io/badge/arXiv-In_Progress-B31B1B.svg?logo=arxiv&logoColor=white" alt="arXiv 进行中"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-2563EB.svg" alt="Apache-2.0 协议"></a>
 </p>
@@ -17,11 +17,12 @@
 <p>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.11%2B-3776AB.svg?logo=python&logoColor=white" alt="Python 3.11+"></a>
   <a href="#main-results"><img src="https://img.shields.io/badge/Verified_Scales-0.3B_%26_4B-4F46E5.svg" alt="实证规模 0.3B & 4B"></a>
-  <a href="#quickstart"><img src="https://img.shields.io/badge/Pytest-105_Passed-16A34A.svg?logo=pytest&logoColor=white" alt="Pytest 105 项通过"></a>
-  <a href="#news"><img src="https://img.shields.io/badge/Open_Weights-0.3B_MCP_(Coming_Soon)-D97706.svg?logo=huggingface&logoColor=white" alt="开源权重即将发布"></a>
+  <a href="#quickstart"><img src="https://img.shields.io/badge/Pytest-106_Passed-16A34A.svg?logo=pytest&logoColor=white" alt="Pytest 106 项通过"></a>
+  <a href="https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp"><img src="https://img.shields.io/badge/Hugging_Face-0.3B_MCP_Live-16A34A.svg?logo=huggingface&logoColor=white" alt="Hugging Face 0.3B MCP 已上线"></a>
+  <a href="https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp"><img src="https://img.shields.io/badge/ModelScope-0.3B_MCP_Live-0F766E.svg" alt="ModelScope 0.3B MCP 已上线"></a>
 </p>
 
-**[项目展示页](https://yes999zc.github.io/pointer-slot-decoding/) · [论文 PDF](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.0/Pointer-Slot-Decoding_arXiv_v1.1.0_PubFigs.pdf) · [核心亮点](#why-psd) · [方法架构](#architecture) · [主要结果](#main-results) · [科学边界](#honest-scientific-boundaries) · [快速上手](#quickstart) · [引用信息](#citation)**
+**[项目展示页](https://yes999zc.github.io/pointer-slot-decoding/) · [论文 PDF（`v1.1.1`）](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.1/Pointer-Slot-Decoding_arXiv_v1.1.1_PubFigs.pdf) · [HF 权重](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp) · [ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp) · [核心亮点](#why-psd) · [方法架构](#architecture) · [主要结果](#main-results) · [科学边界](#honest-scientific-boundaries) · [快速上手](#quickstart) · [引用信息](#citation)**
 
 <br/>
 
@@ -36,10 +37,9 @@
 <a id="news"></a>
 ## 动态与路线图
 
+- **`2026-12-20` · 开源权重正式上线（`0.3B MCP + PSD`，Apache-2.0）与 `v1.1.1` 发布：** 验证版 `MNN-Pocket-0.3B` 权重（`BF16` + `W4A16` + `2.04 MB` FP32 双外部头）现已同步上线 **[Hugging Face](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp)** 与 **[ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp)**（L4 实测复现 `74.67%` BF16 / `70.00%` W4A16 E2E、`0.00%` 幻觉、`100.00%` 拒答；Apple Silicon MPS 实机 `demo.py` 0-token 拒答早退 `105–126 ms`），并同步发布更新版 [论文 PDF（`v1.1.1`）](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.1/Pointer-Slot-Decoding_arXiv_v1.1.1_PubFigs.pdf)、概念 DOI [`10.5281/zenodo.25436807`](https://doi.org/10.5281/zenodo.25436807) 与 [中文精读版全文](paper/zh/Pointer-Slot-Decoding_中文精读版_v1.1.md)。
 - **`2026-12-20` · 双语学术项目主页上线：** 交互式实验对比表、7 图灯箱与一键中英切换，访问 **[yes999zc.github.io/pointer-slot-decoding](https://yes999zc.github.io/pointer-slot-decoding/)**。
-- **`2026-12-20` · Zenodo DOI 与 `v1.1.0` 发布：** 概念 DOI [`10.5281/zenodo.25436807`](https://doi.org/10.5281/zenodo.25436807)、版本 DOI [`10.5281/zenodo.25436808`](https://doi.org/10.5281/zenodo.25436808)、[编译版论文 PDF（`v1.1.0`）](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.0/Pointer-Slot-Decoding_arXiv_v1.1.0_PubFigs.pdf) 与 [中文精读版全文](paper/zh/Pointer-Slot-Decoding_中文精读版_v1.1.md)。
 - **`进行中` · arXiv 预印本投稿（`cs.CL` / `cs.LG`）：** 干净的 `pdflatex` 投稿源码包已就绪，诚挚欢迎合格学者背书（[详情](#arxiv-status)）。
-- **`进行中` · 开源权重发布（`0.3B MCP + PSD`）：** 正在打包验证版 `MNN-Pocket-0.3B` 权重（BF16 + W4A16 QAT + `2.04 MB` FP32 外部头），即将发布至 Hugging Face。
 
 ---
 
@@ -283,12 +283,20 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev,paper]"
 ```
 
-### 2. 零 GPU 全量本地验证与论文资产校验
+### 2. 开源 `0.3B` 权重快速体验（Hugging Face / ModelScope）
+
+```bash
+huggingface-cli download Bask2021/pointer-slot-decoding-0.3b-mcp --local-dir ./psd-0.3b-mcp
+# 或使用魔搭 ModelScope 镜像：modelscope download --model CONG_ZHANG/pointer-slot-decoding-0.3b-mcp --local_dir ./psd-0.3b-mcp
+python3 ./psd-0.3b-mcp/demo.py --model-dir ./psd-0.3b-mcp --variant bf16
+```
+
+### 3. 零 GPU 全量本地验证与论文资产校验
 
 所有单元测试、代码检查、5 门控防泄露预检、字节级 LaTeX 表格/图表核验及仓库卫生防线均可纯 CPU 运行：
 
 ```bash
-pytest                                                     # 105 项通过（非 MLX 环境跳过 2 项）
+pytest                                                     # 106 项通过（非 MLX 环境跳过 2 项）
 ruff check src tests scripts                               # 静态代码检查
 python3 scripts/preflight_experiment_audit.py              # 5 门控防泄露、STE、语法与 BFCL 一致性校验
 python3 experiments/scripts/generate_paper_assets.py --verify  # 字节级核验 9 份表格与 7 张矢量图
@@ -326,7 +334,7 @@ pointer-slot-decoding/
 <a id="arxiv-status"></a>
 ## arXiv 投稿状态与背书说明
 
-`v1.1.0` 预印本已完备就绪——包含 Zenodo 永久 DOI（[`10.5281/zenodo.25436808`](https://doi.org/10.5281/zenodo.25436808)）、[编译版 PDF](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.0/Pointer-Slot-Decoding_arXiv_v1.1.0_PubFigs.pdf) 与干净的 `pdflatex` 投稿源码包，正准备提交至 arXiv **`cs.CL` / `cs.LG`** 分类。  
+`v1.1.1` 预印本已完备就绪——包含 Zenodo 永久概念 DOI（[`10.5281/zenodo.25436807`](https://doi.org/10.5281/zenodo.25436807)）、[编译版 PDF](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.1/Pointer-Slot-Decoding_arXiv_v1.1.1_PubFigs.pdf)、已上线 `0.3B` 开源权重（[Hugging Face](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp) · [ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp)）与干净的 `pdflatex` 投稿源码包，正准备提交至 arXiv **`cs.CL` / `cs.LG`** 分类。  
 如果您具备对应领域背书资格并认可本项工作的价值，诚挚欢迎联系作者 **CONG ZHANG**（`bakey.zhang@bd-ae.com` · `zhangcong1985@gmail.com`）提供背书支持！
 
 ---
@@ -340,11 +348,11 @@ pointer-slot-decoding/
   author        = {Zhang, Cong},
   year          = {2026},
   month         = dec,
-  version       = {v1.1.0},
+  version       = {v1.1.1},
   publisher     = {Zenodo},
-  doi           = {10.5281/zenodo.25436808},
-  url           = {https://doi.org/10.5281/zenodo.25436808},
-  note          = {Concept DOI: 10.5281/zenodo.25436807. Code and verified artifacts: https://github.com/yes999zc/pointer-slot-decoding}
+  doi           = {10.5281/zenodo.25436807},
+  url           = {https://doi.org/10.5281/zenodo.25436807},
+  note          = {Concept DOI (resolves to latest version; v1.1.0 DOI: 10.5281/zenodo.25436808). Code: https://github.com/yes999zc/pointer-slot-decoding | Open 0.3B Weights: https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp}
 }
 ```
 

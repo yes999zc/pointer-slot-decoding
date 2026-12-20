@@ -28,7 +28,7 @@ keywords:
   - calibration
   - edge inference
 license: Apache-2.0
-version: "1.1.0"
+version: "1.1.1"
 identifiers:
   - type: doi
     value: "10.5281/zenodo.25436807"
@@ -47,4 +47,4 @@ preferred-citation:
       email: "zhangcong1985@gmail.com"
   year: 2026
   url: "https://github.com/yes999zc/pointer-slot-decoding"
-doi: "10.5281/zenodo.25436808"
+doi: "10.5281/zenodo.25436807"

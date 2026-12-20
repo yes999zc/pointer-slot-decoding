@@ -2,7 +2,7 @@
 
 **英文原标题**：*Pointer-Then-Slot: Bridging Decision Models and Constrained Decoding via Single-KV Causal Execution*  
 **作者**：CONG ZHANG（Independent Researcher / 独立研究者，`bakey.zhang@bd-ae.com` · `zhangcong1985@gmail.com`）  
-**版本**：中文精读版 v1.1（与英文 arXiv v1.1.0 PubFigs 稿件及 `paper/tables/*.tex` / `generated_macros.tex` 保持 100% 数值一致）  
+**版本**：中文精读版 v1.1.1（与英文 arXiv v1.1.1 PubFigs 稿件及 `paper/tables/*.tex` / `generated_macros.tex` 保持 100% 数值一致）  
 **代码仓库**：`https://github.com/yes999zc/pointer-slot-decoding`（Public）  
 **日期**：2026 年 12 月
 
@@ -14,7 +14,7 @@
 
 本文形式化提出 **指针-槽位解码（Pointer-Slot Decoding, PSD）**——一种基于标准因果自注意力、零自定义 2D 掩码、零词表扩展的**单骨干、单 KV 缓存（single-backbone, single-KV）**统一执行架构。阶段 1（Stage 1）在可缓存的目录前缀之后追加**带标签选项哨兵（labeled option sentinels）**与路由 token，送入轻量级 FP32 单位 RMSNorm（unit-RMSNorm）多标签指针头与边界间隔（boundary-margin, $\Delta_{\text{bnd}}$）级联路由头（0.3B 仅 `2.04 MB`；4B 仅 `5.90 MB`，占骨干参数 `0.0367%`）。当判定为拒答（`abstain`）或升级澄清（`escalate`）时，推理以 **0 个生成 token** 立即早退；当判定为执行（`exec`）时，阶段 2（Stage 2）在**同一个 KV 缓存**中确定性地钉住选中槽位 ID——原生支持单次调用、并行多工具调用与同工具重复调用（`#05=[{...},{...}]`）——仅对极短的参数片段执行语法受限解码。
 
-我们在跨越 $13.3\times$ 参数规模（0.3B 与 4B，同机 `NVIDIA A100-SXM4-40GB`；外加真实打包 4-bit Apple MLX 与 C++ MNN 端侧运行时）的四个零泄露基准上，严格报告了同步三切片延迟（`exec_matched_catalog`、`abstain_early_exit`、`overall_natural`）与公平全参数 W4A16 QAT 对比。在大型近邻目录（$K=32$–$36$）上，0.3B PSD 在 MCP（BF16：`78.67%` vs. `71.67%`；W4A16 QAT：`75.50%` vs. `65.00%`）与 GUI（BF16：`88.67%` vs. `80.50%`；W4A16 QAT：`88.00%` vs. `81.00%`，热执行提速 `2.58×`）的所有精度下均超越公平基线 `AR+GBNF`。在 4B 规模下，W4A16 QAT PSD 在 MCP 上显著超越公平全参数 `AR+GBNF QAT`（`97.17%` vs. `91.00%`，三随机种子翻转率 `2.17%` vs. `7.78%`），在 GUI 上实现 **`100.00%`（540/540）非升级准确率**、**`0.00%` 三随机种子翻转率**、`0.0065` 校准误差（OOF ECE）及 **`2.36×` 热执行加速**（阶段 2 平均仅 `2.97` vs. `11.88` tokens）；同时 `abstain_early_exit` 在全部 0.3B–4B 跨领域任务上稳定提速 **`3.05×`–`3.42×`**（4B 为 `3.20×`–`3.42×`）。在零泄露官方 **BFCL v4** 基准上（与官方 `bfcl-eval==2026.3.23` 达到 `100.00%` 评测一致性），PSD 在 4B 上匹配了阶段 1 工具定位精度（`95.80%` vs. `95.59%`）且通过 Self-OPD QAT 分别挽回 `+11.34 pp`（0.3B）与 `+2.52 pp`（4B），但我们坦诚披露其在整体 AST 上落后于 `AR+GBNF PTQ`（0.3B `-2.31 pp`，4B `-6.94 pp`），根因在于小 $K$ 嵌套 JSON 场景下阶段 2 参数梯度预算约为 AR 的 $1/8$。最后，真实 4-bit C++ MNN 端侧实验揭示了 **$O(N)$ 后缀键 vs. $O(1)$ 前缀键的相变规律**：将指针键移入缓存前缀可在 $N=60$ 时获得 **`9.74×` 阶段 1 提速**（`239.18 ms → 24.56 ms`），却在异构 3–4 设备指令上触发多设备笛卡尔积叠加坍塌（Cartesian-product superposition collapse）。
+我们在跨越 $13.3\times$ 参数规模（0.3B 与 4B，同机 `NVIDIA A100-SXM4-40GB`；外加真实打包 4-bit Apple MLX 与 C++ MNN 端侧运行时）的四个零泄露基准上，严格报告了同步三切片延迟（`exec_matched_catalog`、`abstain_early_exit`、`overall_natural`）与公平全参数 W4A16 QAT 对比。在大型近邻目录（$K=32$–$36$）上，0.3B PSD 在 MCP（BF16：`78.67%` vs. `71.67%`；W4A16 QAT：`75.50%` vs. `65.00%`）与 GUI（BF16：`88.67%` vs. `80.50%`；W4A16 QAT：`88.00%` vs. `81.00%`，热执行提速 `2.58×`）的所有精度下均超越公平基线 `AR+GBNF`。在 4B 规模下，W4A16 QAT PSD 在 MCP 上显著超越公平全参数 `AR+GBNF QAT`（`97.17%` vs. `91.00%`，三随机种子翻转率 `2.17%` vs. `7.78%`；并持平略优于未退化的 `AR+GBNF PTQ` [`96.83%`]，同时翻转率更低 [`2.17%` vs. `3.61%`]），在 GUI 上实现 **`100.00%`（540/540）非升级准确率**、**`0.00%` 三随机种子翻转率**、`0.0065` 校准误差（OOF ECE）及 **`2.36×` 热执行加速**（阶段 2 平均仅 `2.97` vs. `11.88` tokens）；同时 `abstain_early_exit` 在全部 0.3B–4B 跨领域任务上稳定提速 **`3.05×`–`3.42×`**（4B 为 `3.20×`–`3.42×`）。在零泄露官方 **BFCL v4** 基准上（与官方 `bfcl-eval==2026.3.23` 达到 `100.00%` 评测一致性），PSD 在 4B 上匹配了阶段 1 工具定位精度（`95.80%` vs. `95.59%`）且通过 Self-OPD QAT 分别挽回 `+11.34 pp`（0.3B）与 `+2.52 pp`（4B），但我们坦诚披露其在整体 AST 上落后于 `AR+GBNF PTQ`（0.3B `-2.31 pp`，4B `-6.94 pp`），根因在于小 $K$ 嵌套 JSON 场景下阶段 2 参数梯度预算约为 AR 的 $1/8$。最后，真实 4-bit C++ MNN 端侧实验揭示了 **$O(N)$ 后缀键 vs. $O(1)$ 前缀键的相变规律**：将指针键移入缓存前缀可在 $N=60$ 时获得 **`9.74×` 阶段 1 提速**（`239.18 ms → 24.56 ms`），却在异构 3–4 设备指令上触发多设备笛卡尔积叠加坍塌（Cartesian-product superposition collapse）。
 
 ---
 
@@ -339,3 +339,6 @@ $$\text{OPT}_{\text{labeled}}(c_i) = \texttt{<|box\_start|>\#}i \; \text{id}_i \
 
 ### 结论（Conclusion）
 本文提出的 **指针-槽位解码（PSD）** 以标准因果注意力、零词表扩展与超轻 FP32 外部头（0.3B `2.04 MB`；4B `5.90 MB` [`0.0367%`]），在单一骨干与单一 KV 缓存内无缝桥接了系统 1 预填充决策模型与受限自回归解码。结合带标签选项哨兵、多槽位边界间隔 $\Delta_{\text{bnd}}$、执行器钉住短受限解码及 Self-OPD W4A16 QAT，PSD 在大型近邻目录、排列稳定性、概率校准、零 token 早退加速（`3.05×`–`3.42×`）与真实 4-bit 端侧部署（`169.14 MB` 磁盘、`395.69 MB` RSS）上展现了系统性优势；结合对官方 BFCL v4 能力边界与 $O(N)$ vs. $O(1)$ 前缀键相变的坦诚机理剖析，本文为可靠的低比特智能体结构化执行提供了严谨、可复现的工程蓝图。
+
+### 可复现性与开源发布（Reproducibility & Open-Source Release）
+全部源码、确定性论文资产脚本与干净评测日志均以 Apache-2.0 协议公开于 `https://github.com/yes999zc/pointer-slot-decoding`，并配有 Zenodo 永久归档概念 DOI（`10.5281/zenodo.25436807`）。经实测验证的 `MNN-Pocket-0.3B` MCP+PSD 开源权重（BF16 与 W4A16 骨干及 `2.04 MB` FP32 双外部头）已同步上线 **Hugging Face**（`https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp`）与 **ModelScope**（`https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp`）。在单卡 L4 独立导出验证中（`simulated_bf16_fake_quant` 配合 `ptq_valid_floor`），发布权重在 $N=600, K=32$ 上复现了 `74.67%`（BF16）/ `70.00%`（W4A16）端到端准确率、`0.00%` 幻觉与 `100.00%` 拒答，并通过了 Apple Silicon MPS 实机 `demo.py` 验证（反事实拒答 `0`-token 早退耗时 `105–126 ms`）。
