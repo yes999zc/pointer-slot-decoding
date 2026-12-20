@@ -3,7 +3,10 @@ title: "Pointer-Slot Decoding (PSD)"
 message: "If you use this software, benchmark suite, or methodology in your research, please cite it using the metadata below."
 type: software
 authors:
-  - name: "Pointer-Slot Decoding Authors"
+  - given-names: "Cong"
+    family-names: "Zhang"
+    affiliation: "Independent Researcher"
+    email: "zhangcong1985@gmail.com"
 repository-code: "https://github.com/yes999zc/pointer-slot-decoding"
 url: "https://github.com/yes999zc/pointer-slot-decoding"
 abstract: >-
@@ -25,12 +28,15 @@ keywords:
   - calibration
   - edge inference
 license: Apache-2.0
-version: "0.1.0"
+version: "1.1.0"
 date-released: "2026-12-20"
 preferred-citation:
   type: article
   title: "Pointer-Then-Slot: Bridging Decision Models and Constrained Decoding via Single-KV Causal Execution"
   authors:
-    - name: "Pointer-Slot Decoding Authors"
+    - given-names: "Cong"
+      family-names: "Zhang"
+      affiliation: "Independent Researcher"
+      email: "zhangcong1985@gmail.com"
   year: 2026
   url: "https://github.com/yes999zc/pointer-slot-decoding"

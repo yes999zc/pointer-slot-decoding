@@ -41,6 +41,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
+import subprocess
 import sys
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
@@ -999,6 +1001,29 @@ def _save_fig(fig: plt.Figure, out_path: Path) -> None:
 
 
 def plot_fig1_architecture(out_path: Path) -> None:
+    tex_src = out_path.with_suffix(".tex")
+    if tex_src.is_file():
+        tectonic_bin = shutil.which("tectonic")
+        if tectonic_bin is not None:
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            res = subprocess.run(
+                [tectonic_bin, "-X", "compile", str(tex_src), "--outdir", str(out_path.parent)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if res.returncode != 0:
+                raise RuntimeError(f"Failed to compile {tex_src.name} with tectonic:\n{res.stdout}\n{res.stderr}")
+            size = out_path.stat().st_size
+            if size > MAX_FIGURE_BYTES:
+                raise RuntimeError(f"Generated figure {out_path.name} is {size} bytes (> {MAX_FIGURE_BYTES} cap)")
+            return
+        if out_path.is_file() and out_path.read_bytes().startswith(b"%PDF-"):
+            size = out_path.stat().st_size
+            if size > MAX_FIGURE_BYTES:
+                raise RuntimeError(f"Figure {out_path.name} is {size} bytes (> {MAX_FIGURE_BYTES} cap)")
+            return
+
     _configure_matplotlib()
     fig, ax = plt.subplots(figsize=(9.2, 3.85))
     ax.set_xlim(0, 100)
@@ -1502,12 +1527,12 @@ def plot_fig2_cross_domain_03b_4b(src: LoadedSources, out_path: Path) -> None:
     ax1.annotate(
         f"4B PSD QAT: {m4_psd_ne:.1f}% (N=540)\nE2E {m4_psd_e2e:.2f}% | {m4_psd_fl:.2f}% flip",
         xy=(m4_psd_x - 4, m4_psd_ne),
-        xytext=(1010, 86.2),
+        xytext=(1060, 84.8),
         fontsize=6.3,
         fontweight="bold",
         color=PALETTE["psd_qat"],
         bbox=dict(boxstyle="round,pad=0.24", facecolor=PALETTE["teal_tint"], edgecolor="none"),
-        arrowprops=dict(arrowstyle="-|>", lw=0.85, color=PALETTE["psd_qat"], mutation_scale=8, connectionstyle="arc3,rad=-0.12"),
+        arrowprops=dict(arrowstyle="-|>", lw=0.85, color=PALETTE["psd_qat"], mutation_scale=8, connectionstyle="arc3,rad=-0.10"),
     )
     ax1.annotate(
         f"4B AR QAT: {m4_ar_ne:.1f}%\n(E2E {m4_ar_e2e:.1f}%, {_p_flip(mcp4['ar_gbnf_qat_w4a16']):.2f}% flip)",
@@ -1807,7 +1832,7 @@ def plot_fig4_official_bfcl(src: LoadedSources, out_path: Path) -> None:
     ax1.text(1.0, y_03_psd[1] - 2.6, f"{_fmt_1dp(y_03_psd[1])}", ha="center", va="top", fontsize=6.5, color=PALETTE["psd_bf16"])
     ax1.text(2.07, y_03_psd[2] - 2.0, f"{y_03_psd[2]:.2f}%\n(+{y_03_psd[2]-y_03_psd[1]:.2f} pp QAT)", ha="left", va="top", fontsize=6.2, fontweight="bold", color=PALETTE["psd_bf16"])
 
-    ax1.set_title("(a) BF16 \u2192 PTQ \u2192 QAT Precision Trajectory (N=476)", pad=28)
+    ax1.set_title("(a) BF16 \u2192 PTQ \u2192 QAT Precision Trajectory (N=476)", pad=38)
     ax1.set_ylabel("Official BFCL v4 AST Accuracy (%)")
     ax1.set_xticks(xs)
     ax1.set_xticklabels(stages, fontsize=7.5, color=PALETTE["ink"])
@@ -1815,7 +1840,7 @@ def plot_fig4_official_bfcl(src: LoadedSources, out_path: Path) -> None:
     ax1.set_ylim(14, 76)
     ax1.set_yticks([20, 30, 40, 50, 60, 70])
     _style_axis(ax1, grid_axis="y")
-    ax1.legend(loc="lower center", bbox_to_anchor=(0.48, 1.01), ncol=2, frameon=False, fontsize=6.8, columnspacing=1.0)
+    ax1.legend(loc="lower center", bbox_to_anchor=(0.48, 1.015), ncol=2, frameon=False, fontsize=6.8, columnspacing=1.0, labelspacing=0.35)
 
     # -------------------------------------------------------------------------
     # Panel (b): Horizontal Grouped Bar Chart — 4B Subsets + Highlighted S1 Raw ID
@@ -1876,7 +1901,7 @@ def plot_fig4_official_bfcl(src: LoadedSources, out_path: Path) -> None:
         bbox=dict(boxstyle="round,pad=0.25", facecolor=PALETTE["amber_tint"], edgecolor="none"),
     )
 
-    ax2.set_title("(b) Qwen3-4B Subset AST & Stage-1 Grounding", pad=28)
+    ax2.set_title("(b) Qwen3-4B Subset AST & Stage-1 Grounding", pad=38)
     ax2.set_xlabel("Accuracy (%)")
     ax2.set_yticks(y2)
     ax2.set_yticklabels(cats, fontsize=7.4, color=PALETTE["ink"])
@@ -1886,7 +1911,7 @@ def plot_fig4_official_bfcl(src: LoadedSources, out_path: Path) -> None:
     ax2.set_xticks([0, 20, 40, 60, 80, 100])
     ax2.set_ylim(-0.58, 5.55)
     _style_axis(ax2, grid_axis="x")
-    ax2.legend(loc="lower center", bbox_to_anchor=(0.48, 1.03), ncol=3, frameon=False, fontsize=6.8, columnspacing=0.9)
+    ax2.legend(loc="lower center", bbox_to_anchor=(0.48, 1.045), ncol=3, frameon=False, fontsize=6.8, columnspacing=0.9)
 
     fig.tight_layout()
     _save_fig(fig, out_path)

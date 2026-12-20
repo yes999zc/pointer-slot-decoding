@@ -161,7 +161,8 @@ pointer-slot-decoding/
 │   ├── references.bib                       # Audited bibliography (see paper/CITATION_AUDIT.md)
 │   ├── sections/                            # Modular manuscript sections (01-08)
 │   ├── tables/                              # Auto-generated LaTeX tables & generated_macros.tex
-│   └── figures/                             # Auto-generated publication-grade vector PDFs (7 figures)
+│   ├── figures/                             # Auto-generated publication-grade vector PDFs (7 figures)
+│   └── zh/                                  # Chinese reading edition (LaTeX + Markdown)
 ├── scripts/
 │   ├── check_repo_hygiene.py                # Automated size/binary/privacy guardrail
 │   ├── preflight_experiment_audit.py        # 5-gate zero-GPU invariant & anti-leakage audit
@@ -181,14 +182,15 @@ pointer-slot-decoding/
 If you build upon Pointer-Slot Decoding (PSD), its benchmark suite, or the verified experiment pipeline, please cite:
 
 ```bibtex
-@article{psd2026pointer,
+@article{zhang2026pointer,
   title   = {Pointer-Then-Slot: Bridging Decision Models and Constrained Decoding via Single-KV Causal Execution},
-  author  = {[Author Name(s)]},
+  author  = {Zhang, Cong},
   year    = {2026},
-  note    = {Preprint. Code and verified artifacts: https://github.com/yes999zc/pointer-slot-decoding; DOI: [Zenodo DOI placeholder]}
+  note    = {Preprint (v1.1.0). Code and verified artifacts: https://github.com/yes999zc/pointer-slot-decoding}
 }
 ```
 
+**Author & Contact:** CONG ZHANG, Independent Researcher (`zhangcong1985@gmail.com`).  
 Machine-readable metadata is also provided in [`CITATION.cff`](CITATION.cff).
 
 ---

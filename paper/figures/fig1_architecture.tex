@@ -1,0 +1,225 @@
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+
+\renewcommand{\familydefault}{\sfdefault}
+
+% Unified Okabe-Ito / Nature-NeurIPS Palette
+\definecolor{psdBlue}{HTML}{0072B2}
+\definecolor{psdBlueTint}{HTML}{EFF6FF}
+\definecolor{psdTeal}{HTML}{0F766E}
+\definecolor{psdTealTint}{HTML}{ECFAF7}
+\definecolor{psdAmber}{HTML}{D97706}
+\definecolor{psdAmberBorder}{HTML}{E69F00}
+\definecolor{psdAmberTint}{HTML}{FEF8E7}
+\definecolor{psdVermilion}{HTML}{D55E00}
+\definecolor{psdVermilionTint}{HTML}{FEF0E7}
+\definecolor{psdSlate}{HTML}{475569}
+\definecolor{psdSlateTint}{HTML}{F1F5F9}
+\definecolor{psdKvTint}{HTML}{E6F0F8}
+\definecolor{psdInk}{HTML}{0F172A}
+\definecolor{psdMuted}{HTML}{334155}
+\definecolor{psdBorderLight}{HTML}{CBD5E1}
+
+\begin{document}
+\begin{tikzpicture}[
+  >=Stealth,
+  font=\sffamily,
+  box/.style={
+    draw=#1,
+    line width=1.15pt,
+    rounded corners=5pt,
+    inner sep=0pt,
+    align=center,
+    text=psdInk
+  },
+  seqarrow/.style={
+    -{Stealth[length=6pt,width=4.5pt]},
+    line width=1.15pt,
+    draw=psdSlate
+  },
+  dataarrow/.style={
+    -{Stealth[length=6pt,width=4.5pt]},
+    line width=1.2pt
+  }
+]
+
+% =============================================================================
+% Title Banner
+% =============================================================================
+\node[font=\sffamily\normalsize\bfseries, text=psdInk, anchor=south] at (9.60, 10.22)
+  {Pointer-Slot Decoding (PSD): Single Backbone, Single KV Cache, Two-Stage Causal Execution};
+
+% =============================================================================
+% Tier 1 (Top Row): Token Sequence Timeline (left -> right)
+% =============================================================================
+% Col 1: Cacheable Prefix [0.00 .. 3.70]
+\node[box=psdBlue, fill=psdBlueTint, minimum width=3.70cm, minimum height=1.86cm, anchor=south west]
+  (prefix) at (0.00, 8.12) {};
+\node[font=\sffamily\footnotesize\bfseries, text=psdBlue, anchor=north] at ($(prefix.north)+(0,-0.14)$)
+  {Cacheable Prefix};
+\node[font=\sffamily\scriptsize, text=psdInk, align=center, anchor=center] at ($(prefix.center)+(0,-0.22)$)
+  {\texttt{STATE} + Header\\[1.5pt]
+   \texttt{\#0..\#(K-1) id | schema}\\[1.5pt]
+   Bit-identical warm KV};
+
+% Col 2: Stage 1A: Query + Sentinels [4.35 .. 9.65] (width 5.30)
+\node[box=psdTeal, fill=psdTealTint, minimum width=5.30cm, minimum height=1.86cm, anchor=south west]
+  (s1a) at (4.35, 8.12) {};
+\node[font=\sffamily\footnotesize\bfseries, text=psdTeal, anchor=north] at ($(s1a.north)+(0,-0.14)$)
+  {Stage 1A: Query + Sentinels};
+\node[font=\sffamily\scriptsize, text=psdInk, align=center, anchor=center] at ($(s1a.center)+(0,-0.22)$)
+  {Escaped Query + Context\\[1.5pt]
+   \texttt{<|box\_start|>\#i id [label]<|box\_end|>}\\[1.5pt]
+   + \texttt{DEC\_cand} ($O(N)$ / $O(1)$ keys)};
+
+% Col 3: Stage 1B: Route [10.30 .. 13.85] (width 3.55)
+\node[box=psdAmberBorder, fill=psdAmberTint, minimum width=3.55cm, minimum height=1.86cm, anchor=south west]
+  (s1b) at (10.30, 8.12) {};
+\node[font=\sffamily\footnotesize\bfseries, text=psdAmber, anchor=north] at ($(s1b.north)+(0,-0.14)$)
+  {Stage 1B: Route};
+\node[font=\sffamily\scriptsize, text=psdInk, align=center, anchor=center] at ($(s1b.center)+(0,-0.22)$)
+  {\texttt{Q\_route} + \texttt{DEC\_route}\\[1.5pt]
+   Causal entity-first\\[1.5pt]
+   Zero 2D masks};
+
+% Col 4: Stage 2: Slot-Pinned Args [14.65 .. 19.20] (width 4.55, dashed teal = conditional exec)
+\node[box=psdTeal, dashed, line width=1.3pt, fill=psdTealTint, minimum width=4.55cm, minimum height=1.86cm, anchor=south west]
+  (s2) at (14.65, 8.12) {};
+\node[font=\sffamily\footnotesize\bfseries, text=psdTeal, anchor=north] at ($(s2.north)+(0,-0.14)$)
+  {Stage 2: Slot-Pinned Args};
+\node[font=\sffamily\scriptsize, text=psdInk, align=center, anchor=center] at ($(s2.center)+(0,-0.22)$)
+  {\texttt{\#05=} / \texttt{\#05=[\{..\},\{..\}]}\\[1.5pt]
+   BPE-safe Trie / BalancedJSON\\[1.5pt]
+   2.97 vs.\ 11.88 tok (4B GUI)};
+
+% Horizontal Token Sequence Arrows
+\draw[seqarrow] (prefix.east) -- (s1a.west);
+\draw[seqarrow] (s1a.east) -- (s1b.west);
+\draw[seqarrow, draw=psdTeal, dashed] (s1b.east) -- node[above=2pt, font=\sffamily\tiny\bfseries, text=psdTeal] {\texttt{if exec}} (s2.west);
+
+% =============================================================================
+% Shared Horizontal Ribbon Spanning ALL 4 Columns [0.00 .. 19.20]
+% =============================================================================
+\node[box=psdBlue!75!psdSlate, line width=1.0pt, fill=psdKvTint, minimum width=19.20cm, minimum height=0.66cm, anchor=south west]
+  (kvribbon) at (0.00, 6.80) {};
+\node[font=\sffamily\scriptsize, text=psdInk] at (kvribbon.center)
+  {\textbf{\textcolor{psdBlue}{Shared Single KV Cache}} \quad$\cdot$\quad Zero re-prefill \quad$\cdot$\quad Identical causal attention mask across Stages 1A, 1B, and 2};
+
+\node[box=psdSlate, line width=1.05pt, fill=psdSlateTint, minimum width=19.20cm, minimum height=0.66cm, anchor=south west]
+  (backbone) at (0.00, 6.04) {};
+\node[font=\sffamily\scriptsize, text=psdInk] at (backbone.center)
+  {\textbf{Causal Backbone} \quad$\cdot$\quad \texttt{MNN-Pocket-0.3B} / \texttt{Qwen3-4B} \quad$\cdot$\quad Zero vocab expansion \quad$\cdot$\quad Standard causal self-attention};
+
+% Orthogonal Vertical Connectors: Top Row <-> Shared Ribbon
+\draw[dataarrow, draw=psdBlue] (1.85, 8.12) -- (1.85, 7.46);
+\node[font=\sffamily\tiny, text=psdBlue, anchor=west] at (1.92, 7.79) {warm KV reuse};
+
+\draw[dataarrow, draw=psdTeal] (5.55, 8.12) -- (5.55, 7.46);
+\node[font=\sffamily\tiny, text=psdTeal, anchor=west] at (5.62, 7.79) {prefill S1A};
+
+\draw[dataarrow, draw=psdAmber] (12.08, 8.12) -- (12.08, 7.46);
+\node[font=\sffamily\tiny, text=psdAmber, anchor=west] at (12.15, 7.79) {prefill S1B};
+
+\draw[dataarrow, draw=psdTeal, line width=1.35pt] (16.925, 7.46) -- (16.925, 8.12);
+\node[font=\sffamily\tiny\bfseries, text=psdTeal, anchor=west] at (17.00, 7.79) {decode args};
+
+% =============================================================================
+% Tier 2 (Middle Row): Lightweight FP32 External Heads (left-aligned at x=0.00)
+% =============================================================================
+% Background dashed container explicitly positioned [0.00 .. 14.55], [2.56 .. 5.26]
+\begin{pgfonlayer}{background}
+  \node[
+    draw=psdBorderLight,
+    dashed,
+    line width=0.95pt,
+    rounded corners=6pt,
+    fill=psdSlateTint!45,
+    minimum width=14.55cm,
+    minimum height=2.66cm,
+    anchor=south west
+  ] (headsgroup) at (0.00, 2.58) {};
+\end{pgfonlayer}
+
+% Pointer Head [0.35 .. 6.70] (width 6.35; vertical arrow x=5.55 drops cleanly inside!)
+\node[box=psdBlue, fill=psdBlueTint, minimum width=6.35cm, minimum height=1.80cm, anchor=south west]
+  (ptrhead) at (0.35, 3.16) {};
+\node[font=\sffamily\footnotesize\bfseries, text=psdBlue, anchor=north] at ($(ptrhead.north)+(0,-0.14)$)
+  {Multi-Label Pointer Head (FP32)};
+\node[font=\sffamily\scriptsize, text=psdInk, align=center, anchor=center] at ($(ptrhead.center)+(0,-0.22)$)
+  {Unit-RMSNorm bilinear scoring\\[2pt]
+   $p_j = \sigma(z_j / T_{\mathrm{ptr}})$\\[2pt]
+   0, 1, or parallel multi-slots};
+
+% Cascade Gate [8.35 .. 14.20] (width 5.85; gap=1.65cm for clean {p_j}, H label!)
+\node[box=psdAmberBorder, fill=psdAmberTint, minimum width=5.85cm, minimum height=1.80cm, anchor=south west]
+  (gate) at (8.35, 3.16) {};
+\node[font=\sffamily\footnotesize\bfseries, text=psdAmber, anchor=north] at ($(gate.north)+(0,-0.14)$)
+  {Boundary-Margin Cascade Gate (FP32)};
+\node[font=\sffamily\scriptsize, text=psdInk, align=center, anchor=center] at ($(gate.center)+(0,-0.22)$)
+  {$\Delta_{\mathrm{bnd}} = \min(\mathcal{H}) - \max(\mathcal{M})$\\[2pt]
+   Inputs: $\mathrm{RMS}(h_{\mathrm{rt}})$, ptr stats, $|\mathcal{H}|$\\[2pt]
+   Routes: \texttt{exec} / \texttt{abstain} / \texttt{escalate}};
+
+% Collision-free bottom-left caption inside headsgroup (ends around x=9.5, well left of gate trunk at x=11.275!)
+\node[font=\sffamily\scriptsize\bfseries, text=psdSlate, anchor=west]
+  at (0.35, 2.86)
+  {Lightweight FP32 External Heads \quad\normalfont\color{psdMuted}(0.3B: 2.04 MB \;\textbar\; 4B: 5.90 MB, 0.037\%)};
+
+% Pure Vertical Arrows from Causal Backbone -> FP32 Heads (ZERO text intersection!)
+\draw[dataarrow, draw=psdBlue] (5.55, 6.04) -- (5.55, 4.96);
+\node[font=\sffamily\scriptsize, text=psdBlue, anchor=west] at (5.64, 5.62) {$h_{\mathrm{cand}},\, h_j$};
+
+\draw[dataarrow, draw=psdAmber] (12.08, 6.04) -- (12.08, 4.96);
+\node[font=\sffamily\scriptsize, text=psdAmber, anchor=west] at (12.17, 5.62) {$h_{\mathrm{rt}}$};
+
+% Clean Horizontal Arrow: Pointer Head -> Cascade Gate (generous 1.65cm clearance!)
+\draw[dataarrow, draw=psdSlate] (ptrhead.east) -- node[above=3pt, font=\sffamily\scriptsize, text=psdMuted] {$\{p_j\},\, \mathcal{H}$} (gate.west);
+
+% =============================================================================
+% Tier 3 (Bottom Row): Clean Two-Branch Orthogonal Exit
+% =============================================================================
+% Left Branch Box: Early Exit (abstain / escalate), aligned cleanly with x=0.00
+\node[box=psdVermilion, fill=psdVermilionTint, minimum width=8.05cm, minimum height=1.58cm, anchor=south west]
+  (earlyexit) at (0.00, 0.25) {};
+\node[font=\sffamily\footnotesize\bfseries, text=psdVermilion, anchor=north] at ($(earlyexit.north)+(0,-0.14)$)
+  {Early Exit --- 0 Decoded Tokens};
+\node[font=\sffamily\scriptsize, text=psdInk, align=center, anchor=center] at ($(earlyexit.center)+(0,-0.22)$)
+  {0 decoded Stage-2 tokens \enskip$\cdot$\enskip $3.05\times$--$3.42\times$ faster warm abstain\\[2pt]
+   0.00\% out-of-catalog hallucination};
+
+% Orthogonal split coordinate directly beneath Cascade Gate center (x=11.275)
+\coordinate (gatesplit) at (11.275, 1.04);
+
+% Trunk from Gate bottom to split junction
+\draw[line width=1.3pt, draw=psdSlate] (11.275, 3.16) -- (gatesplit);
+\fill[psdSlate] (gatesplit) circle (2.2pt);
+
+% Left orthogonal branch -> Early Exit
+\draw[dataarrow, draw=psdVermilion, line width=1.35pt]
+  (gatesplit) -- node[above=3pt, font=\sffamily\scriptsize\bfseries, text=psdVermilion] {\texttt{abstain} / \texttt{escalate}} (earlyexit.east);
+
+% Right orthogonal elbow -> UP into Shared KV Cache -> Stage 2: Slot-Pinned Args
+\draw[dataarrow, draw=psdTeal, line width=1.35pt]
+  (gatesplit) -- (16.925, 1.04) -- (16.925, 6.04);
+
+% Crisp badge centered cleanly on the right exec highway
+\node[
+  draw=psdTeal,
+  line width=0.95pt,
+  rounded corners=4pt,
+  fill=psdTealTint,
+  font=\sffamily\scriptsize,
+  text=psdTeal,
+  align=center,
+  inner xsep=7pt,
+  inner ysep=4.5pt
+] at (16.925, 3.88)
+  {\textbf{\texttt{exec}}\\[1.5pt]
+   pin chosen slot IDs\\[-0.5pt]
+   into shared KV};
+
+\end{tikzpicture}
+\end{document}
