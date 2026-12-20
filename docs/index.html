@@ -28,7 +28,7 @@
   <meta property="og:image" content="https://yes999zc.github.io/pointer-slot-decoding/assets/fig1_architecture.png">
   <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400&display=swap">
   <style>
     :root {
       color-scheme: light dark;
@@ -62,8 +62,8 @@
       --topbar-bg: light-dark(rgba(250, 250, 249, 0.88), rgba(11, 17, 32, 0.88));
 
       --font-serif: 'Newsreader', Georgia, 'Songti SC', 'STSong', 'Noto Serif SC', serif;
-      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Segoe UI', sans-serif;
-      --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+      --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Segoe UI', sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
       --max-w: 1080px;
       --measure: 70ch;
@@ -439,17 +439,16 @@
     }
     .pill-status-tag {
       font-family: var(--font-mono);
-      font-size: 0.72rem;
-      padding: 0.1rem 0.45rem;
-      border-radius: var(--radius-pill);
-      background: var(--vermilion-wash);
+      font-size: 0.74rem;
       color: var(--vermilion);
-      border: 1px solid var(--vermilion-border);
+    }
+    .pill-status-tag::before {
+      content: "·";
+      color: var(--border-strong);
+      margin-inline-end: 0.45rem;
     }
     .pill-status-tag.is-blue {
-      background: var(--blue-wash);
       color: var(--blue);
-      border-color: var(--blue-border);
     }
 
     /* 4-KPI Architectural Ledger Strip */
@@ -788,6 +787,7 @@
     .table-wrapper {
       overflow-x: auto;
       max-inline-size: 100%;
+      padding: 0.65rem 0.85rem;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
@@ -1297,8 +1297,8 @@
         flex-wrap: wrap;
         row-gap: 0.3rem;
       }
-      .pill-status-tag {
-        border-radius: 6px;
+      .pill-status-tag::before {
+        content: none;
       }
     }
   </style>
@@ -1496,6 +1496,13 @@
             <span data-zh><strong>图 1 — 指针-槽位解码（PSD）单骨干、单 KV 缓存架构。</strong> 原生 LaTeX TikZ 绘制的两阶段因果执行管线。全流程复用标准因果自注意力，零自定义 2D 掩码、零词表扩展：阶段 1A 复用可缓存目录前缀并追加带标签选项哨兵，由超轻 FP32 单位 RMSNorm 指针头（0.3B 仅 2.04 MB；4B 仅 5.90 MB [0.0367%]）打分；阶段 1B 基于多槽位边界间隔 Δ<sub>bnd</sub> 路由 <code>exec</code> / <code>abstain</code> / <code>escalate</code>（拒答或升级时以 0 生成 token 早退）；阶段 2 在同一 KV 缓存中确定性钉住选中槽位 ID，仅解码紧凑的语法受限参数。</span>
           </figcaption>
         </figure>
+
+        <div class="section-head" style="margin-block: 2rem 0.5rem;">
+          <h2>
+            <span data-en>Two-Stage Single-KV Architecture</span>
+            <span data-zh>两阶段单 KV 统一执行架构</span>
+          </h2>
+        </div>
 
         <div class="stage-flow">
           <article class="stage-step">
@@ -2176,7 +2183,7 @@
       </div>
     </div>
     <div class="lb-body">
-      <img id="lb-img" src="" alt="">
+      <img id="lb-img" src="assets/fig1_architecture.png" alt="Figure 1 — Pointer-Slot Decoding (PSD) Architecture">
     </div>
     <div class="lb-footer" id="lb-caption"></div>
   </dialog>
