@@ -1,0 +1,107 @@
+\section{Main Results}
+\label{sec:results}
+
+We report verified results across all four benchmarks: real 4-bit edge smart-home control (Section~\ref{sec:res-home}), clean single-GPU 0.3B and 4B cross-domain comparisons on MCP and GUI (Section~\ref{sec:res-cross}), synchronized 3-slice latency analysis (Section~\ref{sec:res-latency}), leak-free Official BFCL~v4 and its honest scope boundary (Section~\ref{sec:res-bfcl}), and the real 4-bit C++ MNN $O(N)$-suffix vs.\ $O(1)$-prefix-key phase transition (Section~\ref{sec:res-prefix-key}).
+
+\subsection{Benchmark \#1: Real 4-bit Multi-Entity Home Control}
+\label{sec:res-home}
+
+Table~\ref{tab:main-home} reports pure-MLX real packed 4-bit deployment metrics (\texttt{real\_int4\_mlx}, \texttt{is\_real\_int4\_kernel=True}) on \texttt{MNN-Pocket-0.3B} (\HomeRThreeHeadsMb{} FP32 heads).
+
+\input{tables/tab_main_home}
+
+On finalized Round~3 \texttt{eval\_120} (Panel~A), we transparently report both raw Stage-2 outputs (\texttt{e2e\_raw}) and post-decoder-fix outputs (\texttt{e2e\_fixed}), where the decoder fix corrected a deterministic JSON post-processing bug on 4 valid Stage-2 spans without changing model weights. Self-OPD W4A16 QAT improves over both BF16 and 4-bit PTQ under either metric: \HomeRThreeQatRaw{} raw / {\bf \HomeRThreeQatFixed{}} fixed (vs.\ \HomeRThreeBfRaw{} / \HomeRThreeBfFixed{} BF16 and \HomeRThreePtqRaw{} / \HomeRThreePtqFixed{} PTQ), achieving {\bf \HomeRThreeQatEntExact{}} entity exactness, {\bf \HomeRThreeQatRealForty{}} on anonymized real-home test cases, {\bf \HomeRThreeQatFlip{}} 3-seed entity flip rate, \HomeRThreeQatEce{} E2E ECE, \HomeRThreeDiskQatMb{} disk size, \HomeRThreeQatRss{} peak RSS, and \HomeRThreeQatWarmPfifty{} warm p50 latency.
+
+On the 17-tool provisional \texttt{\HomeVThreeVersionTag{}} \texttt{eval\_500} snapshot (Panel~B, with domain-specific \texttt{use\_pinyin\_channel=true}), 4-bit QAT + valid-only policy reaches {\bf \HomeVThreeQatPolicyEtwoE{}} E2E with \HomeVThreeQatPolicyFlip{} 60-entity flip rate, \HomeVThreeQatPolicyEce{} ECE, \HomeVThreeQatPolicyRss{} peak RSS, and \HomeVThreeQatPolicyWarmPfifty{} warm p50 latency. We explicitly note that \texttt{all\_redlines\_passed=false} on this provisional snapshot due to M8 safety wording (\HomeVThreeQatSafetyAcc{}, 0 prompt-injection penetrations) and V3-5 high-confidence error ($0.6\% > 0.5\%$ threshold).
+
+\subsection{Benchmarks \#2 and \#3: Clean Single-GPU 0.3B + 4B Cross-Domain Results}
+\label{sec:res-cross}
+
+Table~\ref{tab:main-cross-domain} and Figure~\ref{fig:cross-domain-03b-4b} present our clean, single-GPU (\texttt{A100-SXM4-40GB}) head-to-head results across 0.3B (Plan-A \texttt{r2\_fixed}) and 4B (\texttt{eff6142}), displaying both overall ($N=600$) and exact non-escalation ($N=540$) accuracy alongside fair full-parameter \texttt{AR+GBNF QAT}.
+
+\input{tables/tab_main_cross_domain}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig2_cross_domain_03b_4b.pdf}
+  \caption{Clean single-GPU (\texttt{A100-40GB}) 2D Pareto frontier trajectories from 0.3B (\texttt{r2\_fixed}, hollow markers) to 4B (\texttt{eff6142}, filled markers) plotting \texttt{exec\_matched\_catalog} warm E2E p50 latency against exact non-escalation accuracy ($N=540$, covering all \texttt{exec} and counterfactual \texttt{abstain} queries; overall $N=600$ includes 60 2-template synthetic \texttt{escalate} cases). (a)~Unseen MCP servers ($K=32$): \texttt{PSD QAT} leads fair \texttt{AR+GBNF QAT} at both 0.3B ($+10.50$~pp E2E) and 4B (\McpFourBPsdQatEtwoE{} vs.\ \McpFourBArQatEtwoE{} E2E, \McpFourBPsdQatFlip{} vs.\ \McpFourBArQatFlip{} flips). (b)~Unseen GUI apps ($K=36$): 4B \texttt{PSD QAT} reaches \textbf{\GuiFourBPsdQatNonEsc{}} ($540/540$), \GuiFourBPsdQatFlip{} flips, and \GuiFourBExecWarmSpd{} faster warm execution (vs.\ \GuiFourBArQatNonEsc{} non-esc / \GuiFourBArQatEtwoE{} overall for \texttt{AR+GBNF QAT}).}
+  \label{fig:cross-domain-03b-4b}
+\end{figure}
+
+\paragraph{0.3B Scale (Edge Regime, Plan-A \texttt{r2\_fixed}).}
+On unseen MCP servers ($K=32$), PSD outperforms fair \texttt{AR+GBNF} across every precision: {\bf \McpZeroThreePsdBfEtwoE{}} vs.\ \McpZeroThreeArBfEtwoE{} in BF16 (\McpZeroThreePsdBfVsAr{}; non-escalation \McpZeroThreePsdBfNonEsc{} vs.\ \McpZeroThreeArBfNonEsc{}), \McpZeroThreePsdPtqEtwoE{} vs.\ \McpZeroThreeArPtqEtwoE{} in W4A16 PTQ, and {\bf \McpZeroThreePsdQatEtwoE{}} vs.\ \McpZeroThreeArQatEtwoE{} in fair W4A16 QAT ({\bf \McpZeroThreePsdQatVsAr{}}; non-escalation \McpZeroThreePsdQatNonEsc{} vs.\ \McpZeroThreeArQatNonEsc{}). PSD cuts BF16 3-seed flips nearly in half ($8.89\%$ vs.\ $17.72\%$) and achieves $99.33\%$ counterfactual abstention vs.\ $72.67\%$ for \texttt{AR+GBNF}. On unseen GUI apps ($K=36$), PSD similarly leads across every precision: {\bf \GuiZeroThreePsdBfEtwoE{}} vs.\ \GuiZeroThreeArBfEtwoE{} BF16 (non-escalation \GuiZeroThreePsdBfNonEsc{} vs.\ \GuiZeroThreeArBfNonEsc{}) and {\bf \GuiZeroThreePsdQatEtwoE{}} vs.\ \GuiZeroThreeArQatEtwoE{} W4A16 QAT ({\bf \GuiZeroThreePsdQatVsAr{}}, non-escalation \GuiZeroThreePsdQatNonEsc{} vs.\ \GuiZeroThreeArQatNonEsc{}), while \texttt{Pointer-Only} reaches $95.92\%$ click-only accuracy but caps at \GuiZeroThreePtrEtwoE{} overall because it cannot emit free arguments or chained flows.
+
+\paragraph{4B Scale (Mid-Scale Regime, \texttt{Qwen3-4B}).}
+At 4B, separating overall ($N=600$) from non-escalation ($N=540$) exposes crucial dynamics:
+\begin{itemize}
+  \item {\bf 4B MCP ($K=32$):} Under fair full-parameter W4A16 QAT (\texttt{bf16\_sr\_full}), {\bf \texttt{PSD QAT} achieves \McpFourBPsdQatEtwoE{} E2E} ($96.85\%$ non-esc, $100.00\%$ abstain, $100.00\%$ escalate, {\bf \McpFourBPsdQatFlip{}} flip rate), outperforming fair full-parameter \texttt{AR+GBNF QAT} (\McpFourBArQatEtwoE{} E2E, \McpFourBArQatNonEsc{} non-esc, \McpFourBArQatFlip{} flips) by {\bf \McpFourBPsdQatVsArQat{}}. While PSD improves monotonically from BF16 (\McpFourBPsdBfEtwoE{}) $\to$ PTQ (\McpFourBPsdPtqEtwoE{}) $\to$ QAT (\McpFourBPsdQatEtwoE{}), \texttt{AR+GBNF} without a PTQ validation floor degrades from \McpFourBArBfEtwoE{} to \McpFourBArQatEtwoE{}. Even in BF16 where \texttt{AR+GBNF} leads overall via $100\%$ on synthetic escalations (\McpFourBArBfEtwoE{} vs.\ \McpFourBPsdBfEtwoE{}), \texttt{PSD BF16} leads on non-escalation accuracy ({\bf \McpFourBPsdBfNonEsc{}} vs.\ \McpFourBArBfNonEsc{}, $100.00\%$ vs.\ $93.33\%$ abstention).
+  \item {\bf 4B GUI ($K=36$):} On overall $N=600$, \texttt{AR+GBNF QAT} attains \GuiFourBArQatEtwoE{} vs.\ \GuiFourBPsdQatEtwoE{} for \texttt{PSD QAT}. Inspecting the non-escalation breakdown ($N=540$) reveals why: \texttt{AR+GBNF QAT} memorizes the 2 repeated synthetic \texttt{escalate} templates ($60/60 = 100.00\%$), while dropping to {\bf \GuiFourBArQatNonEsc{}} ($531/540$, click-only $94.56\%$) on actual execution and abstention queries. In stark contrast, {\bf \texttt{PSD QAT} achieves \GuiFourBPsdQatNonEsc{} ($540/540$)} non-escalation accuracy ($100\%$ click-only, free-arg, chained, and abstain), {\bf \GuiFourBPsdQatFlip{}} 3-seed permutation flip rate ($0$ flips across 1,800 evaluations), and $3.4\times$ lower OOF ECE ({\bf \GuiFourBPsdQatEce{}} vs.\ \GuiFourBArQatEce{}).
+\end{itemize}
+
+\subsection{Synchronized 3-Slice Latency Breakdown}
+\label{sec:res-latency}
+
+Table~\ref{tab:latency-3slice} and Figure~\ref{fig:latency-3slice} enforce strict 3-slice latency separation on identical \texttt{A100-40GB} hardware, preventing any conflation of PSD's zero-token \texttt{abstain\_early\_exit} with full Stage-2 execution.
+
+\input{tables/tab_latency_3slice}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig3_latency_3slice.pdf}
+  \caption{Horizontal dumbbell plot of synchronized 3-slice warm E2E p50 latency on identical \texttt{A100-40GB} hardware comparing fair W4A16 QAT models. (a)~\texttt{exec\_matched\_catalog} (100\% execution, Stage-2 $>0$~ms): PSD delivers \GuiZeroThreeExecWarmSpd{} (0.3B) and \GuiFourBExecWarmSpd{} (4B) speedup on short-argument GUI via $4.0\times$ fewer Stage-2 tokens (\GuiFourBPsdExecTok{} vs.\ \GuiFourBArExecTok{}), modest $1.13\times$ speedup on 4B MCP, and near-parity on long-JSON BFCL~v4. (b)~\texttt{abstain\_early\_exit}: PSD's 0-token Stage-1 exit yields $3.05\times$--$3.42\times$ speedup across all six cells.}
+  \label{fig:latency-3slice}
+\end{figure}
+
+Three clear regimes emerge:
+\begin{enumerate}
+  \item {\bf Short-Argument Execution (GUI Control):} Because PSD eliminates autoregressive element-ID generation, Stage-2 tokens drop $4.0\times$ at 4B ({\bf \GuiFourBPsdExecTok{} vs.\ \GuiFourBArExecTok{}} tokens) and $4.0\times$ at 0.3B ($3.19$ vs.\ $12.66$), delivering genuine execution-only warm E2E speedups of {\bf \GuiFourBExecWarmSpd{}} at 4B ($259.9$~ms vs.\ $614.3$~ms; \GuiFourBExecColdSpd{} cold) and {\bf \GuiZeroThreeExecWarmSpd{}} at 0.3B ($237.1$~ms vs.\ $611.0$~ms), plus $1.5\times$ lower warm p95 ($700.3$~ms vs.\ $1067.2$~ms at 4B).
+  \item {\bf Abstention Early Exit (\texttt{abstain\_early\_exit}):} Across all 6 task-scale cells, PSD terminates in Stage~1 with 0 decoded tokens, achieving {\bf $3.05\times$--\BfclFourBAbsWarmSpd{}} faster warm abstention latency ($55.5$--$74.3$~ms vs.\ $182.9$--$239.3$~ms for \texttt{AR+GBNF} decoding \texttt{ABSTAIN}).
+  \item {\bf Long Nested JSON Execution (MCP \& Official BFCL~v4):} When Stage-2 emits 17--30 JSON argument tokens under pure-Python masking, execution latency is dominated by Stage-2 decoding: 4B PSD QAT achieves a modest $1.13\times$ warm exec speedup on MCP ($1291.4$~ms vs.\ $1454.7$~ms; $18.34$ vs.\ $25.56$ tokens) and near-parity on 4B BFCL~v4 ($1417.0$~ms vs.\ $1459.1$~ms), while 0.3B MCP PSD QAT is slightly slower on exec ($1312.5$~ms vs.\ $1267.5$~ms) due to slightly longer generated argument spans ($25.53$ vs.\ $22.91$ tokens).
+\end{enumerate}
+
+\subsection{Benchmark \#4: Clean Official BFCL~v4 and Honest Scope Boundary}
+\label{sec:res-bfcl}
+
+Table~\ref{tab:official-bfcl} and Figure~\ref{fig:official-bfcl} report our clean, leak-free Official BFCL~v4 evaluation ($N_{\text{test}}=\BfclTestCount{}$, zero \texttt{bfcl\_category=} prompt leakage, $100.00\%$ parity with official Berkeley \texttt{bfcl-eval==2026.3.23}).
+
+\input{tables/tab_official_bfcl}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig4_official_bfcl.pdf}
+  \caption{Clean leak-free Official BFCL~v4 mechanism attribution ($N_{\text{test}}=476$, $100.00\%$ parity with \texttt{bfcl-eval==2026.3.23}). (a)~$\text{BF16} \to \text{W4A16 PTQ} \to \text{W4A16 QAT}$ AST accuracy trajectories at 0.3B and 4B, highlighting \texttt{PSD} Self-OPD QAT recovery (\BfclZeroThreePsdQatRec{} at 0.3B; \BfclFourBPsdQatRec{} at 4B) vs.\ \texttt{AR+GBNF QAT} degradation while transparently displaying \texttt{AR+GBNF PTQ} (\BfclZeroThreeArPtqAst{} / \BfclFourBArPtqAst{}). (b)~Horizontal subset breakdown at 4B: highlighting \texttt{Raw Stage-1 ID} (\BfclFourBPsdQatRawId{} vs.\ \BfclFourBArBfRawId{} BF16) visually attributes the small-$K$ nested-JSON AST gap to PSD's smaller Stage-2 argument gradient budget ($\approx 1/8$).}
+  \label{fig:official-bfcl}
+\end{figure}
+
+We report Official BFCL~v4 with full candor without burying \texttt{AR+GBNF PTQ} behind \texttt{AR+GBNF QAT}:
+\begin{itemize}
+  \item {\bf Strong Stage-1 Grounding, Perfect Irrelevance, and Self-OPD QAT Recovery:} All PSD variants maintain $0.00\%$ hallucination and $98.33\%$--$100.00\%$ \texttt{irrelevance} abstention with \BfclZeroThreeAbsWarmSpd{}--\BfclFourBAbsWarmSpd{} faster warm early exit. Stage-1 raw Tool-ID grounding matches or beats \texttt{AR+GBNF} at both scales: {\bf $91.18\%$ vs.\ $77.52\%$} at 0.3B and {\bf \BfclFourBPsdQatRawId{} vs.\ \BfclFourBArBfRawId{}} at 4B. Furthermore, Self-OPD QAT delivers strong recovery over W4A16 PTQ---{\bf \BfclZeroThreePsdQatRec{}} at 0.3B ($23.53\% \to \BfclZeroThreePsdQatAst{}$) and {\bf \BfclFourBPsdQatRec{}} at 4B ($56.09\% \to \BfclFourBPsdQatAst{}$), surpassing fair full-parameter \texttt{AR+GBNF QAT} at 4B (\BfclFourBPsdQatVsArQat{}, $58.61\%$ vs.\ $57.56\%$) and exceeding BF16 PSD at both scales.
+  \item {\bf Honest Scope Boundary vs.\ \texttt{AR+GBNF PTQ}:} Despite matching Stage-1 tool selection, \texttt{PSD QAT} trails \texttt{AR+GBNF PTQ} on overall BFCL~v4 AST by {\bf \BfclZeroThreePsdQatVsArPtq{}} at 0.3B (\BfclZeroThreePsdQatAst{} vs.\ \BfclZeroThreeArPtqAst{}) and {\bf \BfclFourBPsdQatVsArPtq{}} at 4B (\BfclFourBPsdQatAst{} vs.\ \BfclFourBArPtqAst{}). Two concrete mechanisms explain this gap: (1)~standard BFCL~v4 prompts expose only $K=2$--$4$ tools per turn where \texttt{AR+GBNF} already achieves $95.6\%$ Tool-ID accuracy, minimizing pointer-grounding headroom; and (2)~PSD devotes roughly {\bf $1/8$ the Stage-2 argument gradient budget} (\texttt{epochs\_3b=2}, $\lambda_{\text{ar}}=0.25$, $\text{lr}=8\times 10^{-5}$ at 4B) compared to \texttt{AR+GBNF} ($4$--$5$ epochs, $w=1.0$, $\text{lr}=1.5\times 10^{-4}$--$2\times 10^{-4}$) while asking the backbone to learn a compact non-standard array-slot wire format (\texttt{\#05=[\{...\},\{...\}]}) from only \BfclTrainCount{} training examples. This delineates a clear engineering trade-off: PSD excels on large near-neighbor catalogs ($K \ge 32$) and short-argument/early-exit workloads, whereas small-$K$ nested JSON generation benefits from pretraining-aligned Stage-2 formats and dedicated Stage-2 gradient budgets (Section~\ref{sec:limitations}).
+\end{itemize}
+
+\subsection{Analysis: \texorpdfstring{$O(N)$}{O(N)} Suffix vs.\ \texorpdfstring{$O(1)$}{O(1)} Prefix-Key Phase Transition (Real 4-bit C++ MNN)}
+\label{sec:res-prefix-key}
+
+A natural systems optimization for PSD is to eliminate the $O(N)$ Stage-1 suffix scan over $N$ candidate sentinels by extracting candidate key states $h_k$ directly from the cached static prefix $\mathbf{x}_{\text{prefix}}$ (\texttt{prefix\_state\_v310}), reducing warm Stage-1 forward tokens from $O(N)$ ($39$--$334$ tokens for $N=1$--$60$) to a strictly constant {\bf $O(1)$ 30 tokens}. Table~\ref{tab:prefix-key-transition} and Figure~\ref{fig:prefix-key-transition} present strictly read-only real 4-bit C++ MNN negative-result experiments from \texttt{VestaBrain} (\texttt{MNN-Pocket-0.3B}, Apple Silicon CPU, \texttt{-\/-threads 8 -\/-warm-prefix}) that uncover a sharp architectural phase transition.
+
+\input{tables/tab_prefix_key_transition}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig5_prefix_key_transition.pdf}
+  \caption{$O(N)$ Suffix vs.\ $O(1)$ Prefix-Key phase transition on real 4-bit C++ MNN (\texttt{MNN-Pocket-0.3B}, read-only \texttt{VestaBrain} aggregates). (a)~Minimalist latency scaling curve: moving keys into the cached prefix reduces warm Stage-1 tokens to a constant 30 and yields \PkVThreeElevenBSpd{} Stage-1 speedup at $N=60$ (\PkVThreeNineSOneSixty{} $\to$ \PkVThreeElevenBSOneSixty{}). (b)~Horizontal phase-transition dumbbell plot and Cartesian-product superposition schematic: single-slot accuracy stays intact ($99.5\% \to 99.0\%$--$99.2\%$), whereas 3--4 device heterogeneous commands (\texttt{M2/multi\_hetero}) collapse ($100\% \to 28\%$--$56\%$) as $100\%$ of $O(1)$ false positives arise from diagonal cross-product mis-binding.}
+  \label{fig:prefix-key-transition}
+\end{figure}
+
+\paragraph{Latency Win vs.\ Multi-Device Superposition Collapse.}
+In \texttt{v3.9\_clean} ($O(N)$ suffix), every candidate sentinel appears {\it after} the user query, so each key $h_k$ attends to the query and acts as a dedicated query-conditioned matcher, achieving {\bf \PkVThreeNineEvalPct{}} on \texttt{eval\_500} ($496/500$; $497/500 = 99.4\%$ \texttt{v3.1\_adjusted}) and {\bf $25/25$ ($100\%$)} on 3--4 device heterogeneous commands (\texttt{M2/multi\_hetero}), at the cost of \PkVThreeNineSOneSixty{} Stage-1 / \PkVThreeNineEtwoESixty{} E2E at $N=60$. Switching to $O(1)$ prefix keys in \texttt{v3.10} achieves {\bf $9.60\times$} Stage-1 speedup ($24.91$~ms) and {\bf $6.21\times$} E2E speedup ($44.94$~ms) at $N=60$ with $0.0\%$ hallucination, $0.0\%$ 60-entity flip, and $99.04\%$ single-slot validation exactness---yet drops overall \texttt{eval\_500} to \PkVThreeTenEvalPct{} ($473/500$) and crashes \texttt{M2/multi\_hetero} to {\bf $9/25$ ($36\%$; $28\%$ MLX)}. Because $h_k$ is now strictly query-independent, packing 3--4 \texttt{(room, device)} targets into one bilinear query vector $q$ causes {\bf bilinear Cartesian-product superposition}: requesting \texttt{RoomA\_Light + RoomB\_Curtain} falsely activates \texttt{RoomA\_Curtain} and \texttt{RoomB\_Light}.
+
+\paragraph{Forensic Mechanisms: Dead-GELU Collapse and Residual BCE Suppression.}
+To break single-query superposition while preserving strictly $O(1)$ 30-token forward passes, \texttt{v3.11} and \texttt{v3.11b} attach a lightweight cross-attention head ($4.22$~MB FP32, $2.26$--$2.41$~ms CPU overhead) attending from cached prefix keys to the 30-token suffix hidden states over the frozen W4A16 \texttt{v3.10} backbone:
+\begin{itemize}
+  \item {\bf Dead-GELU Collapse (\texttt{v3.11}):} Without QK normalization, raw attention dot products exploded to {\bf \PkDeadGeluMaxScore{}} (median \texttt{max\_sim} $+53.43$), driving $95\%$-negative BCE updates to push all 64 MLP units strictly negative (\texttt{pre\_gelu} $\in [-49.19, -4.35]$, $0.0\%$ active, constant output $\Delta = -0.0108$). The apparent gain to \PkVThreeElevenEvalPct{} ($479/500$, \texttt{M2/multi\_hetero} $14/25 = 56\%$) came entirely from multi-slot loss reweighting ($w=2.5$) on the warm-started bilinear branch.
+  \item {\bf Residual BCE Suppression (\texttt{v3.11b}):} Adding QK-RMSNorm + feature normalization ($H=8$ heads) completely cured score explosion (\PkDeadGeluMaxScore{} $\to$ {\bf \PkNormMaxScore{}}) and delivered \PkVThreeElevenBSpd{} Stage-1 / \PkVThreeElevenBEtwoESpd{} E2E speedup at $N=60$ (\PkVThreeElevenBSOneSixty{} / \PkVThreeElevenBEtwoESixty{}) with $10/10$ module $0.0\%$ MLX--MNN parity (\PkVThreeElevenBEvalPct{}, \texttt{Real40} $39/40 = 97.5\%$). Yet starting from a warm bilinear head whose base logit magnitude ($9.16$) already solves $97.1\%$ of slots suppressed the cross-attention residual (\texttt{pre\_gelu\_pos} $=$ {\bf \PkVThreeElevenBPreGeluPos{}}, \texttt{ca\_delta\_std} $= 0.0030$), leaving {\bf $9/9$ ($100\%$)} of remaining \texttt{M2/multi\_hetero} false positives as same-room Cartesian cross-products. Closing the remaining gap requires unfreezing backbone LoRA jointly with non-dying cross-attention, rather than frozen-backbone head sweeps.
+\end{itemize}
+
+\paragraph{Anonymized Edge-Systems Notes.}
+Real multi-service edge deployments on low-power 4C/4T x86\_64 nodes (Intel N100) surfaced two practical runtime findings relevant to on-device PSD serving: (i)~compiling pure-CPU MNN with CPUID-gated 256-bit VEX AVX-VNNI (\texttt{vpdpbusd}, verified zero EVEX/ZMM leaks to prevent \texttt{SIGILL}) cuts pure-CPU GEMM latency by $\sim 27$--$30\%$ over AVX2+FMA; and (ii)~co-locating multi-threaded \texttt{sherpa-onnx} ASR with default ONNX Runtime \texttt{EigenThreadPool} busy-spinning (\texttt{allow\_spinning=1}) stalls immediately following Control Brain turns by {\bf \PkEdgeOrtSlowdown{}} ($974.8 \to 2{,}304.6$~ms), which is eliminated ($998$--$1{,}152$~ms) by pinning ASR to single-threaded execution (\texttt{VESTA\_ASR\_THREADS=1}, \texttt{Nice=5}).

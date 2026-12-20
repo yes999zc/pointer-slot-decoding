@@ -1,0 +1,100 @@
+# Official BFCL Benchmark (v4) — Primary Mid-Scale Qwen3-4B
+# Categories: multiple, live_multiple, parallel, parallel_multiple, irrelevance (native dynamic K)
+# Target hardware: Colab G4 RTX PRO 6000 (96GB)
+experiment_name: qwen3_4b_bfcl_official
+benchmark: bfcl_official
+model_name_or_path: Qwen/Qwen3-4B
+scale_tag: "4B"
+description: >-
+  Primary official BFCL v4 comparison on Qwen3-4B with native dynamic K, 3-4+ parallel &
+  repeated same-tool calls, normalized-schema zero-leakage splits, and official BFCL AST scoring:
+  PSD (BF16 / W4A16 PTQ / W4A16 Self-OPD QAT) vs AR+GBNF (BF16 / PTQ) + Pointer-Only.
+paradigms:
+  - ar_gbnf
+  - pointer_only
+  - psd
+precision_variants:
+  - bf16
+  - ptq_w4a16
+  - qat_w4a16
+dataset:
+  source: bfcl_official
+  bfcl_data_dir: data/bfcl_official
+  bfcl_version: v4
+  bfcl_categories:
+    - multiple
+    - live_multiple
+    - parallel
+    - parallel_multiple
+    - irrelevance
+  bfcl_split_mode: schema_disjoint
+  bfcl_train_ratio: 0.60
+  bfcl_valid_ratio: 0.15
+  bfcl_test_ratio: 0.25
+  pad_distractors: false
+  auto_download: true
+  seed: 42
+train:
+  proj_dim: 256
+  bottleneck: 32
+  dropout: 0.15
+  use_rms_norm: true
+  use_margin: true
+  margin_mode: boundary
+  use_ptr_stats: true
+  use_weighted_hidden: true
+  causal_order: entity_first
+  labeled_sentinels: true
+  lora_r: 32
+  lora_alpha: 64
+  lora_dropout: 0.05
+  lora_target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - gate_proj
+    - up_proj
+    - down_proj
+  dynamic_shuffle: true
+  counterfactual_ratio: 0.25
+  preserve_catalog_size: true
+  abstain_route_idx: 1
+  abstain_action_idx: 0
+  seed: 42
+  epochs_3a: 2
+  lr_3a_lora: 1.5e-4
+  lr_3a_heads: 6.0e-4
+  lambda_contrast: 0.15
+  epochs_3b: 2
+  lr_3b_lora: 8.0e-5
+  lr_3b_heads: 2.5e-4
+  lambda_ar: 0.25
+  lambda_kl: 0.50
+  epochs_3c: 1
+  lr_3c_backbone: 1.5e-5
+  lr_3c_heads: 4.0e-5
+  opd_topk: 64
+  freeze_stage1_in_3c: false
+  ar_gt_weight: 0.25
+  quant_bits: 4
+  quant_group_size: 64
+  quantize_embed: true
+  batch_size: 4
+  qat_batch_size: 2
+  grad_accum: 4
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  use_amp: true
+  gradient_checkpointing: false
+eval:
+  permutation_seeds: [101, 202, 303]
+  run_permutation: true
+  run_latency: true
+  latency_samples: 32
+  fit_calibration: true
+  fit_policy: true
+  tau: 0.5
+  max_stage2_steps: 256
+  max_ar_id_steps: 40
+  max_ar_calls: 8

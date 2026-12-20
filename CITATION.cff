@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+title: "Pointer-Slot Decoding (PSD)"
+message: "If you use this software, benchmark suite, or methodology in your research, please cite it using the metadata below."
+type: software
+authors:
+  - name: "Pointer-Slot Decoding Authors"
+repository-code: "https://github.com/yes999zc/pointer-slot-decoding"
+url: "https://github.com/yes999zc/pointer-slot-decoding"
+abstract: >-
+  Pointer-Slot Decoding (PSD) is a unified single-backbone, single-KV structured
+  execution architecture that bridges prefill-only decision models and
+  grammar-constrained autoregressive decoding using standard causal
+  self-attention, zero custom 2D masks, and zero vocabulary expansion. This
+  repository contains the domain-agnostic PyTorch core, benchmark adapters
+  (Smart-Home read-only aggregates, Multi-Server MCP, GUI Element Control, and
+  leak-free Official BFCL v4), deterministic paper asset pipeline, and verified
+  0.3B and 4B experiment artifacts.
+keywords:
+  - pointer-slot decoding
+  - structured execution
+  - constrained decoding
+  - quantization-aware training
+  - tool calling
+  - LLM agents
+  - calibration
+  - edge inference
+license: Apache-2.0
+version: "0.1.0"
+date-released: "2026-12-20"
+preferred-citation:
+  type: article
+  title: "Pointer-Then-Slot: Bridging Decision Models and Constrained Decoding via Single-KV Causal Execution"
+  authors:
+    - name: "Pointer-Slot Decoding Authors"
+  year: 2026
+  url: "https://github.com/yes999zc/pointer-slot-decoding"

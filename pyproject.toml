@@ -1,0 +1,52 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ptrslot"
+version = "0.1.0"
+description = "Pointer-Slot Decoding (PSD): Hybrid Pointer-Prefill and Slot-Bound Constrained Decoding"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Pointer-Slot Decoding Authors" }]
+dependencies = [
+    "torch>=2.2.0",
+    "transformers>=4.51.0",
+    "peft>=0.13.0",
+    "safetensors>=0.4.3",
+    "numpy>=1.26.0",
+    "scipy>=1.12.0",
+    "pyyaml>=6.0.1",
+]
+
+[project.optional-dependencies]
+mlx = [
+    "mlx>=0.20.0",
+    "mlx-lm>=0.20.0",
+]
+paper = [
+    "matplotlib>=3.8.0",
+    "pandas>=2.2.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.6.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ptrslot"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+ignore = ["E501"]

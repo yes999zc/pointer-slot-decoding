@@ -1,0 +1,88 @@
+# Ablation Axis A2: Causal Ordering, Margin Feature, and Unit RMS Normalization
+suite_name: a2_causal_margin
+ablation_axis: A2
+description: >-
+  Ablates Stage-1 causal sentinel ordering (entity_first vs route_first), cascade gate
+  Top-1 - Top-2 margin feature (use_margin=true/false), and parameter-free unit RMS
+  normalization (use_rms_norm=true/false) on near-neighbor candidate catalogs.
+base:
+  experiment_name: a2_causal_margin_base
+  benchmark: bfcl_mcp
+  model_name_or_path: taobao-mnn/MNN-Pocket-0.3B
+  scale_tag: "0.3B"
+  paradigms:
+    - psd
+  precision_variants:
+    - bf16
+  dataset:
+    source: synthetic_stress
+    n_train: 2400
+    n_valid: 480
+    n_test: 600
+    catalog_size: 32
+    counterfactual_ratio: 0.25
+    train_counterfactual_ratio: 0.0
+    seed: 42
+  train:
+    proj_dim: 256
+    bottleneck: 28
+    dropout: 0.15
+    use_rms_norm: true
+    use_margin: true
+    margin_mode: boundary
+    use_ptr_stats: true
+    use_weighted_hidden: true
+    causal_order: entity_first
+    labeled_sentinels: true
+    dynamic_shuffle: true
+    counterfactual_ratio: 0.25
+    epochs_3a: 3
+    lr_3a_heads: 8.0e-4
+    lambda_contrast: 0.5
+    epochs_3b: 2
+    epochs_3c: 1
+    lambda_ar: 0.25
+    lambda_kl: 0.50
+    batch_size: 4
+    qat_batch_size: 4
+    grad_accum: 2
+    use_amp: true
+  eval:
+    permutation_seeds: [101, 202, 303]
+    run_permutation: true
+    run_latency: false
+    fit_calibration: true
+    fit_policy: true
+    max_stage2_steps: 64
+    max_ar_id_steps: 32
+variants:
+  - name: full_entity_first_margin_rms
+    description: Full PSD default (entity_first + use_margin=true + use_rms_norm=true)
+    train:
+      causal_order: entity_first
+      use_margin: true
+      use_rms_norm: true
+  - name: route_first_causal_order
+    description: Reversed causal ordering (route_first) — route state cannot attend to candidate sentinels
+    train:
+      causal_order: route_first
+      use_margin: true
+      use_rms_norm: true
+  - name: no_margin_feature
+    description: Remove Top-1 - Top-2 margin feature from CascadeGateMLP (use_margin=false)
+    train:
+      causal_order: entity_first
+      use_margin: false
+      use_rms_norm: true
+  - name: no_rms_norm
+    description: Disable unit RMS normalization before bilinear pointer and cascade heads (use_rms_norm=false)
+    train:
+      causal_order: entity_first
+      use_margin: true
+      use_rms_norm: false
+  - name: route_first_no_margin_no_rms
+    description: Combined lower bound (route_first + use_margin=false + use_rms_norm=false)
+    train:
+      causal_order: route_first
+      use_margin: false
+      use_rms_norm: false

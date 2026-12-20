@@ -1,0 +1,23 @@
+{
+  "mode": "probe",
+  "model": "/content/base_model",
+  "gpu": {
+    "device": "cuda",
+    "gpu_name": "NVIDIA L4",
+    "vram_gb": 22.03,
+    "peak_allocated_gb": 16.198
+  },
+  "throughput": {
+    "stage_3a_rec_per_sec": 5.97,
+    "stage_3b_rec_per_sec": 4.86,
+    "stage_3c_qat_rec_per_sec": 3.45,
+    "psd_eval_ms_per_sample": 52.72,
+    "ar_eval_ms_per_sample": 903.38
+  },
+  "projection_batch1": {
+    "est_train_min": 667.2,
+    "est_eval_min": 178.3,
+    "est_total_hr": 14.09,
+    "est_cu_at_2_73_per_hr": 38.47
+  }
+}

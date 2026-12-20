@@ -1,0 +1,88 @@
+# Main Scaling Matrix — Mid-Scale Qwen3-4B on Benchmark #3 (GUI / UI Element Control)
+# Target hardware: Colab G4 RTX PRO 6000 (96GB)
+experiment_name: qwen3_4b_gui
+benchmark: gui_control
+model_name_or_path: Qwen/Qwen3-4B
+scale_tag: "4B"
+description: >-
+  Mid-scale 4B comparison on Benchmark #3 (36-control near-neighbor DOM/A11y screens):
+  AR+GBNF vs Pointer-Only vs Two-Stage PSD (BF16 / W4A16 PTQ / W4A16 Self-OPD QAT).
+paradigms:
+  - ar_gbnf
+  - pointer_only
+  - psd
+precision_variants:
+  - bf16
+  - ptq_w4a16
+  - qat_w4a16
+dataset:
+  source: synthetic_stress
+  n_train: 2400
+  n_valid: 480
+  n_test: 600
+  catalog_size: 36
+  counterfactual_ratio: 0.25
+  train_counterfactual_ratio: 0.0
+  seed: 42
+train:
+  proj_dim: 256
+  bottleneck: 32
+  dropout: 0.15
+  use_rms_norm: true
+  use_margin: true
+  margin_mode: boundary
+  use_ptr_stats: true
+  use_weighted_hidden: true
+  causal_order: entity_first
+  labeled_sentinels: true
+  lora_r: 32
+  lora_alpha: 64
+  lora_dropout: 0.05
+  lora_target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - gate_proj
+    - up_proj
+    - down_proj
+  dynamic_shuffle: true
+  counterfactual_ratio: 0.25
+  preserve_catalog_size: true
+  abstain_route_idx: 1
+  abstain_action_idx: 0
+  seed: 42
+  epochs_3a: 2
+  lr_3a_lora: 1.5e-4
+  lr_3a_heads: 6.0e-4
+  lambda_contrast: 0.15
+  epochs_3b: 2
+  lr_3b_lora: 8.0e-5
+  lr_3b_heads: 2.5e-4
+  lambda_ar: 0.25
+  lambda_kl: 0.50
+  epochs_3c: 1
+  lr_3c_backbone: 1.5e-5
+  lr_3c_heads: 4.0e-5
+  opd_topk: 64
+  freeze_stage1_in_3c: false
+  ar_gt_weight: 0.25
+  quant_bits: 4
+  quant_group_size: 64
+  quantize_embed: true
+  batch_size: 4
+  qat_batch_size: 2
+  grad_accum: 4
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  use_amp: true
+eval:
+  permutation_seeds: [101, 202, 303]
+  run_permutation: true
+  run_latency: true
+  latency_samples: 32
+  fit_calibration: true
+  fit_policy: true
+  tau: 0.5
+  max_stage2_steps: 64
+  max_ar_id_steps: 32

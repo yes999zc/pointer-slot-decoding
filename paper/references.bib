@@ -1,0 +1,273 @@
+% Verified bibliography for Pointer-Slot Decoding (PSD).
+% Every arXiv ID, title, author list, and publication year below was audited
+% against the live arXiv API (export.arxiv.org) and/or official proceedings
+% metadata on 2026-12-16 and 2026-12-20. See paper/CITATION_AUDIT.md for the full audit log.
+
+% =============================================================================
+% Foundational Methods & Benchmarks
+% =============================================================================
+
+@inproceedings{vinyals2015pointer,
+  title={Pointer Networks},
+  author={Vinyals, Oriol and Fortunato, Meire and Jaitly, Navdeep},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  volume={28},
+  year={2015},
+  eprint={1506.03134},
+  archivePrefix={arXiv},
+  primaryClass={stat.ML}
+}
+
+@inproceedings{guo2017calibration,
+  title={On Calibration of Modern Neural Networks},
+  author={Guo, Chuan and Pleiss, Geoff and Sun, Yu and Weinberger, Kilian Q.},
+  booktitle={Proceedings of the 34th International Conference on Machine Learning (ICML)},
+  year={2017},
+  eprint={1706.04599},
+  archivePrefix={arXiv},
+  primaryClass={cs.LG}
+}
+
+@article{dong2024xgrammar,
+  title={{XGrammar}: Flexible and Efficient Structured Generation Engine for Large Language Models},
+  author={Dong, Yixin and Ruan, Charlie F. and Cai, Yaxing and Lai, Ruihang and Xu, Ziyi and Zhao, Yilong and Chen, Tianqi},
+  journal={arXiv preprint arXiv:2411.15100},
+  year={2024},
+  eprint={2411.15100},
+  archivePrefix={arXiv},
+  primaryClass={cs.CL}
+}
+
+@inproceedings{patil2025bfcl,
+  title={The {Berkeley Function Calling Leaderboard (BFCL)}: From Tool Use to Agentic Evaluation of Large Language Models},
+  author={Patil, Shishir G. and Mao, Huanzhi and Yan, Fanjia and Ji, Charlie Cheng-Jie and Suresh, Vishnu and Stoica, Ion and Gonzalez, Joseph E.},
+  booktitle={Proceedings of the 42nd International Conference on Machine Learning (ICML)},
+  series={Proceedings of Machine Learning Research},
+  year={2025}
+}
+
+% =============================================================================
+% System-1 Decision Models, KV-Reuse Decision-Reply & Action Selection
+% =============================================================================
+
+@article{systemx2026,
+  title={{System X}: An {LLM} Decision Model That Replies from Its Own {KV} Cache},
+  author={Bukhari, Syed Usama Khalid and Khalid, Syed Safwan and Aamir, Muhammad},
+  journal={arXiv preprint arXiv:2610.25456},
+  year={2026},
+  eprint={2610.25456},
+  archivePrefix={arXiv}
+}
+
+@article{fastmodels2026,
+  title={Fast Models, Slow Evidence: A Paired and Self-Audited Evaluation of {System-1} Decision Models for {LLM} Agent Harnesses},
+  author={Li, Jiawei},
+  journal={arXiv preprint arXiv:2610.02267},
+  year={2026},
+  eprint={2610.02267},
+  archivePrefix={arXiv}
+}
+
+@article{decisionmodels2026,
+  title={Decision Models: An Introduction and Capability Evaluation},
+  author={Zhang, Rongtao and Qi, Mingjing},
+  journal={arXiv preprint arXiv:2611.32368},
+  year={2026},
+  eprint={2611.32368},
+  archivePrefix={arXiv}
+}
+
+@article{guijev2026,
+  title={{GUI-JEV}: Grounded Action Selection for Fast {GUI} Automation},
+  author={Dong, Shuai and Wang, Ziyue and Zhao, Ji and Zhu, Yongfu and Chang, Wenzheng and Ma, Caoyuan and Wan, Haiyuan and Wu, Taiqiang and Wang, Xuehui and Tian, Kanghui and Wu, Xiangnan and Wang, Congcong and Tuo, Kaiwen and Wu, Hongrui and Wang, Siyuan and Shao, Wenqi and Wei, Zhongyu and Wang, Jiaqi},
+  journal={arXiv preprint arXiv:2611.35786},
+  year={2026},
+  eprint={2611.35786},
+  archivePrefix={arXiv}
+}
+
+@misc{geminidecision2026,
+  title={{Gemini Decision 2} and the {Gemini Decisions API}},
+  author={{Google DeepMind}},
+  year={2026},
+  month={December},
+  howpublished={Google AI Studio / Gemini API Documentation and Release Notes},
+  note={Industrial software/API release; no arXiv preprint. Evaluates typed decision questions (\texttt{noul}, \texttt{choice}, \texttt{score}) with zero output tokens in a single prefill pass}
+}
+
+@misc{jaredpalmer2026kev,
+  title={{Kev}: Open-Weight Single-Pass Decision Models},
+  author={Palmer, Jared},
+  year={2026},
+  howpublished={\url{https://github.com/jaredpalmer/kev}},
+  note={Industrial open-source release and Hugging Face model collection (\texttt{jaredpalmer/kev}); no arXiv preprint}
+}
+
+@misc{clef2026,
+  title={{Clef}, {Clef-Flash}, and {Clef-Omni}: Open-Weight Multimodal Decision Models},
+  author={{Cloudflare}},
+  year={2026},
+  month={October},
+  howpublished={\url{https://blog.cloudflare.com/clef-decision-models/} and \url{https://blog.cloudflare.com/clef-faster-cheaper-multimodal/}},
+  note={Industrial Apache-2.0 open-weight decision model releases on Hugging Face (\texttt{Cloudflare/clef}, \texttt{Cloudflare/clef-flash}, \texttt{Cloudflare/clef-omni}); no arXiv preprint}
+}
+
+% =============================================================================
+% Constrained, Parallel & Draft-Conditioned Decoding + Constraint Tax
+% =============================================================================
+
+@article{constrainttax2026slm,
+  title={The Constraint Tax: Measuring Validity-Correctness Tradeoffs in Structured Outputs for Small Language Models},
+  author={Ray, Jaideep},
+  journal={arXiv preprint arXiv:2605.26128},
+  year={2026},
+  eprint={2605.26128},
+  archivePrefix={arXiv}
+}
+
+@article{constrainttax2026tool,
+  title={Constraint Tax in Open-Weight {LLMs}: An Empirical Study of Tool Calling Suppression Under Structured Output Constraints},
+  author={Li, Fangzheng and Zhang, Aimin and Lv, Chen},
+  journal={arXiv preprint arXiv:2606.25605},
+  year={2026},
+  eprint={2606.25605},
+  archivePrefix={arXiv}
+}
+
+@article{dccd2026,
+  title={The Hidden Cost of Structured Generation in {LLMs}: Draft-Conditioned Constrained Decoding},
+  author={Reddy, Avinash and Walker, Thayne T. and Ide, James S. and Bedi, Amrit Singh},
+  journal={arXiv preprint arXiv:2603.03305},
+  year={2026},
+  eprint={2603.03305},
+  archivePrefix={arXiv}
+}
+
+@article{ptcdecoder2026,
+  title={{PTC-Decoder}: Towards Intelligent {SLMs} on Offline Resource-Constrained Edge Devices},
+  author={Yu, Minghui and Mu, Ke and Wu, Gang},
+  journal={arXiv preprint arXiv:2609.30836},
+  year={2026},
+  eprint={2609.30836},
+  archivePrefix={arXiv}
+}
+
+@article{fact2026,
+  title={{FACT}: High-Throughput Constrained Decoding for Agent Function Call Serving via {GPU} Acceleration},
+  author={Qin, Ziheng and Shi, Jiuchen and Hu, Zhiyuan and Li, Yuhui and Cao, Jiannong},
+  journal={arXiv preprint arXiv:2612.09790},
+  year={2026},
+  eprint={2612.09790},
+  archivePrefix={arXiv}
+}
+
+@article{simpletool2026,
+  title={{SimpleTool}: Parallel Decoding for Real-Time {LLM} Function Calling},
+  author={Shi, Xiaoxin and Wan, Jiaxin and Dong, Linkang and Jiang, Wei and Liu, Yue and Huang, Zengfeng},
+  journal={arXiv preprint arXiv:2603.00030},
+  year={2026},
+  eprint={2603.00030},
+  archivePrefix={arXiv}
+}
+
+% =============================================================================
+% KV Caching, Routing, Pruning & Agent Calibration
+% =============================================================================
+
+@article{recache2026,
+  title={{ReCache}: Efficient {KV} Cache Reuse and Compression for Tool-Augmented {LLM} Agents},
+  author={Fang, Yichu and Wei, Sitong and Hu, Haozhe and Shen, Xiaoyu},
+  journal={arXiv preprint arXiv:2608.19662},
+  year={2026},
+  eprint={2608.19662},
+  archivePrefix={arXiv}
+}
+
+@article{toolprune2026,
+  title={{Tool-Prune}: Calibrated Schema Pruning, Sub-Millisecond Offline Quantized Retrieval, and Confidence-Gated Tool Routing for {AI} Agents},
+  author={HM, Hemanth},
+  journal={arXiv preprint arXiv:2612.12523},
+  year={2026},
+  eprint={2612.12523},
+  archivePrefix={arXiv}
+}
+
+@article{ucci2026,
+  title={{UCCI}: Calibrated Uncertainty for Cost-Optimal {LLM} Cascade Routing},
+  author={Kotte, Varun},
+  journal={arXiv preprint arXiv:2605.18796},
+  year={2026},
+  eprint={2605.18796},
+  archivePrefix={arXiv}
+}
+
+@article{mice2025,
+  title={{MICE} for {CATs}: Model-Internal Confidence Estimation for Calibrating Agents with Tools},
+  author={Subramani, Nishant and Eisner, Jason and Svegliato, Justin and Van Durme, Benjamin and Su, Yu and Thomson, Sam},
+  journal={arXiv preprint arXiv:2504.20168},
+  year={2025},
+  eprint={2504.20168},
+  archivePrefix={arXiv}
+}
+
+@article{prefillrouting2026,
+  title={{LLM Router}: Rethinking Routing with Prefill Activations},
+  author={Varshney, Tanay and Surla, Annie and Xu, Michelle and Krishnan, Gomathy Venkata and Jeblick, Maximilian and Austin, David and Vaidya, Neal and Onofrio, Davide},
+  journal={arXiv preprint arXiv:2603.20895},
+  year={2026},
+  eprint={2603.20895},
+  archivePrefix={arXiv}
+}
+
+% =============================================================================
+% Low-Bit Quantization & On-Policy Distillation
+% =============================================================================
+
+@article{opdlowbit2026,
+  title={Train Where the Quantized Model Goes: On-Policy Distillation for Low-Bit Reasoning},
+  author={Chen, Yuanteng and Liu, Zhilei and Wang, Peisong and Shao, Yuantian and Li, Chuangyi and Wang, Weining and Qiu, Shuang and Li, Gang and Liu, Jing and Cheng, Jian},
+  journal={arXiv preprint arXiv:2609.26708},
+  year={2026},
+  eprint={2609.26708},
+  archivePrefix={arXiv}
+}
+
+@article{onlineqat2026,
+  title={{OnlineQAT}: On-Policy Distillation for Ultra-Low-Bit Large Language Models},
+  author={Wang, Wenjun and Li, Heng and Gu, Yanggan and Yang, Hongxia},
+  journal={arXiv preprint arXiv:2610.09346},
+  year={2026},
+  eprint={2610.09346},
+  archivePrefix={arXiv}
+}
+
+@article{steerdistill2026,
+  title={{SteerDistill}: Quantizing {LLM} Agents via Closed-Loop Teacher Steering},
+  author={Cui, Genming and Li, Xiangyu and Hao, Zixu and Ding, Xin and Liu, Yunxin and Cao, Ting},
+  journal={arXiv preprint arXiv:2611.13410},
+  year={2026},
+  eprint={2611.13410},
+  archivePrefix={arXiv}
+}
+
+% =============================================================================
+% Multi-Server Tool / MCP Benchmarks
+% =============================================================================
+
+@article{mcpbench2025,
+  title={{MCP-Bench}: Benchmarking Tool-Using {LLM} Agents with Complex Real-World Tasks via {MCP} Servers},
+  author={Wang, Zhenting and Chang, Qi and Patel, Hemani and Biju, Shashank and Wu, Cheng-En and Liu, Quan and Ding, Aolin and Rezazadeh, Alireza and Shah, Ankit and Bao, Yujia and Siow, Eugene},
+  journal={arXiv preprint arXiv:2508.20453},
+  year={2025},
+  eprint={2508.20453},
+  archivePrefix={arXiv}
+}
+
+@article{mcpatlas2026,
+  title={{MCP-Atlas}: A Large-Scale Benchmark for Tool-Use Competency with Real {MCP} Servers},
+  author={Bandi, Chaithanya and Dumitru, Razvan-Gabriel and Hertzberg, Ben and Agarwal, Divyansh and Boo, Geobio and Polakam, Tejas and Hassaan, Sami and Da, Jeff and Kim, HiJae and Gupta, Vipul and Sharma, Manasi and Park, Andrew and Dimakis, Martin and Montoya, Ernesto Gabriel Hernandez and Rambado, Dan and Salazar, Ivan and Cruz, Rafael and Rezaei, MohammadHossein and Rane, Chetan and Levin, Ben and Zhang, Daniel Yue and Kenstler, Brad and Liu, Bing},
+  journal={arXiv preprint arXiv:2602.00933},
+  year={2026},
+  eprint={2602.00933},
+  archivePrefix={arXiv}
+}

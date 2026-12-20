@@ -1,0 +1,95 @@
+# Ablation Axis A3: Pointer-KL Anchoring & Quantization Stabilization (BF16 vs PTQ vs Self-OPD QAT)
+suite_name: a3_kl_qat
+ablation_axis: A3
+description: >-
+  Ablates Stage-3B Pointer-KL anchoring (lambda_kl=0.50 vs 0.0), low-bit inference regimes
+  (BF16 vs W4A16 PTQ vs W4A16 Self-OPD QAT), and Stage-1 head freezing during Stage-3C QAT
+  (freeze_stage1_in_3c=true vs false).
+base:
+  experiment_name: a3_kl_qat_base
+  benchmark: bfcl_mcp
+  model_name_or_path: taobao-mnn/MNN-Pocket-0.3B
+  scale_tag: "0.3B"
+  paradigms:
+    - psd
+  precision_variants:
+    - bf16
+    - ptq_w4a16
+    - qat_w4a16
+  dataset:
+    source: synthetic_stress
+    n_train: 2400
+    n_valid: 480
+    n_test: 600
+    catalog_size: 32
+    counterfactual_ratio: 0.25
+    train_counterfactual_ratio: 0.0
+    seed: 42
+  train:
+    proj_dim: 256
+    bottleneck: 28
+    dropout: 0.15
+    use_rms_norm: true
+    use_margin: true
+    margin_mode: boundary
+    use_ptr_stats: true
+    use_weighted_hidden: true
+    causal_order: entity_first
+    labeled_sentinels: true
+    dynamic_shuffle: true
+    counterfactual_ratio: 0.25
+    epochs_3a: 3
+    lr_3a_heads: 8.0e-4
+    lambda_contrast: 0.5
+    epochs_3b: 2
+    epochs_3c: 1
+    lr_3c_backbone: 5.0e-6
+    lambda_ar: 0.25
+    lambda_kl: 0.50
+    opd_topk: 64
+    freeze_stage1_in_3c: false
+    quant_bits: 4
+    quant_group_size: 64
+    quantize_embed: true
+    batch_size: 4
+    qat_batch_size: 4
+    grad_accum: 2
+    use_amp: true
+  eval:
+    permutation_seeds: [101, 202, 303]
+    run_permutation: true
+    run_latency: true
+    latency_samples: 32
+    fit_calibration: true
+    fit_policy: true
+    max_stage2_steps: 64
+    max_ar_id_steps: 32
+variants:
+  - name: kl_050_full_bf16_ptq_qat_unfrozen
+    description: Pointer-KL anchored (lambda_kl=0.50), full BF16 + W4A16 PTQ + Self-OPD QAT (unfrozen S1 heads)
+    precision_variants: [bf16, ptq_w4a16, qat_w4a16]
+    train:
+      lambda_kl: 0.50
+      freeze_stage1_in_3c: false
+  - name: kl_050_qat_freeze_stage1
+    description: Pointer-KL anchored (lambda_kl=0.50) with Stage-1 heads frozen during Stage 3C QAT
+    precision_variants: [bf16, ptq_w4a16, qat_w4a16]
+    train:
+      lambda_kl: 0.50
+      freeze_stage1_in_3c: true
+  - name: no_kl_anchor_bf16_ptq_qat
+    description: Ablate Stage-3B Pointer-KL anchor (lambda_kl=0.0) across BF16 / PTQ / QAT
+    precision_variants: [bf16, ptq_w4a16, qat_w4a16]
+    train:
+      lambda_kl: 0.0
+      freeze_stage1_in_3c: false
+  - name: bf16_only_reference
+    description: BF16-only reference without W4A16 quantization (lambda_kl=0.50)
+    precision_variants: [bf16]
+    train:
+      lambda_kl: 0.50
+  - name: ptq_only_without_qat
+    description: W4A16 PTQ without Stage-3C Self-OPD QAT recovery (lambda_kl=0.50)
+    precision_variants: [ptq_w4a16]
+    train:
+      lambda_kl: 0.50

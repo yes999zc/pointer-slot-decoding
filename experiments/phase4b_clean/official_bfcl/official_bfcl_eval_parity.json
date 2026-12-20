@@ -1,0 +1,42 @@
+{
+  "venv_python": "/tmp/bfcl_official_venv/bin/python",
+  "bfcl_eval_version": "2026.3.23",
+  "official_bfcl_eval_available": true,
+  "dotted_name_smoke": {
+    "valid": true,
+    "error": [],
+    "error_type": null,
+    "backend": "official_bfcl_eval"
+  },
+  "all_1893_gold_parity": {
+    "official_bfcl_eval_available": true,
+    "parity_checked": true,
+    "n_samples": 1893,
+    "builtin_ast_acc_pct": 99.89,
+    "official_ast_acc_pct": 99.89,
+    "agreement_pct": 100.0,
+    "n_disagreements": 0,
+    "disagreements": []
+  },
+  "test_476_gold_parity": {
+    "official_bfcl_eval_available": true,
+    "parity_checked": true,
+    "n_samples": 476,
+    "builtin_ast_acc_pct": 99.79,
+    "official_ast_acc_pct": 99.79,
+    "agreement_pct": 100.0,
+    "n_disagreements": 0,
+    "disagreements": []
+  },
+  "test_476_perturbed_parity": {
+    "official_bfcl_eval_available": true,
+    "parity_checked": true,
+    "n_samples": 476,
+    "builtin_ast_acc_pct": 4.41,
+    "official_ast_acc_pct": 4.41,
+    "agreement_pct": 100.0,
+    "n_disagreements": 0,
+    "disagreements": []
+  },
+  "wall_sec": 8.3
+}

@@ -1,0 +1,80 @@
+# Ablation Axis A4: Counterfactual Deletion Pairs & Dynamic Candidate Permutation
+suite_name: a4_cf_permutation
+ablation_axis: A4
+description: >-
+  Ablates the anti-shortcut data protocol: 25% paired counterfactual candidate-deletion
+  samples (cf=0.25 vs cf=0.0) and per-step dynamic candidate shuffling (shuffle=true vs false),
+  measuring abstention accuracy, counterfactual grounding, and 3-seed permutation flip rate.
+base:
+  experiment_name: a4_cf_permutation_base
+  benchmark: gui_control
+  model_name_or_path: taobao-mnn/MNN-Pocket-0.3B
+  scale_tag: "0.3B"
+  paradigms:
+    - psd
+  precision_variants:
+    - bf16
+  dataset:
+    source: synthetic_stress
+    n_train: 2400
+    n_valid: 480
+    n_test: 600
+    catalog_size: 36
+    # Hold valid/test counterfactual_ratio fixed at 0.25 across ALL variants so every variant
+    # is evaluated on the exact same test split; train CFs are controlled solely by train.counterfactual_ratio.
+    counterfactual_ratio: 0.25
+    train_counterfactual_ratio: 0.0
+    seed: 42
+  train:
+    proj_dim: 256
+    bottleneck: 28
+    dropout: 0.15
+    use_rms_norm: true
+    use_margin: true
+    margin_mode: boundary
+    use_ptr_stats: true
+    use_weighted_hidden: true
+    causal_order: entity_first
+    labeled_sentinels: true
+    dynamic_shuffle: true
+    counterfactual_ratio: 0.25
+    epochs_3a: 3
+    lr_3a_heads: 8.0e-4
+    lambda_contrast: 0.5
+    epochs_3b: 2
+    epochs_3c: 1
+    lambda_ar: 0.25
+    lambda_kl: 0.50
+    batch_size: 4
+    qat_batch_size: 4
+    grad_accum: 2
+    use_amp: true
+  eval:
+    permutation_seeds: [101, 202, 303]
+    run_permutation: true
+    run_latency: false
+    fit_calibration: true
+    fit_policy: true
+    max_stage2_steps: 64
+    max_ar_id_steps: 32
+variants:
+  - name: cf025_shuffle_on
+    description: Full PSD anti-shortcut protocol (train.counterfactual_ratio=0.25 + dynamic_shuffle=true)
+    train:
+      counterfactual_ratio: 0.25
+      dynamic_shuffle: true
+  - name: cf000_shuffle_on
+    description: Remove training counterfactual deletion pairs (train.counterfactual_ratio=0.0, shuffle=true; identical eval split)
+    train:
+      counterfactual_ratio: 0.0
+      dynamic_shuffle: true
+  - name: cf025_shuffle_off
+    description: Disable dynamic candidate shuffling during training (train.counterfactual_ratio=0.25, shuffle=false)
+    train:
+      counterfactual_ratio: 0.25
+      dynamic_shuffle: false
+  - name: cf000_shuffle_off
+    description: Neither training counterfactuals nor dynamic shuffling (train.counterfactual_ratio=0.0, shuffle=false; identical eval split)
+    train:
+      counterfactual_ratio: 0.0
+      dynamic_shuffle: false

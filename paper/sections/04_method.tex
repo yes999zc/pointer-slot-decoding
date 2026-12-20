@@ -1,0 +1,97 @@
+\section{Method: Pointer-Slot Decoding (PSD)}
+\label{sec:method}
+
+Given a dynamic candidate catalog $C = \{c_0, \dots, c_{K-1}\}$ (each candidate $c_i$ carrying a slot tag \texttt{\#}$i$, canonical identifier $\text{id}_i$, optional group identifier $g_i$, and textual schema/description) and a user query $q$ (with optional conversation context), PSD predicts: (i)~a subset of target slots $\mathcal{S} \subseteq \{0, \dots, K-1\}$, (ii)~a route $r \in \{\texttt{exec}, \texttt{abstain}, \texttt{escalate}\}$ and coarse action class $a$, and (iii)~when $r = \texttt{exec}$, structured verb/argument payloads bound strictly to each slot $i \in \mathcal{S}$. Figure~\ref{fig:architecture} illustrates the complete single-backbone, single-KV execution pipeline.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig1_architecture.pdf}
+  \caption{Pointer-Slot Decoding (PSD) architecture. A single causal decoder processes the cacheable catalog prefix, escaped query, Stage~1A labeled option sentinels, and Stage~1B routing token under standard causal attention with zero custom 2D masks and zero vocabulary expansion. Lightweight FP32 external heads (\HomeRThreeHeadsMb{} at 0.3B; \FourBHeadsFpMb{} [\FourBHeadsPct{}] at 4B) perform multi-label pointer matching and boundary-margin ($\Delta_{\text{bnd}}$) cascade routing. On \texttt{abstain}/\texttt{escalate}, inference exits with zero Stage-2 tokens; on \texttt{exec}, the executor pins selected slot IDs (including repeated-tool arrays \texttt{\#05=[\{...\},\{...\}]}) inside the exact same KV cache and decodes compact constrained arguments.}
+  \label{fig:architecture}
+\end{figure}
+
+\subsection{Single-Backbone Causal Ordering and Labeled Option Sentinels}
+\label{sec:method-causal}
+
+PSD reuses native reserved control tokens already present in standard causal backbones (Qwen3 and MNN-Pocket FIM/Box tokens: \texttt{<|fim\_prefix|>}, \texttt{<|fim\_middle|>}, \texttt{<|box\_start|>}, \texttt{<|box\_end|>}, \texttt{<|fim\_suffix|>}) with zero vocabulary expansion and standard causal attention. All untrusted user text and candidate fields pass through a deterministic control-token escaper replacing \texttt{<|tok|>} angle-pipe sequences with broken-bar delimiters to prevent sentinel spoofing.
+
+Stage~1 partitions the prompt into two bit-identically concatenable segments ($\mathbf{x}_{\text{full}} = \mathbf{x}_{\text{prefix}} \Vert \mathbf{x}_{\text{suffix}}$):
+\begin{align}
+  \mathbf{x}_{\text{prefix}} &= \texttt{STATE} \;\Vert\; \text{Header} \;\Vert\; \big\|_{i=0}^{K-1} \big(\texttt{\#}i \; [\text{group}_i]\; \text{id}_i \;\texttt{|}\; \text{text}_i\big), \\
+  \mathbf{x}_{\text{suffix}} &= \text{Context} \;\Vert\; \text{Query} \;\Vert\; \underbrace{\texttt{Q}_{\text{cand}} \Vert \text{OPT}(\texttt{NONE}) \Vert \big\|_{i=0}^{K-1} \text{OPT}(c_i) \Vert \texttt{DEC}_{\text{cand}}}_{\text{Stage 1A: Candidate Selection}} \;\Vert\; \underbrace{\texttt{Q}_{\text{route}} \Vert \texttt{DEC}_{\text{route}}}_{\text{Stage 1B: Routing}}.
+\end{align}
+Because $\mathbf{x}_{\text{prefix}}$ depends only on the catalog $C$, its KV cache can be precomputed once and reused across turns with exact bit-identity between cold prefill and warm cache. Placing Stage~1A strictly before Stage~1B (\texttt{entity\_first} causal order) allows the routing state $h_{\text{rt}}$ at $\texttt{DEC}_{\text{route}}$ to attend directly to every candidate-sentinel activation under standard causal masking. Note that in our default $O(N)$-suffix formulation, $\text{OPT}(c_i)$ appears {\it after} the user query, allowing each candidate key $h_i$ to attend to the query; Section~\ref{sec:res-prefix-key} analyzes moving keys into $\mathbf{x}_{\text{prefix}}$ for $O(1)$ warm Stage-1 compute.
+
+\paragraph{Labeled Option Sentinels.}
+In long unseen-server MCP catalogs ($K=32$, $L \approx 1{,}250$ tokens), bare numeric sentinels (\texttt{<|box\_start|>\#}$i$\texttt{<|box\_end|>}) require a 2-hop retrieval across $\sim 1{,}000$ tokens purely via slot index \texttt{\#}$i$, causing severe Rotary Position Embedding (RoPE) neighbor smearing in early diagnostic probes. Embedding escaped lexical identity inside each sentinel,
+\begin{equation}
+  \text{OPT}_{\text{labeled}}(c_i) = \texttt{<|box\_start|>\#}i \; \text{id}_i \; [\text{label}_i]\texttt{<|box\_end|>},
+\end{equation}
+anchors each sentinel key to its lexical identity while attending back to the full schema in $\mathbf{x}_{\text{prefix}}$, preserving 100\% warm prefix KV bit-identity and zero vocabulary expansion.
+
+\subsection{External FP32 Pointer Head and Boundary-Margin Cascade Gate}
+\label{sec:method-heads}
+
+Let $h_{\text{dec}} \in \mathbb{R}^{d}$ denote the final-layer hidden state at $\texttt{DEC}_{\text{cand}}$, $H_{\text{opts}} = [h_0, \dots, h_K]^\top \in \mathbb{R}^{(K+1)\times d}$ the hidden states at the \texttt{<|box\_end|>} tokens for $[\texttt{NONE}, c_0, \dots, c_{K-1}]$, and $h_{\text{rt}} \in \mathbb{R}^{d}$ the hidden state at $\texttt{DEC}_{\text{route}}$. Both external heads stay in FP32 and represent a tiny, monotonically shrinking fraction of total parameters: \HomeRThreeHeadsMb{} ($0.168\%$) at $d=896$ (0.3B) and \FourBHeadsFpMb{} (\FourBHeadsParams{} params, \FourBHeadsPct{}) at $d=2560$ (4B).
+
+\paragraph{Multi-Label Unit-RMSNorm Pointer Head.}
+Applying parameter-free unit RMS normalization $\operatorname{RMS}(x) = x / (\frac{1}{d}\sum_{m=1}^{d} x_m^2 + \varepsilon)^{1/2}$ ($\varepsilon=10^{-6}$) mitigates backbone activation outlier channels across quantization grids:
+\begin{equation}
+  z_j = \frac{1}{\sqrt{p}} \big(W_k \operatorname{RMS}(h_j) + b_k\big)^\top \big(W_q \operatorname{RMS}(h_{\text{dec}}) + b_q\big), \qquad j \in \{0, 1, \dots, K\},
+\end{equation}
+with $W_q, W_k \in \mathbb{R}^{p \times d}$ ($p=256$) and independent Bernoulli probabilities $p_j = \sigma(z_j)$, naturally supporting zero-target (\texttt{NONE}), single-target, and parallel multi-target selection.
+
+\paragraph{Cascade Gate MLP and Multi-Slot Boundary Margin ($\Delta_{\text{bnd}}$).}
+With $\tilde{h}_j = \operatorname{RMS}(h_j)$, the cascade gate concatenates routing activations, pointer statistics, and probability-weighted candidate hidden states:
+\begin{equation}
+  \phi = \Big[\operatorname{RMS}(h_{\text{rt}}) \;;\; p_0 \;;\; \max_{j \ge 1} p_j \;;\; \Delta_{\text{bnd}} \;;\; \frac{1}{4}\sum_{j=1}^{K} \mathbb{I}[p_j > \tau] \;;\; \frac{\sum_{j=1}^{K} p_j \tilde{h}_j}{\max\!\big(1,\, \sum_{j=1}^{K} p_j\big)}\Big],
+\end{equation}
+passed into a compact bottleneck MLP (Linear $\to$ LayerNorm $\to$ GELU $\to$ Dropout $\to$ route/action heads; bottleneck $b=28$ at 0.3B, $b=32$ at 4B). Unlike a classical top-2 gap $p_{(1)} - p_{(2)}$---which collapses to $\approx 0$ on confident parallel 2-tool calls ($p_{(1)} \approx p_{(2)} \approx 0.99$) and collides with ambiguous escalations---we use the {\bf Multi-Slot Boundary Margin}:
+\begin{equation}
+  \Delta_{\text{bnd}} =
+  \begin{cases}
+    \min_{i \in \mathcal{H}} p_i - \max_{j \in \mathcal{M}} p_j & \text{if } \mathcal{H} \neq \emptyset \text{ and } \mathcal{M} \neq \emptyset, \\
+    \min_{i \in \mathcal{H}} p_i & \text{if } \mathcal{M} = \emptyset, \\
+    p_{(1)} - p_{(2)} & \text{if } \mathcal{H} = \emptyset,
+  \end{cases}
+\end{equation}
+where $\mathcal{H} = \{i \ge 1 : p_i \ge \tau\}$ and $\mathcal{M} = \{1,\dots,K\} \setminus \mathcal{H}$ ($\tau = 0.5$). $\Delta_{\text{bnd}}$ reduces to $p_{(1)} - p_{(2)}$ on single-target queries while staying near $+1.0$ on confident multi-target calls, and is used uniformly across all clean 0.3B (\texttt{r2\_fixed}) and 4B runs.
+
+\subsection{Single-KV Slot-Bound Short Constrained Decoding}
+\label{sec:method-stage2}
+
+Algorithm~\ref{alg:psd-infer} outlines inference. After Stage~1 populates the shared KV cache $\mathcal{K}_{\text{S1}}$, out-of-fold validation temperatures $(T_{\text{ptr}}, T_{\text{rt}}, T_{\text{act}})$ calibrate logits and a valid-only \texttt{PointerSelectionPolicy} selects active slots $\mathcal{S}$. If $\hat{r} \in \{\texttt{abstain}, \texttt{escalate}\}$ or $\mathcal{S}=\emptyset$, PSD exits immediately with {\bf zero Stage-2 tokens}. Otherwise, the executor feeds immutable slot prefixes (\texttt{\#07=}) directly into $\mathcal{K}_{\text{S1}}$ without re-prefill and decodes only the compact argument span via exact BPE-safe grammars (\texttt{FiniteTrieGrammar} for bounded actions/enums, \texttt{BalancedJsonGrammar} / \texttt{BalancedJsonValueGrammar} for free JSON). To support variable-$K$ repeated-tool turns in Official BFCL~v4, a locked slot emits either an object (\texttt{\#05=\{...\}}) or a balanced array of call objects (\texttt{\#05=[\{...\},\{...\}]}) with zero hallucination.
+
+\begin{algorithm}[t]
+\caption{Single-KV Pointer-Slot Decoding (Inference)}
+\label{alg:psd-infer}
+\begin{algorithmic}[1]
+\Require Catalog $C$, query $q$, cached prefix KV $\mathcal{K}_{\text{prefix}}$ (optional), calibrated temperatures $T$, policy $\Pi$
+\State Encode $\mathbf{x}_{\text{prefix}}, \mathbf{x}_{\text{suffix}} \gets \text{CausalPromptEncoder}(C, q)$ with labeled option sentinels
+\State Run single forward pass over $\mathbf{x}_{\text{suffix}}$ extending $\mathcal{K}_{\text{prefix}}$ $\to$ shared KV cache $\mathcal{K}_{\text{S1}}$ and $(h_{\text{dec}}, H_{\text{opts}}, h_{\text{rt}})$
+\State Compute calibrated pointer probabilities $\mathbf{p} \gets \sigma(\text{PointerHead}(h_{\text{dec}}, H_{\text{opts}}) / T_{\text{ptr}})$
+\State Compute calibrated route/action $(\hat{r}, \hat{a}) \gets \text{CascadeGateMLP}(h_{\text{rt}}, \mathbf{p}, H_{\text{opts}}; T_{\text{rt}}, T_{\text{act}})$
+\If{$\hat{r} \neq \texttt{exec}$}
+  \State \Return $(\hat{r}, \emptyset, \emptyset)$ \Comment{Zero Stage-2 decoded tokens}
+\EndIf
+\State Select active slots $\mathcal{S} \gets \text{SelectSlots}(\mathbf{p}_{1:K}; \Pi, \hat{a}, \text{groups}(C))$
+\For{each slot $i \in \mathcal{S}$ in canonical execution order}
+  \State Deterministically feed immutable slot prefix (\texttt{\#}$i$\texttt{=}) into shared KV cache $\mathcal{K}_{\text{S1}}$
+  \State Greedily decode short argument span $y_i$ (\texttt{\{...\}} or \texttt{[\{...\},\{...\}]}) via $\text{SlotGrammar}(c_i, \hat{a})$ extending $\mathcal{K}_{\text{S1}}$
+\EndFor
+\State \Return $(\texttt{exec}, \mathcal{S}, \{y_i\}_{i \in \mathcal{S}})$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Three-Stage Asymmetric Training, Self-OPD QAT, and Counterfactuals}
+\label{sec:method-train}
+
+PSD trains in three stages:
+\begin{itemize}
+  \item {\bf Stage 3A (Stage-1 Warmup):} Trains a single LoRA adapter ($r=32, \alpha=64$ on all 7 attention/MLP projections) jointly with the FP32 external heads using unweighted Bernoulli BCE, route/action cross-entropy, and an auxiliary multi-positive contrastive loss over real candidates.
+  \item {\bf Stage 3B (Pointer-KL Anchored Joint Finetuning + LoRA Merge):} Adds Stage-2 teacher-forced argument cross-entropy ($\lambda_{\text{ar}}=0.25$, loss-masked strictly to mutable argument tokens) while anchoring Stage-1 pointer logits to the converged Stage-3A teacher via forward Bernoulli KL ($\lambda_{\text{kl}}=0.50$), then merges LoRA permanently into a single fused BF16 backbone.
+  \item {\bf Stage 3C (Full-Parameter W4A16 STE Self-OPD QAT):} Unfreezes {\it 100\% of backbone weights} (explicitly distinct from LoRA-only BF16/PTQ), wraps backbone linear layers and tied embeddings in zero-point-aligned affine group-64 4-bit Straight-Through Estimator (STE) modules, and optimizes Top-$K$ ($K=64$) reverse-KL on-policy distillation~\cite{opdlowbit2026,onlineqat2026} over Stage-2 tokens alongside ground-truth CE ($0.25\times$) and Stage-1 KL preservation while keeping Stage-1 FP32 heads unfrozen. On 4B models within a 40~GB A100, we run memory-safe full-parameter \texttt{bf16\_sr\_full}: cached-teacher exact Self-OPD plus chunked \texttt{BF16StochasticAdamW} (FP32 chunk updates written back to BF16 parameters/moments with unbiased IEEE-754 bitwise stochastic rounding) and Stage-3C gradient checkpointing (\texttt{gc\_3c\_only}, peak VRAM $\sim 32$--$36$~GB).
+\end{itemize}
+
+\paragraph{Counterfactual Deletion, Dynamic Shuffling, and Calibration.}
+We augment 25\% of positive training samples with length-preserving counterfactual candidate-deletion pairs (removing target slots and backfilling same-split distractors so catalog length $K$ is unchanged) and dynamically permute candidate order per epoch. Post-training temperature scaling~\cite{guo2017calibration} searches a widened 241-point log-spaced grid $T \in [0.05, 10.0]$ (with $t_{\min} \ge 0.5$ and no over-sharpening on 100\%-accurate validation heads in Plan-A \texttt{r2\_fixed}) alongside valid-only \texttt{PointerSelectionPolicy} threshold selection.
