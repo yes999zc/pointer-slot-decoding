@@ -9,7 +9,7 @@
 <p>
   <a href="https://psd.bakeyzhang.dev"><img src="https://img.shields.io/badge/Project_Page-psd.bakeyzhang.dev-0F766E.svg?logo=githubpages&logoColor=white" alt="项目主页"></a>
   <a href="https://doi.org/10.5281/zenodo.25436807"><img src="https://zenodo.org/badge/github/1503899180.svg" alt="Zenodo DOI"></a>
-  <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.0/paper_en.pdf"><img src="https://img.shields.io/badge/Paper_PDF-v1.2.0-0072B2.svg?logo=adobeacrobatreader&logoColor=white" alt="论文 PDF v1.2.0"></a>
+  <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.1/paper_en.pdf"><img src="https://img.shields.io/badge/Paper_PDF-v1.2.1-0072B2.svg?logo=adobeacrobatreader&logoColor=white" alt="论文 PDF v1.2.1"></a>
   <a href="#arxiv-status"><img src="https://img.shields.io/badge/arXiv-In_Progress-B31B1B.svg?logo=arxiv&logoColor=white" alt="arXiv 进行中"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-2563EB.svg" alt="Apache-2.0 协议"></a>
 </p>
@@ -22,7 +22,7 @@
   <a href="https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp"><img src="https://img.shields.io/badge/ModelScope-0.3B_MCP_Live-0F766E.svg" alt="ModelScope 0.3B MCP 已上线"></a>
 </p>
 
-**[项目展示页](https://psd.bakeyzhang.dev) · [英文 PDF（`v1.2.0`）](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.0/paper_en.pdf) · [中文 PDF（`v1.2.0`）](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.0/paper_zh.pdf) · [Release `v1.2.0`](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.0) · [HF 权重](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp) · [HF MLX 4-bit](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp-mlx-4bit) · [ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp) · [核心亮点](#why-psd) · [主要结果](#main-results) · [科学边界](#honest-scientific-boundaries) · [快速上手](#quickstart) · [引用信息](#citation)**
+**[项目展示页](https://psd.bakeyzhang.dev) · [英文 PDF（`v1.2.1`）](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.1/paper_en.pdf) · [中文 PDF（`v1.2.1`）](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.1/paper_zh.pdf) · [Release `v1.2.1`](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.1) · [HF 权重](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp) · [HF MLX 4-bit](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp-mlx-4bit) · [ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp) · [核心亮点](#why-psd) · [主要结果](#main-results) · [科学边界](#honest-scientific-boundaries) · [快速上手](#quickstart) · [引用信息](#citation)**
 
 <br/>
 
@@ -37,8 +37,8 @@
 <a id="news"></a>
 ## 动态与路线图
 
-- **`2026-12-22` · 发布 `v1.2.0` — 顶会级硬化论文、Phase 13 全量对照与 Phase 14 纯 MLX 4-Bit 端侧包（[Release `v1.2.0`](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.0)）：**
-  - **Phase 13 硬化完结（`0` 延期消融）：** 补齐全部 15 组同卡 A100/L4 消融、0.3B MCP 三随机种子方差研究（总体 E2E 持平 `71.78±6.02% vs. 72.00±6.44%`，PSD 非升级领先 `78.95% vs. 75.68%` 且翻转率降 `1.49×`）、同构 Plan-A 4B AR QAT 对照（`95.17%` vs. `97.17%` PSD QAT，翻转降 `3.18×`）、编译级 C++ `xgrammar==0.2.9` 延迟对照（MCP `1.21×` / GUI `2.03×` / 拒答 `3.52×`，Eager A100 拐点 `2.31–2.33` tok）、预算对齐 `0.3B`/`4B` 官方 BFCL v4（`37.61%` / `60.08%`）以及零成本阶段 2 序列似然校准（PSD 内部 4B ECE 降 **`7.46×`**，`0.3431 → 0.0460`）。直接下载 [英文 `v1.2.0` PDF](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.0/paper_en.pdf)、[中文 `v1.2.0` PDF](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.0/paper_zh.pdf) 与 [中文精读版（`v1.2`）](paper/zh/Pointer-Slot-Decoding_中文精读版_v1.2.md)（`12` 份自动生成表格、`8` 张矢量 PDF 图）。
+- **`2026-12-22` · 发布 `v1.2.1` — 顶会定稿论文（42 篇实时核验文献）、Phase 13 全量对照与 Phase 14 纯 MLX 4-Bit 端侧包（[Release `v1.2.1`](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.1)）：**
+  - **Phase 13 硬化完结（`0` 延期消融）与 `v1.2.1` 文献锚点补全：** 补齐全部 15 组同卡 A100/L4 消融、0.3B MCP 三随机种子方差研究（总体 E2E 持平 `71.78±6.02% vs. 72.00±6.44%`，PSD 非升级领先 `78.95% vs. 75.68%` 且翻转率降 `1.49×`）、同构 Plan-A 4B AR QAT 对照（`95.17%` vs. `97.17%` PSD QAT，翻转降 `3.18×`）、编译级 C++ `xgrammar==0.2.9` 延迟对照（MCP `1.21×` / GUI `2.03×` / 拒答 `3.52×`，Eager A100 拐点 `2.31–2.33` tok）、预算对齐 `0.3B`/`4B` 官方 BFCL v4（`37.61%` / `60.08%`）、零成本阶段 2 序列似然校准（PSD 内部 4B ECE 降 **`7.46×`**，`0.3431 → 0.0460`），并新增 15 篇实时核验的 2023–2026 年 12 月权威锚点引用（`CITATION_AUDIT.md` 共 42 篇）。直接下载 [英文 `v1.2.1` PDF](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.1/paper_en.pdf)、[中文 `v1.2.1` PDF](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.1/paper_zh.pdf) 与 [中文精读版（`v1.2.1`）](paper/zh/Pointer-Slot-Decoding_中文精读版_v1.2.md)（`12` 份自动生成表格、`8` 张矢量 PDF 图）。
   - **Phase 14 独立纯 MLX 4-Bit 端侧包正式上线：** 零 PyTorch 真实打包 4-bit MLX 权重包同步上线 **[Hugging Face](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp-mlx-4bit)** 与 **[ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp-mlx-4bit)**（[`mlx_runtime.py`](src/ptrslot/backends/mlx_runtime.py)、[`export_mlx_4bit.py`](scripts/export_mlx_4bit.py)、[`demo_mlx_4bit.py`](examples/demo_mlx_4bit.py)、[`EDGE_MLX_BENCH_REPORT.md`](docs/EDGE_MLX_BENCH_REPORT.md)）——核心包仅 **`169.15 MiB`**（`N=600` 占用 `428.4 MiB` RSS + `1,166.6 MiB` Metal 峰值），PTQ-floor 实测 `68.83%` E2E（工具 ID `80.50%`、拒答 `100.00%`、幻觉 `0.00%`、与 MPS 一致率 `96.88%`），并给出 M2 Ultra 同硬件 4-bit 延迟拐点（约 `~5–6` tokens，双工具并行提速 `1.10×`）。
 - **`2026-12-20` · 开源权重正式上线（`0.3B MCP + PSD`，Apache-2.0）与 `v1.1.1` 发布：** 验证版 `MNN-Pocket-0.3B` 权重（`BF16` + `W4A16` + `2.04 MB` FP32 双外部头）同步上线 **[Hugging Face](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp)** 与 **[ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp)**，配套概念 DOI [`10.5281/zenodo.25436807`](https://doi.org/10.5281/zenodo.25436807) 与双语主页 **[psd.bakeyzhang.dev](https://psd.bakeyzhang.dev)**。
 - **`进行中` · arXiv 预印本投稿（`cs.CL` / `cs.LG`）：** 干净的 `v1.2` `pdflatex` 投稿源码包已验证通过，诚挚欢迎合格学者背书（[详情](#arxiv-status)）。
@@ -376,7 +376,7 @@ pointer-slot-decoding/
 <a id="arxiv-status"></a>
 ## arXiv 投稿状态与背书说明
 
-`v1.2.0` 硬化版预印本已正式发布——包含 Zenodo 永久概念 DOI（[`10.5281/zenodo.25436807`](https://doi.org/10.5281/zenodo.25436807)）、[英文 `v1.2.0` PDF](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.0/paper_en.pdf)、[中文 `v1.2.0` PDF](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.0/paper_zh.pdf)、[Release `v1.2.0` 归档](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.0)、已上线 `0.3B` 开源权重（[Hugging Face](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp) · [ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp)）与独立纯 MLX 4-bit 端侧包（[Hugging Face](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp-mlx-4bit) · [ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp-mlx-4bit)），正准备提交至 arXiv **`cs.CL` / `cs.LG`** 分类。  
+`v1.2.1` 硬化版预印本已正式发布——包含 Zenodo 永久概念 DOI（[`10.5281/zenodo.25436807`](https://doi.org/10.5281/zenodo.25436807)）、[英文 `v1.2.1` PDF](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.1/paper_en.pdf)、[中文 `v1.2.1` PDF](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.1/paper_zh.pdf)、[Release `v1.2.1` 归档](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.1)、已上线 `0.3B` 开源权重（[Hugging Face](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp) · [ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp)）与独立纯 MLX 4-bit 端侧包（[Hugging Face](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp-mlx-4bit) · [ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp-mlx-4bit)），正准备提交至 arXiv **`cs.CL` / `cs.LG`** 分类。  
 如果您具备对应领域背书资格并认可本项工作的价值，诚挚欢迎联系作者 **CONG ZHANG**（`bakey.zhang@bd-ae.com` · `zhangcong1985@gmail.com`）提供背书支持！
 
 ---
@@ -390,7 +390,7 @@ pointer-slot-decoding/
   author        = {Zhang, Cong},
   year          = {2026},
   month         = dec,
-  version       = {v1.2.0},
+  version       = {v1.2.1},
   publisher     = {Zenodo},
   doi           = {10.5281/zenodo.25436807},
   url           = {https://doi.org/10.5281/zenodo.25436807},

@@ -43,7 +43,7 @@
 
 \title{\sffamily\bfseries Pointer-Then-Slot：通过单 KV 因果执行桥接决策模型与受限解码\\[0.4em]
 \normalsize\normalfont\color{black!65} Pointer-Then-Slot: Bridging Decision Models and Constrained Decoding via Single-KV Causal Execution\\[0.2em]
-\small 中文精读版 v1.2（完整嵌入 8 幅出版级矢量图与全部 11 张核心实验表）}
+\small 中文精读版 v1.2.1（完整嵌入 8 幅出版级矢量图与全部 11 张核心实验表）}
 
 \author{
   CONG ZHANG \\
@@ -52,7 +52,7 @@
   \small\texttt{https://github.com/yes999zc/pointer-slot-decoding} \quad|\quad \texttt{https://psd.bakeyzhang.dev}
 }
 
-\date{2026 年 12 月（v1.2）}
+\date{2026 年 12 月（v1.2.1）}
 
 \begin{document}
 \maketitle
@@ -110,11 +110,11 @@ W4A16 Self-OPD QAT 协同适配 & 未涉及 & 未涉及 & 标准 PTQ / QAT & \te
 }
 \end{table*}
 
-\paragraph{预填充决策模型与 System~X。}
-Pointer Networks~\cite{vinyals2015pointer} 开创了输入端指针机制；近期工业界 Gemini Decision~2~\cite{geminidecision2026}、Kev~\cite{jaredpalmer2026kev}、Cloudflare Clef 系列~\cite{clef2026}（作为架构动机引用而非同行评审基线）及学术界 GUI-JEV~\cite{guijev2026} 与系统研究~\cite{fastmodels2026,decisionmodels2026} 重燃零输出单遍打分路线。同期最接近的 System~X~\cite{systemx2026} 允许单选决策头复用 KV 缓存续写自由文本（在 Apple M4 Pro 上节省 15--39\% 延迟）。如表~\ref{tab:systemx-comparison} 所示，PSD 在多标签并行/重复槽位绑定、槽位受限短 JSON/Trie 解码、带标签哨兵与 $\Delta_{\text{bnd}}$、等长反事实零 token 早退、W4A16 Self-OPD QAT 协同适配以及亚 400~MB RSS 真实 4-bit 端侧部署六个维度上存在本质差异。
+\paragraph{预填充决策模型、共享 KV 架构与 System~X。}
+Pointer Networks~\cite{vinyals2015pointer} 开创了输入端指针机制；近期工业界 Gemini Decision~2~\cite{geminidecision2026}、Kev~\cite{jaredpalmer2026kev}、Cloudflare Clef 系列~\cite{clef2026}（作为架构动机引用而非同行评审基线）及学术界 GUI-JEV~\cite{guijev2026} 与系统研究~\cite{fastmodels2026,decisionmodels2026} 重燃零输出单遍打分路线。2026 年末受控研究进一步印证了 PSD 的核心设计：Rastogi 与 Saravia~\cite{smallheads2026} 证明极小（$\sim 0.5\text{M}$ 参数）读出头即可匹配 $27\text{M}$ 复杂头而骨干容量主导泛化；Li 与 Wagle~\cite{llmasjev2026} 独立验证决策微调中 KL 锚定可防生成退化；SharedKV-BT~\cite{sharedkvbt2026} 将共享 KV 拓展至行为树局部闭合决策（交由外部执行器而非同缓存解码自由参数）；Rev~\cite{rev2026} 通过前缀树 2D 掩码与隔离 GDN 状态消除位置偏置，而 PSD 坚持未修改 1D 因果掩码加动态打乱以兼容 MLX/MNN 等低比特端侧引擎。同期最接近的 System~X~\cite{systemx2026} 允许单选决策头复用 KV 缓存续写自由文本（在 Apple M4 Pro 上节省 15--39\% 延迟）。如表~\ref{tab:systemx-comparison} 所示，PSD 在多标签并行/重复槽位绑定、槽位受限短 JSON/Trie 解码、带标签哨兵与 $\Delta_{\text{bnd}}$、等长反事实零 token 早退、W4A16 Self-OPD QAT 协同适配以及亚 400~MB RSS 真实 4-bit 端侧部署六个维度上存在本质差异。
 
-\paragraph{受限解码、KV 复用、在线策略蒸馏与基准。}
-XGrammar~\cite{dong2024xgrammar}、FACT~\cite{fact2026}、PTC-Decoder~\cite{ptcdecoder2026} 与 SimpleTool~\cite{simpletool2026} 保证格式合法，但 2026 年研究表明硬约束在小模型上引发显著约束税~\cite{constrainttax2026slm,constrainttax2026tool,dccd2026}；PSD 无需两遍草稿即可在连续隐空间完成全局身份锁定。在缓存复用与校准方面，ReCache~\cite{recache2026}、Tool-Prune~\cite{toolprune2026}、温度缩放~\cite{guo2017calibration}、Prefill Routing~\cite{prefillrouting2026}、MICE~\cite{mice2025} 与 UCCI~\cite{ucci2026} 探索了前缀复用与级联校准。在低比特量化方面，\emph{Train Where the Quantized Model Goes}~\cite{opdlowbit2026}、OnlineQAT~\cite{onlineqat2026} 与 SteerDistill~\cite{steerdistill2026} 用反向 KL 抑制暴露偏差；PSD 将其适配为阶段~3B 指针 KL 锚定 + 阶段~3C 未冻结双阶段 Self-OPD QAT。评测体系结合了真实端侧家居控制、服务器隔离 MCP~\cite{mcpbench2025,mcpatlas2026}、应用隔离 GUI 与官方 BFCL~v4~\cite{patil2025bfcl}。
+\paragraph{虚拟工具 Token、混合/投机解码、KV 复用与在线策略蒸馏。}
+ToolGen~\cite{toolgen2025} 将工具编码为词表虚拟 token，但 ToolSense~\cite{toolsense2026} 揭示其在歧义查询上存在 50--64~pp 知识-检索割裂且难以支持零样本动态目录——直接印证 PSD 零词表扩展的上下文哨兵设计。受限解码方面，XGrammar~\cite{dong2024xgrammar}、FACT~\cite{fact2026}、PTC-Decoder~\cite{ptcdecoder2026} 与 SimpleTool~\cite{simpletool2026} 保证格式合法，Hybrid Generative-Tagging~\cite{hybridgentag2026}、SchemaFill~\cite{schemafill2026} 与 Grammar-as-a-Drafter（GaaD）~\cite{gaad2026} 则从混合标注或槽位/语法投机草稿角度加速输出（可与 PSD 阶段~2 正交组合）；但 2026 年多项研究表明硬约束在小模型上引发显著约束税与语义/4-bit 能力鸿沟~\cite{constrainttax2026slm,constrainttax2026tool,dccd2026,chavan2026semanticgap,hu2026eligibility}，PSD 无需两遍草稿即可在连续隐空间完成全局身份锁定。在缓存复用与校准方面，ReCache~\cite{recache2026}、Tool-Prune~\cite{toolprune2026}、温度缩放~\cite{guo2017calibration}、Prefill Routing~\cite{prefillrouting2026}、MICE~\cite{mice2025} 与 UCCI~\cite{ucci2026} 探索了前缀复用与级联校准。在低比特量化方面，\emph{Train Where the Quantized Model Goes}~\cite{opdlowbit2026}、OnlineQAT~\cite{onlineqat2026} 与 SteerDistill~\cite{steerdistill2026} 用反向 KL 抑制暴露偏差；PSD 将其适配为阶段~3B 指针 KL 锚定 + 阶段~3C 未冻结双阶段 Self-OPD QAT。评测体系结合了真实端侧家居控制、服务器隔离 MCP~\cite{mcpbench2025,mcpatlas2026}、应用隔离 GUI 与官方 BFCL~v4~\cite{patil2025bfcl}。
 
 \section{实证诊断：量化不对称性与前缀坍塌}
 \label{sec:diagnosis}
@@ -305,7 +305,7 @@ PSD 4-bit QAT + Policy & --- & \textbf{98.4\%} & \textbf{98.75\%} & 0.00\% & \te
 \subsection{基准~\#4：零泄露官方 BFCL~v4、阶段~2 预算对齐与联合置信度校准}
 \label{sec:res-bfcl}
 
-表~\ref{tab:official-bfcl}、表~\ref{tab:stage2-calibration}、图~\ref{fig:official-bfcl} 与图~\ref{fig:v12-cal-be}(a) 报告官方 BFCL~v4 完整结果，明确区分 \textbf{Parsed S2 ID} 与 \textbf{S1 Raw ID} 并完整保留 4-ep 规范 \texttt{AR+GBNF} BF16（64.92\%）/ PTQ（65.55\%）基线：（1）\textbf{0.3B 阶段~2 预算对齐（Track~2 + B-3a）}：PSD QAT 升至 \textbf{\VTwelveBfclZeroThreePsdQat{}}（0.00~pp 4-bit 掉点，McNemar QAT vs.\ PTQ $p=0.0003$），与 5-ep AR（37.18\%）及 8-ep 公平对照 AR QAT（\VTwelveBfclZeroThreeArEightQat{}，$p=0.6353$）达成统计持平，Parsed S2 ID 领先 $+9.24$~pp；（2）\textbf{4B 对称 Plan-A（B-3b）与 4-ep 过拟合透明披露}：4B PSD QAT 达 \textbf{\VTwelveBfclFourBPsdQat{}}（负 4-bit 掉点 $+0.84$~pp），持平/微胜 6-ep AR QAT（\VTwelveBfclFourBArSixQat{}，$+4.83$~pp Parsed S2 ID），同时坦诚指出 6-ep 导致 AR 在 $n_{\text{train}}=1{,}177$ 上过拟合，对比 4-ep 最优 AR 天花板（\BfclFourBArBfAst{} / \BfclFourBArPtqAst{}）PSD 仍保留 \textbf{\VTwelveBfclFourBVsFourEpBf{} / \VTwelveBfclFourBVsFourEpPtq{}} 小-$K$ 槽位语法差距；（3）\textbf{阶段~2 联合置信度校准（表~\ref{tab:stage2-calibration}）}：零重训引入 \texttt{seq\_prod} 在 4B BFCL QAT 上实现 \textbf{\CalFourBEceDrop{} 组内 ECE 降幅}（\CalFourBNoneEce{} $\to$ \CalFourBSeqProdEce{}，\texttt{Err@0.9} \CalFourBNoneErrZeroNine{} $\to$ \CalFourBSeqProdErrZeroNine{}，\texttt{Cov@$\le$5\%} \CalFourBNoneCovFive{} $\to$ \CalFourBSeqProdCovFive{}；注：AR 的 \CalFourBArHeaderEce{} 仅记录头部 token 且无外部校准头）；在更严苛的 \texttt{Cov@$\le$1\%} 尾部风险规则下，\textbf{\texttt{geom\_mean} 跨双尺度稳定优于 \texttt{seq\_prod}}（4B \CalFourBGeomCovOne{} $>$ \CalFourBSeqProdCovOne{}；0.3B \CalZeroThreeGeomCovOne{} $>$ \CalZeroThreeSeqProdCovOne{}）。
+表~\ref{tab:official-bfcl}、表~\ref{tab:stage2-calibration}、图~\ref{fig:official-bfcl} 与图~\ref{fig:v12-cal-be}(a) 报告官方 BFCL~v4 完整结果，明确区分 \textbf{Parsed S2 ID} 与 \textbf{S1 Raw ID} 并完整保留 4-ep 规范 \texttt{AR+GBNF} BF16（64.92\%）/ PTQ（65.55\%）基线：（1）\textbf{0.3B 阶段~2 预算对齐（Track~2 + B-3a）}：PSD QAT 升至 \textbf{\VTwelveBfclZeroThreePsdQat{}}（0.00~pp 4-bit 掉点，McNemar QAT vs.\ PTQ $p=0.0003$），与 5-ep AR（37.18\%）及 8-ep 公平对照 AR QAT（\VTwelveBfclZeroThreeArEightQat{}，$p=0.6353$）达成统计持平，Parsed S2 ID 领先 $+9.24$~pp；（2）\textbf{4B 对称 Plan-A（B-3b）与 4-ep 过拟合透明披露}：4B PSD QAT 达 \textbf{\VTwelveBfclFourBPsdQat{}}（负 4-bit 掉点 $+0.84$~pp），持平/微胜 6-ep AR QAT（\VTwelveBfclFourBArSixQat{}，$+4.83$~pp Parsed S2 ID），同时坦诚指出 6-ep 导致 AR 在 $n_{\text{train}}=1{,}177$ 上过拟合，对比 4-ep 最优 AR 天花板（\BfclFourBArBfAst{} / \BfclFourBArPtqAst{}）PSD 仍保留 \textbf{\VTwelveBfclFourBVsFourEpBf{} / \VTwelveBfclFourBVsFourEpPtq{}} 小-$K$ 槽位语法差距；（3）\textbf{阶段~2 联合置信度校准（表~\ref{tab:stage2-calibration}）}：零重训引入 \texttt{seq\_prod} 在 4B BFCL QAT 上实现 \textbf{\CalFourBEceDrop{} 组内 ECE 降幅}（\CalFourBNoneEce{} $\to$ \CalFourBSeqProdEce{}，\texttt{Err@0.9} \CalFourBNoneErrZeroNine{} $\to$ \CalFourBSeqProdErrZeroNine{}，\texttt{Cov@$\le$5\%} \CalFourBNoneCovFive{} $\to$ \CalFourBSeqProdCovFive{}；注：AR 的 \CalFourBArHeaderEce{} 仅记录头部 token 且无外部校准头），与同期函数调用 UQ 研究中单样本语义 token 似然优于多样本熵的发现一致~\cite{ye2026fcuq}，同时反事实删减训练直接克制了 SABEval~\cite{sabeval2026} 揭示的结构对齐拒答偏置；在更严苛的 \texttt{Cov@$\le$1\%} 尾部风险规则下，\textbf{\texttt{geom\_mean} 跨双尺度稳定优于 \texttt{seq\_prod}}（4B \CalFourBGeomCovOne{} $>$ \CalFourBSeqProdCovOne{}；0.3B \CalZeroThreeGeomCovOne{} $>$ \CalZeroThreeSeqProdCovOne{}）。
 
 \input{../tables/tab_official_bfcl}
 \input{../tables/tab_stage2_calibration}
@@ -327,7 +327,7 @@ PSD 4-bit QAT + Policy & --- & \textbf{98.4\%} & \textbf{98.75\%} & 0.00\% & \te
 \subsection{深度分析：$O(N)$ 后缀键 vs.\ $O(1)$ 前缀键相变（真实 4-bit C++ MNN）}
 \label{sec:res-prefix-key}
 
-表~\ref{tab:prefix-key-transition} 与图~\ref{fig:prefix-key-transition} 揭示将指针键移入缓存前缀（常数 30 tokens）引发的相变：虽然 $N=60$ 时阶段~1 延迟从 \PkVThreeNineSOneSixty{} 骤降至 \PkVThreeElevenBSOneSixty{}（\textbf{\PkVThreeElevenBSpd{}} 提速；E2E 提速 \PkVThreeElevenBEtwoESpd{}）且单槽位保持 $99.0\%$--$99.2\%$，但 3--4 设备异构指令（\texttt{M2/multi\_hetero}）从 $100\%$ 坍塌至 $36\%$（MLX $28\%$）--$56\%$，剩余 $100\%$（$9/9$）假阳性均为同房间笛卡尔积交叉误绑定。取证分析进一步锁定冻结骨干头部交叉注意力的两大机制：\texttt{v3.11} 无 QK 归一化引发点积爆炸（\PkDeadGeluMaxScore{}）导致 64 个 GELU 单元 $0\%$ 激活的 \textbf{Dead-GELU 死区}；\texttt{v3.11b} 引入 QK-RMSNorm 将点积压至 \PkNormMaxScore{}，但热启动双线性分支（base logit $9.16$）触发\textbf{残差 BCE 抑制}（\texttt{pre\_gelu\_pos} $=$ \PkVThreeElevenBPreGeluPos{}）。在低功耗 Intel N100 端侧实测中，256-bit VEX AVX-VNNI 可减低纯 CPU GEMM 延迟约 27--30\%，而单线程隔离 \texttt{sherpa-onnx} ASR 可彻底消除 \PkEdgeOrtSlowdown{} 的自旋锁拖慢（$974.8 \to 2{,}304.6$~ms）。
+表~\ref{tab:prefix-key-transition} 与图~\ref{fig:prefix-key-transition} 揭示将指针键移入缓存前缀（常数 30 tokens）引发的相变：虽然 $N=60$ 时阶段~1 延迟从 \PkVThreeNineSOneSixty{} 骤降至 \PkVThreeElevenBSOneSixty{}（\textbf{\PkVThreeElevenBSpd{}} 提速；E2E 提速 \PkVThreeElevenBEtwoESpd{}）且单槽位保持 $99.0\%$--$99.2\%$，但 3--4 设备异构指令（\texttt{M2/multi\_hetero}）从 $100\%$ 坍塌至 $36\%$（MLX $28\%$）--$56\%$，剩余 $100\%$（$9/9$）假阳性均为同房间笛卡尔积交叉误绑定。这一端侧相变精准印证了两项理论极限：Weller 等人（LIMIT）~\cite{limit2026} 证明固定维单向量点积检索无法表征任意组合 top-$k$ 子集，而 Feng 与 Steinhardt~\cite{feng2024binding} 指出 Transformer 的实体-属性绑定依赖上下文因果绑定 ID——$O(N)$ 查询条件化后缀哨兵通过自注意力完整保留了这一机制，而静态 $O(1)$ 前缀键将其切断。取证分析进一步锁定冻结骨干头部交叉注意力的两大机制：\texttt{v3.11} 无 QK 归一化引发点积爆炸（\PkDeadGeluMaxScore{}）导致 64 个 GELU 单元 $0\%$ 激活的 \textbf{Dead-GELU 死区}；\texttt{v3.11b} 引入 QK-RMSNorm 将点积压至 \PkNormMaxScore{}，但热启动双线性分支（base logit $9.16$）触发\textbf{残差 BCE 抑制}（\texttt{pre\_gelu\_pos} $=$ \PkVThreeElevenBPreGeluPos{}）。在低功耗 Intel N100 端侧实测中，256-bit VEX AVX-VNNI 可减低纯 CPU GEMM 延迟约 27--30\%，而单线程隔离 \texttt{sherpa-onnx} ASR 可彻底消除 \PkEdgeOrtSlowdown{} 的自旋锁拖慢（$974.8 \to 2{,}304.6$~ms）。
 
 \begin{table*}[t]
 \centering

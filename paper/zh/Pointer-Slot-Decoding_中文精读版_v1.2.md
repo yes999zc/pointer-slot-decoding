@@ -1,8 +1,8 @@
-# Pointer-Then-Slot：通过单 KV 因果执行桥接决策模型与受限解码（中文精读版 v1.2）
+# Pointer-Then-Slot：通过单 KV 因果执行桥接决策模型与受限解码（中文精读版 v1.2.1）
 
 **英文原标题**：*Pointer-Then-Slot: Bridging Decision Models and Constrained Decoding via Single-KV Causal Execution*  
 **作者**：CONG ZHANG（Independent Researcher / 独立研究者，`bakey.zhang@bd-ae.com` · `zhangcong1985@gmail.com`）  
-**版本**：中文精读版 v1.2（与英文 v1.2 稿件、`paper/zh/main_zh.tex`、`paper/tables/*.tex` 及 `generated_macros.tex` 保持 100% 数值一致）  
+**版本**：中文精读版 v1.2.1（与英文 v1.2.1 稿件、`paper/zh/main_zh.tex`、`paper/tables/*.tex` 及 `generated_macros.tex` 保持 100% 数值一致；全部 42 篇文献经 `export.arxiv.org` 实时核验）  
 **代码仓库**：`https://github.com/yes999zc/pointer-slot-decoding` · **项目主页**：`https://psd.bakeyzhang.dev`  
 **日期**：2026 年 12 月
 
@@ -52,6 +52,14 @@
 | 4B BFCL v4 PSD QAT (`A100`) | `geom_mean` | `60.08%` | `0.3113` | `0.3064` | `0.9903` | `9.03%` | **`7.77%`** | `30.45%` |
 | 4B BFCL v4 PSD QAT (`A100`) | `seq_prod`（**`7.46×` 组内降幅**） | `60.08%` | **`0.0460`** | **`0.1382`** | **`0.4268`** | **`27.10%`** | `4.41%` | **`5.63%`** |
 | *参考：4B BFCL v4 AR QAT* | *仅头部 token（无外部校准头）* | `59.87%` | `0.3900` | `0.3840` | `2.2295` | `13.87%` | `7.56%` | `38.84%` |
+
+---
+
+## 相关工作与理论锚点（v1.2.1 新增 15 篇实时核验文献）
+
+1. **决策模型与单 KV 架构（§2）**：`Small Heads, Strong Decisions`（Rastogi & Saravia, `2611.15592`）印证超轻 `~0.5M` 读出头即可匹配 `27M` 复杂头；`LLM-as-Jev`（Li & Wagle, `2610.02076`）独立验证 KL 锚定可防止决策微调导致生成能力退化；`SharedKV-BT`（Wake & Wagle, `2610.07327`）将共享 KV 拓展至行为树闭合节点决策；`Rev`（Rao & Callison-Burch, `2612.17970`）通过前缀树 2D 掩码与隔离 GDN 状态消除位置偏置，而 PSD 保持标准 1D 因果掩码加动态打乱以原生兼容 MLX/MNN 端侧引擎。
+2. **虚拟工具 Token、混合/投机解码与语义鸿沟（§2–§3）**：`ToolGen`（ICLR 2025, `2410.03439`）与 `ToolSense`（EMNLP 2026 Findings, `2606.12451`）表明参数化虚拟工具 token 在歧义查询上存在 `50–64 pp` 知识-检索割裂，印证 PSD 零词表扩展指针定位的必要性；`Hybrid Generative-Tagging`（EMNLP 2026 Industry, `2610.21329`）、`SchemaFill`（`2610.07086`）与 `Grammar-as-a-Drafter`（`2611.28349`）分别从混合标注与投机验证角度加速解码（可与 PSD 阶段 2 正交组合）；`Chavan`（`2609.23742`）与 `Hu & Ramachandran`（`2610.00025`）进一步证实小模型在语法约束与 4-bit 量化下仍存在显著语义/能力鸿沟。
+3. **函数调用不确定性量化、拒答偏置与前置键相变理论极限（§6.4–§6.5）**：阶段 2 序列似然校准与 `Ye et al.`（`2604.22985`）单样本语义 token 似然优于多样本熵的结论一致；反事实删减训练直接克制 `SABEval`（ACL 2026 Main, `2604.11322`）揭示的结构对齐拒答偏置；真实 4-bit C++ MNN 上 $O(1)$ 前缀键引发的笛卡尔积叠加坍塌则精准呼应了 `LIMIT`（ICLR 2026, `2508.21038`）的单向量组合检索容量界与 `Feng & Steinhardt`（`2310.17191`）的上下文因果绑定 ID 机理。
 
 ---
 
