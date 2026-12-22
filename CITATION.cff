@@ -30,7 +30,7 @@ keywords:
   - edge inference
   - apple mlx
 license: Apache-2.0
-version: "1.2.0"
+version: "1.2.1"
 identifiers:
   - type: doi
     value: "10.5281/zenodo.25436807"
