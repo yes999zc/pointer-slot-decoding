@@ -891,6 +891,12 @@ def evaluate_predictor_suite(
         "e2e_before_T1": evaluate_binary_calibration(confs_raw, e2e_corrs),
         "e2e_after_valid_T": evaluate_binary_calibration(confs_cal, e2e_corrs),
     }
+    if preds and "conf_s2_geom_mean" in preds[0]:
+        confs_s2_gm = [float(p.get("conf_s2_geom_mean", p.get("confidence", 0.5))) for p in preds]
+        cal_report["e2e_after_valid_T_s2_geom_mean"] = evaluate_binary_calibration(confs_s2_gm, e2e_corrs)
+    if preds and "conf_s2_seq_prod" in preds[0]:
+        confs_s2_sp = [float(p.get("conf_s2_seq_prod", p.get("confidence", 0.5))) for p in preds]
+        cal_report["e2e_after_valid_T_s2_seq_prod"] = evaluate_binary_calibration(confs_s2_sp, e2e_corrs)
 
     if preds and "route_logits" in preds[0]:
         rt_logits = np.asarray([p["route_logits"] for p in preds], dtype=np.float64)
@@ -958,6 +964,7 @@ def evaluate_predictor_suite(
         "calibration": cal_report,
         "permutation": perm_report,
         "latency": latency_report,
+        "per_sample_e2e_ok": [int(bool(x)) for x in e2e_corrs],
     }
     if official_bfcl_parity is not None:
         entry["official_bfcl_eval_parity"] = official_bfcl_parity

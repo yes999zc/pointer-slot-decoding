@@ -1,22 +1,22 @@
 """Repeatable read-only Benchmark #1 (Home-Control) aggregate importer.
 
 Reads verified aggregate reports and evaluation JSONs from a local read-only
-edge companion runtime checkout without EVER modifying that repository and without
+``vesta-edge-brain`` checkout without EVER modifying that repository and without
 copying any raw private household entities, raw user utterances, or personal paths.
 
 Example usage:
     python -m ptrslot.benchmarks.home_control_readonly \\
-        --vesta-root /path/to/edge-companion-runtime \\
+        --vesta-root /path/to/vesta-edge-brain/v3-g4-train \\
         --version-tag v3.8_clean \\
         --status provisional \\
         --out experiments/benchmark1_home_control/baseline_summary.json
 
 Refreshing after a future iteration (e.g., v3.10 final):
     python -m ptrslot.benchmarks.home_control_readonly \\
-        --vesta-root /path/to/edge-companion-runtime \\
+        --vesta-root /path/to/vesta-edge-brain/v3-g4-train \\
         --version-tag v3.10 \\
         --status final \\
-        --v3-eval-dir /path/to/edge-companion-runtime/build/v3_10/eval \\
+        --v3-eval-dir /path/to/vesta-edge-brain/v3-g4-train/build/v3_10/eval \\
         --out experiments/benchmark1_home_control/baseline_summary.json
 """
 
@@ -32,17 +32,17 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 
 def _resolve_default_vesta_root() -> Path:
-    """Resolve read-only edge companion runtime path via ``VESTA_ROOT`` env var or sibling workspace."""
+    """Resolve read-only vesta-edge-brain path via ``VESTA_ROOT`` env var or sibling workspace."""
     env_val = os.environ.get("VESTA_ROOT")
     if env_val:
         return Path(env_val)
     here = Path(__file__).resolve()
-    # Walk up to sibling workspaces directory (e.g., <workspaces>/edge-companion-runtime)
+    # Walk up to sibling workspaces directory (e.g., <workspaces>/vesta-edge-brain/v3-g4-train)
     for parent in here.parents:
-        cand = parent / "edge-companion-runtime"
+        cand = parent / "vesta-edge-brain" / "v3-g4-train"
         if cand.is_dir():
             return cand
-    return Path("..") / ".." / "edge-companion-runtime"
+    return Path("..") / ".." / "vesta-edge-brain" / "v3-g4-train"
 
 
 DEFAULT_VESTA_ROOT = _resolve_default_vesta_root()
@@ -53,7 +53,7 @@ DEFAULT_OUT_PATH = (
     / "baseline_summary.json"
 )
 
-_PERSONAL_PATH_RE = re.compile(r"(?:/[U]sers/|/home/)[A-Za-z0-9._-]+/")
+_PERSONAL_PATH_RE = re.compile(r"(?:/Users/|/home/)[A-Za-z0-9._-]+/")
 _PRIVATE_EID_RE = re.compile(
     r'"entity_id"\s*:\s*"(?:light|cover|climate|switch|fan|lock|scene|sensor|camera|select|water_heater|media_player)\.'
     r'(?:ke_ting|zhu_wo|ci_wo|can_ting|chu_fang|xuan_guan|shu_fang|yang_tai|wei_sheng_jian|er_tong_fang)[a-z0-9_]*"'
@@ -525,10 +525,10 @@ def parse_v3_suite(
         "version_tag": version_tag,
         "status": status,
         "status_note": (
-            "Provisional snapshot; edge companion runtime will run ~2 additional refinement rounds. "
+            "Provisional snapshot; vesta-edge-brain will run ~2 additional refinement rounds. "
             "Refresh cleanly via `python -m ptrslot.benchmarks.home_control_readonly --version-tag <ver> --status final`."
             if status == "provisional"
-            else "Frozen final aggregate snapshot imported read-only from edge companion runtime."
+            else "Frozen final aggregate snapshot imported read-only from vesta-edge-brain."
         ),
         "protocol": {
             "eval_split": "eval_500 (10 commercial modules M1-M10, anonymized aggregate scores only)",
@@ -586,7 +586,7 @@ def build_benchmark1_summary(
         "import_mode": "read_only_aggregate",
         "privacy_guarantee": (
             "Strictly anonymized aggregate metrics only. Zero private household entity IDs, "
-            "zero raw user utterances, and zero raw evaluation records are copied from edge companion runtime."
+            "zero raw user utterances, and zero raw evaluation records are copied from vesta-edge-brain."
         ),
         "round2_empirical_diagnosis": parse_round2_report(r2_path),
         "round3_eval120_10tool": parse_round3_report(r3_path),
@@ -610,7 +610,7 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
         "--vesta-root",
         type=Path,
         default=DEFAULT_VESTA_ROOT,
-        help="Read-only path to edge companion runtime checkout.",
+        help="Read-only path to vesta-edge-brain checkout.",
     )
     ap.add_argument(
         "--version-tag",

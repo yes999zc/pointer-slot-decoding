@@ -15,7 +15,7 @@ Slot-bound constrained JSON / Trie decoding & No (0 output tokens) & No (unconst
 Labeled sentinels \& $\Delta_{\text{bnd}}$ ($K=32$--$36$) & No & No & N/A (AR prefixes) & \textbf{Yes ($0\%$ halluc.)} \\
 Length-preserving counterfactual abstention & Task-dependent & Low-conf reply fallback & Requires decoding & \textbf{Yes (0-tok S1 exit)} \\
 W4A16 Self-OPD QAT co-adaptation & Not addressed & Not addressed & Standard PTQ / QAT & \textbf{Yes (unfrozen S1+S2)} \\
-Real 4-bit edge C++ / MLX deployment & Cloud / 9B--30B (Clef) & Apple M4 Pro (0.6B/1.7B) & GPU / Edge SLM & \textbf{Yes (0.3B 169\,MB, 382\,MB RSS)} \\
+Real 4-bit edge C++ / MLX deployment & Cloud / 9B--30B (Clef) & Apple M4 Pro (0.6B/1.7B) & GPU / Edge SLM & \textbf{Yes (0.3B 169\,MiB MLX / C++ MNN)} \\
 \bottomrule
 \end{tabular}%
 }

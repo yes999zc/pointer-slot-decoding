@@ -14,7 +14,7 @@
 
 3. DualExternalHeads:
    Container with ``param_bytes_report()``, ``save_safetensors()``, and ``load_safetensors()``
-   maintaining exact tensor-key and numerical parity with the reference MLX edge runtime MLX heads:
+   maintaining exact tensor-key and numerical parity with ``vesta-edge-brain`` MLX heads:
      pointer.q.weight, pointer.q.bias, pointer.k.weight, pointer.k.bias,
      cascade.fc1.weight, cascade.fc1.bias, cascade.norm.weight, cascade.norm.bias,
      cascade.fc_route.weight, cascade.fc_route.bias,
@@ -156,7 +156,7 @@ class CascadeGateMLP(nn.Module):
 
     @property
     def fc_tool(self) -> nn.Linear:
-        """Backward-compatible alias for ``fc_action`` (reference edge runtime parity)."""
+        """Backward-compatible alias for ``fc_action`` (vesta-edge-brain parity)."""
         return self.fc_action
 
     def build_features(
@@ -236,7 +236,7 @@ class DualExternalHeads(nn.Module):
 
     Safetensors key parity:
       - ``key_style="vesta"`` (default): exports ``cascade.fc_tool.{weight,bias}`` for 100%
-        drop-in compatibility with the reference MLX edge runtime MLX/PyTorch loaders.
+        drop-in compatibility with ``vesta-edge-brain`` MLX/PyTorch loaders.
       - ``key_style="canonical"``: exports ``cascade.fc_action.{weight,bias}``.
       - ``load_safetensors()`` transparently reads BOTH styles.
     """

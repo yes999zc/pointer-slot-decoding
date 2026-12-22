@@ -52,7 +52,7 @@ _SECRET_PATTERNS: Tuple[Tuple[str, re.Pattern[str]], ...] = (
     (
         "hardcoded_home_secret_path",
         re.compile(
-            r"(?:/[U]sers/|/home/|C:\\[U]sers\\)[^\s\"']+?(?:/\.ssh/|/\.aws/|/\.env\b|credentials|secret|token|GoogleDrive-)",
+            r"(?:/Users/|/home/|C:\\Users\\)[^\s\"']+?(?:/\.ssh/|/\.aws/|/\.env\b|credentials|secret|token|GoogleDrive-)",
             re.IGNORECASE,
         ),
     ),
@@ -73,7 +73,7 @@ _PRIVATE_PAYLOAD_PATTERNS: Tuple[Tuple[str, re.Pattern[str]], ...] = (
     ),
 )
 
-_EXPERIMENTS_PERSONAL_PATH_RE = re.compile(r"(?:/[U]sers/|/home/)[A-Za-z0-9._-]+/")
+_EXPERIMENTS_PERSONAL_PATH_RE = re.compile(r"(?:/Users/|/home/)[A-Za-z0-9._-]+/")
 _TEXT_SCAN_EXTS = {
     ".py",
     ".json",

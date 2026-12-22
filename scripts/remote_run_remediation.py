@@ -27,6 +27,7 @@ import json
 import shutil
 import sys
 import time
+import traceback
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -152,6 +153,11 @@ def run_fair_ar_qat_mcp_gui_task(
     gc_3c_only: bool = True,
     qat_mode: ARQATMode = "auto",
     lr_8b_safeguard: bool = False,
+    lr_3c_backbone_override: Optional[float] = None,
+    opd_temperature_override: Optional[float] = None,
+    epochs_3c_override: Optional[int] = None,
+    train_seed_override: Optional[int] = None,
+    skip_latency: bool = False,
     ckpt_dir: Optional[Path] = None,
     save_fused_ckpt: bool = False,
     base_model_cpu: Optional[nn.Module] = None,
@@ -182,6 +188,16 @@ def run_fair_ar_qat_mcp_gui_task(
     cfg.precision_variants = ("bf16", "ptq_w4a16", "qat_w4a16")
     if lr_8b_safeguard:
         cfg = apply_8b_convergence_safeguard(cfg)
+    if lr_3c_backbone_override is not None:
+        cfg.train.lr_3c_backbone = float(lr_3c_backbone_override)
+    if opd_temperature_override is not None:
+        cfg.train.opd_temperature = float(opd_temperature_override)
+    if epochs_3c_override is not None:
+        cfg.train.epochs_3c = int(epochs_3c_override)
+    if train_seed_override is not None:
+        cfg.train.seed = int(train_seed_override)
+    if skip_latency:
+        cfg.eval.run_latency = False
     cfg.train = apply_l4_microbatch_tuning(cfg.train, micro_batch_size)
     if gradient_checkpointing is not None:
         cfg.train.gradient_checkpointing = bool(gradient_checkpointing)
@@ -298,14 +314,21 @@ def run_fair_ar_qat_mcp_gui_task(
         if gc_3c_only or resolved_mode == "bf16_sr_full":
             ar_qat_cfg.gradient_checkpointing = True
         if qat_micro_batch_size is not None and qat_micro_batch_size > 0:
+            qbs = int(qat_micro_batch_size)
             eff_qat = int(ar_qat_cfg.qat_batch_size) * int(ar_qat_cfg.grad_accum)
-            if eff_qat % int(qat_micro_batch_size) == 0:
-                ar_qat_cfg.qat_batch_size = int(qat_micro_batch_size)
-                ar_qat_cfg.grad_accum = max(1, eff_qat // int(qat_micro_batch_size))
+            ar_qat_cfg.qat_batch_size = qbs
+            ar_qat_cfg.grad_accum = max(1, eff_qat // qbs)
+            if eff_qat % qbs != 0:
+                _log(
+                    f"[{task_name}] WARNING: eff_qat={eff_qat} not divisible by "
+                    f"qat_micro_batch_size={qbs}; using floor-div grad_accum={ar_qat_cfg.grad_accum} "
+                    f"(effective qat batch={qbs * ar_qat_cfg.grad_accum})."
+                )
         _log(
             f"[{task_name}] Training fair full-param ar_gbnf_qat_w4a16 "
             f"(mode={resolved_mode}, ep={ar_qat_cfg.epochs_3c}, lr={ar_qat_cfg.lr_3c_backbone})..."
         )
+        ar_qat_oom = False
         try:
             ar_qat_trained, ar_qat_stats = train_ar_gbnf_qat_w4a16(
                 ar_fused_cpu,
@@ -317,10 +340,23 @@ def run_fair_ar_qat_mcp_gui_task(
                 device=device,
                 qat_mode=resolved_mode,
             )
-        except torch.cuda.OutOfMemoryError:
+        except torch.cuda.OutOfMemoryError as exc:
+            traceback.clear_frames(exc.__traceback__)
+            ar_qat_oom = True
+        if ar_qat_oom:
             cleanup_cuda()
-            ar_qat_oom_fallback = True
             fallback_bs = max(1, ar_qat_cfg.qat_batch_size // 2)
+            if (
+                resolved_mode == "bf16_sr_full"
+                and fallback_bs == ar_qat_cfg.qat_batch_size
+                and bool(ar_qat_cfg.gradient_checkpointing)
+            ):
+                raise RuntimeError(
+                    f"[{task_name}] AR QAT OOM already at minimum config "
+                    f"(bf16_sr_full, qat_bs={ar_qat_cfg.qat_batch_size}, grad_ckpt=True); "
+                    "refusing identical retry."
+                )
+            ar_qat_oom_fallback = True
             eff_qat = int(ar_qat_cfg.qat_batch_size) * int(ar_qat_cfg.grad_accum)
             ar_qat_cfg.qat_batch_size = fallback_bs
             ar_qat_cfg.grad_accum = max(1, eff_qat // fallback_bs)
@@ -388,6 +424,11 @@ def run_fair_ar_qat_mcp_gui_task(
             "qat_mode": resolved_mode,
             "ar_qat_oom_fallback": bool(ar_qat_oom_fallback),
             "lr_8b_safeguard": bool(lr_8b_safeguard),
+            "plan_a_overrides": {
+                "lr_3c_backbone": lr_3c_backbone_override,
+                "opd_temperature": opd_temperature_override,
+                "epochs_3c": epochs_3c_override,
+            },
             "gpu_metadata": _gpu_metadata(device),
             "g4_cu": round((wall_sec / 3600.0) * G4_CU_PER_HOUR, 3),
         },
@@ -801,6 +842,35 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         action="store_true",
         help="Raise 8B LR to 4B-matched convergence floor when running 8B MCP/GUI tasks.",
     )
+    ap.add_argument(
+        "--lr-3c-backbone",
+        type=float,
+        default=None,
+        help="Optional Plan-A Stage-3C backbone LR override (e.g. 5e-6) for fair_ar_qat_mcp_gui.",
+    )
+    ap.add_argument(
+        "--opd-temperature",
+        type=float,
+        default=None,
+        help="Optional Plan-A Stage-3C OPD distillation temperature override (e.g. 2.0).",
+    )
+    ap.add_argument(
+        "--epochs-3c",
+        type=int,
+        default=None,
+        help="Optional Plan-A Stage-3C epochs override (e.g. 1).",
+    )
+    ap.add_argument(
+        "--train-seed",
+        type=int,
+        default=None,
+        help="Optional override for cfg.train.seed (keeps cfg.dataset.seed fixed for paired 3-seed McNemar).",
+    )
+    ap.add_argument(
+        "--skip-latency",
+        action="store_true",
+        help="Disable 3-slice latency profiling during evaluation (saves GPU wall time without affecting accuracy/flip/ECE).",
+    )
     ap.add_argument("--latency-samples", type=int, default=32, help="Max samples per slice for --mode latency_rebench.")
     ap.add_argument(
         "--allow-untrained-hardware-profile",
@@ -897,6 +967,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             gc_3c_only=bool(args.gc_3c_only),
             qat_mode=args.qat_mode,
             lr_8b_safeguard=bool(args.lr_8b_safeguard),
+            lr_3c_backbone_override=args.lr_3c_backbone,
+            opd_temperature_override=args.opd_temperature,
+            epochs_3c_override=args.epochs_3c,
+            train_seed_override=args.train_seed,
+            skip_latency=bool(args.skip_latency),
             ckpt_dir=ckpt_dir / "fair_ar_qat_mcp_gui",
             save_fused_ckpt=bool(args.save_fused_ckpt),
             run_training=not bool(args.skip_training),

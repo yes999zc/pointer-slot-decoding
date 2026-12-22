@@ -522,7 +522,21 @@ def _run_leakage_audit(
 
 def _save_json(path: Path, payload: Mapping[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(path)
+
+
+def _is_valid_results_json(path: Path) -> bool:
+    if not path.is_file():
+        return False
+    try:
+        if path.stat().st_size <= 0:
+            return False
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return isinstance(data, dict) and bool(data.get("schema_version")) and bool(data.get("paradigms"))
+    except Exception:
+        return False
 
 
 def _load_variant_from_suite(suite_yaml: Path, variant_name: str) -> ExperimentConfig:
@@ -1027,6 +1041,9 @@ def apply_l4_microbatch_tuning(train_cfg: PSDTrainConfig, micro_batch_size: Opti
         tuned.grad_accum = new_accum
         if eff_qat % new_accum == 0:
             tuned.qat_batch_size = max(1, eff_qat // new_accum)
+        else:
+            # Never let qat_batch_size * new_accum silently exceed original eff_qat on non-divisible ratios
+            tuned.qat_batch_size = max(1, eff_qat // new_accum)
     return tuned
 
 
@@ -1041,6 +1058,8 @@ def run_batch1_task(
     tokenizer: Optional[Any] = None,
     micro_batch_size: Optional[int] = None,
     save_fused_ckpt: bool = False,
+    train_seed_override: Optional[int] = None,
+    skip_latency: bool = False,
 ) -> Dict[str, Any]:
     """Execute one canonical Batch 1 task and persist its results_summary.json immediately."""
     t_start = time.perf_counter()
@@ -1049,6 +1068,10 @@ def run_batch1_task(
 
     config = resolve_batch1_task_config(task_name)
     config.train = apply_l4_microbatch_tuning(config.train, micro_batch_size)
+    if train_seed_override is not None:
+        config.train.seed = int(train_seed_override)
+    if skip_latency:
+        config.eval.run_latency = False
     model_id = model_path_override or config.model_name_or_path
     set_deterministic_seed(config.train.seed)
 
@@ -1268,7 +1291,17 @@ def run_batch1_task(
             s3b = trainer.run_stage_3b(peft_model, heads, t3a_m, t3a_h, train_samples, valid_samples)
             del t3a_m, t3a_h
             fused_model = peft_model.merge_and_unload()
-            fused_heads = heads
+            fused_model.eval()
+            fused_heads = copy.deepcopy(heads).to(device)
+            fused_heads.eval()
+            _save_fused_ckpt(
+                ckpt_dir / "mcp_fused",
+                fused_model,
+                fused_heads,
+                {"stage_3a": s3a, "stage_3b": s3b},
+            )
+            del peft_model, heads
+            cleanup_cuda()
             reused = False
 
         _log(f"[{task_name}] Stage 3C QAT with freeze_stage1_in_3c=True ({config.train.epochs_3c} ep)...")
@@ -1831,6 +1864,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         help="Execution mode: local CPU smoke, L4 speed probe, single Batch 1 task, full Batch 1, or arbitrary YAML.",
     )
     ap.add_argument("--task", choices=BATCH1_TASKS, default=None, help="Single Batch 1 task name for --mode task.")
+    ap.add_argument(
+        "--tasks",
+        default=None,
+        help="Optional comma-separated subset of Batch 1 tasks when --mode all (preserves single model load).",
+    )
     ap.add_argument("--config", type=Path, default=None, help="YAML config path for --mode config.")
     ap.add_argument("--variant", default=None, help="Optional single variant name when --config is an ablation suite.")
     ap.add_argument("--model-path", default=None, help="Optional local HF snapshot directory override.")
@@ -1848,6 +1886,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         "--save-fused-ckpt",
         action="store_true",
         help="Save standalone BF16 fused_model/+fused_heads/ AND Stage-3C qat_fused_model/+qat_fused_heads/ with reload integrity check.",
+    )
+    ap.add_argument(
+        "--train-seed",
+        type=int,
+        default=None,
+        help="Optional override for config.train.seed (keeps config.dataset.seed fixed for paired 3-seed McNemar).",
+    )
+    ap.add_argument(
+        "--skip-latency",
+        action="store_true",
+        help="Disable 3-slice latency profiling during evaluation (saves GPU wall time without affecting accuracy/flip/ECE).",
     )
     args = ap.parse_args(list(argv) if argv is not None else None)
 
@@ -1877,6 +1926,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.mode == "task":
         if not args.task:
             raise SystemExit("--task is required when --mode task")
+        out_json = args.out_dir / args.task / "results_summary.json"
+        if args.resume and _is_valid_results_json(out_json):
+            _log(f"Skipping already completed task {args.task} ({out_json})")
+            return 0
         run_batch1_task(
             args.task,
             model_path_override=args.model_path,
@@ -1885,14 +1938,26 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             device=dev,
             micro_batch_size=args.micro_batch_size,
             save_fused_ckpt=bool(args.save_fused_ckpt),
+            train_seed_override=args.train_seed,
+            skip_latency=bool(args.skip_latency),
         )
         return 0
 
-    # --mode all: load base model once and run every task sequentially (resume-safe)
+    # --mode all: load base model once and run selected tasks sequentially (resume-safe)
+    selected_tasks: Tuple[str, ...]
+    if args.tasks:
+        raw_tasks = [t.strip() for t in str(args.tasks).split(",") if t.strip()]
+        invalid = [t for t in raw_tasks if t not in BATCH1_TASKS]
+        if invalid:
+            raise SystemExit(f"Unknown task(s) in --tasks: {invalid}; expected subset of {BATCH1_TASKS}")
+        selected_tasks = tuple(raw_tasks)
+    else:
+        selected_tasks = BATCH1_TASKS
+
     base_model, tokenizer = load_hf_backbone_and_tokenizer(model_id, device=dev)
-    for task_name in BATCH1_TASKS:
+    for task_name in selected_tasks:
         out_json = args.out_dir / task_name / "results_summary.json"
-        if args.resume and out_json.exists():
+        if args.resume and _is_valid_results_json(out_json):
             _log(f"Skipping already completed task {task_name} ({out_json})")
             continue
         run_batch1_task(
@@ -1905,6 +1970,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             tokenizer=tokenizer,
             micro_batch_size=args.micro_batch_size,
             save_fused_ckpt=bool(args.save_fused_ckpt),
+            train_seed_override=args.train_seed,
+            skip_latency=bool(args.skip_latency),
         )
     return 0
 

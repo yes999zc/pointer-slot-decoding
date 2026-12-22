@@ -248,20 +248,64 @@ class CalibrationAndPolicyBundle:
         }
 
 
+Stage2ConfidenceMode = Literal["none", "seq_prod", "geom_mean"]
+
+
+def _combine_stage1_stage2_confidence(
+    stage1_conf: float,
+    stage2_logprobs: Optional[Sequence[float]],
+    *,
+    route_name: str,
+    selected_slots: Sequence[int],
+    mode: Stage2ConfidenceMode = "none",
+) -> float:
+    """Combine Stage-1 joint pointer/route probability with Stage-2 sequence likelihood.
+
+    Backward-compatible: when ``mode == "none"``, ``route_name != "exec"``,
+    ``not selected_slots``, or ``not stage2_logprobs``, returns ``stage1_conf`` unchanged.
+    """
+    base = float(np.clip(stage1_conf, 0.0, 1.0))
+    if mode == "none" or route_name != "exec" or not selected_slots or not stage2_logprobs:
+        return base
+    lp_sum = float(sum(float(x) for x in stage2_logprobs))
+    if mode == "seq_prod":
+        s2_prob = math.exp(lp_sum)
+    elif mode == "geom_mean":
+        s2_prob = math.exp(lp_sum / max(len(stage2_logprobs), 1))
+    else:
+        raise ValueError(f"Unsupported stage2_confidence_mode={mode!r}; expected 'none', 'seq_prod', or 'geom_mean'")
+    return float(np.clip(base * s2_prob, 0.0, 1.0))
+
+
 def _joint_pointer_confidence(
     ptr_probs: np.ndarray,
     selected_slots: Sequence[int],
     route_prob: float,
     route_name: str,
+    *,
+    stage2_logprobs: Optional[Sequence[float]] = None,
+    stage2_mode: Stage2ConfidenceMode = "none",
 ) -> float:
-    """Compute calibrated joint E2E confidence combining route probability and pointer probability."""
+    """Compute calibrated joint E2E confidence combining route, pointer, and optional Stage-2 likelihood."""
     p_none = float(ptr_probs[0]) if len(ptr_probs) > 0 else 0.5
-    if route_name != "exec" or not selected_slots:
-        ptr_conf = p_none if route_name == "abstain" else max(p_none, 1.0 - float(np.max(ptr_probs[1:], initial=0.0)))
+    if route_name == "exec":
+        if not selected_slots:
+            ptr_conf = 0.0
+        else:
+            sel_p = [float(ptr_probs[1 + s]) for s in selected_slots if (1 + s) < len(ptr_probs)]
+            ptr_conf = float(np.prod(sel_p)) if sel_p else 0.0
+    elif route_name == "abstain":
+        ptr_conf = p_none
     else:
-        sel_p = [float(ptr_probs[1 + s]) for s in selected_slots if (1 + s) < len(ptr_probs)]
-        ptr_conf = float(np.prod(sel_p)) if sel_p else 0.0
-    return float(np.clip(route_prob * ptr_conf, 0.0, 1.0))
+        ptr_conf = max(p_none, 1.0 - float(np.max(ptr_probs[1:], initial=0.0)))
+    s1_conf = float(np.clip(route_prob * ptr_conf, 0.0, 1.0))
+    return _combine_stage1_stage2_confidence(
+        s1_conf,
+        stage2_logprobs,
+        route_name=route_name,
+        selected_slots=selected_slots,
+        mode=stage2_mode,
+    )
 
 
 class _StopOnExactTrieGrammar:
@@ -1306,6 +1350,7 @@ class PSDPredictor(_Stage1BasePredictor):
         calibration: Optional[CalibrationAndPolicyBundle] = None,
         max_stage2_steps: int = 48,
         device: Optional[torch.device | str] = None,
+        stage2_confidence_mode: Stage2ConfidenceMode = "none",
     ) -> None:
         super().__init__(
             model,
@@ -1317,6 +1362,7 @@ class PSDPredictor(_Stage1BasePredictor):
         )
         self.precision: PrecisionVariant = precision
         self.max_stage2_steps = int(max_stage2_steps)
+        self.stage2_confidence_mode: Stage2ConfidenceMode = stage2_confidence_mode
         self.decoder = SingleKVSlotDecoder(tokenizer, eos_id=encoder.eos_id)
 
     @torch.no_grad()
@@ -1333,6 +1379,7 @@ class PSDPredictor(_Stage1BasePredictor):
         interventions = 0
         kv_seq_len: Optional[int] = None
         raw_s2 = ""
+        s2_logprobs: List[float] = []
         calls: List[Dict[str, Any]] = []
         actions: List[Dict[str, Any]] = []
         hallucinated: List[str] = []
@@ -1369,6 +1416,7 @@ class PSDPredictor(_Stage1BasePredictor):
                     specs,
                     header_prefix=header,
                     device=self.device,
+                    record_logprobs=True,
                 )
                 _sync_device(self.device)
                 stage2_ms = (time.perf_counter() - t_s2) * 1000.0
@@ -1377,6 +1425,7 @@ class PSDPredictor(_Stage1BasePredictor):
                 interventions = res.grammar_interventions
                 kv_seq_len = res.kv_seq_len
                 raw_s2 = res.text
+                s2_logprobs = list(res.token_logprobs)
 
                 if self.benchmark == "bfcl_official":
                     parsed = parse_bfcl_stage2(res.text, sample.candidates)
@@ -1392,6 +1441,34 @@ class PSDPredictor(_Stage1BasePredictor):
                     hallucinated = parsed["hallucinated_ids"]
 
         e2e_ms = s1["stage1_ms"] + stage2_ms
+        eff_conf = _combine_stage1_stage2_confidence(
+            s1["confidence"],
+            s2_logprobs,
+            route_name=s1["route"],
+            selected_slots=s1["selected_slots"],
+            mode=self.stage2_confidence_mode,
+        )
+        eff_conf_raw = _combine_stage1_stage2_confidence(
+            s1["conf_raw"],
+            s2_logprobs,
+            route_name=s1["route"],
+            selected_slots=s1["selected_slots"],
+            mode=self.stage2_confidence_mode,
+        )
+        conf_s2_geom_mean = _combine_stage1_stage2_confidence(
+            s1["confidence"],
+            s2_logprobs,
+            route_name=s1["route"],
+            selected_slots=s1["selected_slots"],
+            mode="geom_mean",
+        )
+        conf_s2_seq_prod = _combine_stage1_stage2_confidence(
+            s1["confidence"],
+            s2_logprobs,
+            route_name=s1["route"],
+            selected_slots=s1["selected_slots"],
+            mode="seq_prod",
+        )
         out: Dict[str, Any] = {
             "paradigm": self.paradigm,
             "precision": self.precision,
@@ -1402,8 +1479,11 @@ class PSDPredictor(_Stage1BasePredictor):
             "selected_slots": s1["selected_slots"],
             "selected_item_ids": s1["selected_item_ids"],
             "args_supported": True,
-            "confidence": s1["confidence"],
-            "conf_raw": s1["conf_raw"],
+            "confidence": eff_conf,
+            "conf_raw": eff_conf_raw,
+            "stage1_confidence": s1["confidence"],
+            "conf_s2_geom_mean": conf_s2_geom_mean,
+            "conf_s2_seq_prod": conf_s2_seq_prod,
             "ptr_logits": s1["ptr_logits"].tolist(),
             "route_logits": s1["route_logits"].tolist(),
             "action_logits": s1["action_logits"].tolist(),
@@ -1458,6 +1538,9 @@ class PSDPredictor(_Stage1BasePredictor):
                     "args_supported": True,
                     "confidence": s1["confidence"],
                     "conf_raw": s1["conf_raw"],
+                    "stage1_confidence": s1["confidence"],
+                    "conf_s2_geom_mean": s1["confidence"],
+                    "conf_s2_seq_prod": s1["confidence"],
                     "ptr_logits": s1["ptr_logits"].tolist(),
                     "route_logits": s1["route_logits"].tolist(),
                     "action_logits": s1["action_logits"].tolist(),
@@ -1523,7 +1606,7 @@ class PSDPredictor(_Stage1BasePredictor):
             prompt_ids_list = [item[3] for item in chunk]
             grammars = [item[2].grammar for item in chunk]
             max_st = max(item[2].max_steps for item in chunk)
-            gen_ids_list, inter_list, _, _ = _batched_constrained_generate(
+            gen_ids_list, inter_list, lp_list, _ = _batched_constrained_generate(
                 self.model,
                 self.decoder,
                 prompt_ids_list,
@@ -1533,7 +1616,7 @@ class PSDPredictor(_Stage1BasePredictor):
                 device=self.device,
                 use_amp=self.use_amp,
                 amp_dtype=self.amp_dtype,
-                record_logprobs=False,
+                record_logprobs=True,
                 need_final_logits=False,
             )
             s2_ms = (time.perf_counter() - t_s2) * 1000.0 / max(len(chunk), 1)
@@ -1562,6 +1645,35 @@ class PSDPredictor(_Stage1BasePredictor):
                 hdr_len = len(self.decoder._encode_prefix(header)) if header else 0
                 pref_len = len(self.decoder._encode_prefix(spec.prefix)) if spec.prefix else 0
                 e2e_ms = s1["stage1_ms"] + s2_ms
+                tok_lps = lp_list[loc_k]
+                eff_conf = _combine_stage1_stage2_confidence(
+                    s1["confidence"],
+                    tok_lps,
+                    route_name=s1["route"],
+                    selected_slots=s1["selected_slots"],
+                    mode=self.stage2_confidence_mode,
+                )
+                eff_conf_raw = _combine_stage1_stage2_confidence(
+                    s1["conf_raw"],
+                    tok_lps,
+                    route_name=s1["route"],
+                    selected_slots=s1["selected_slots"],
+                    mode=self.stage2_confidence_mode,
+                )
+                conf_s2_geom_mean = _combine_stage1_stage2_confidence(
+                    s1["confidence"],
+                    tok_lps,
+                    route_name=s1["route"],
+                    selected_slots=s1["selected_slots"],
+                    mode="geom_mean",
+                )
+                conf_s2_seq_prod = _combine_stage1_stage2_confidence(
+                    s1["confidence"],
+                    tok_lps,
+                    route_name=s1["route"],
+                    selected_slots=s1["selected_slots"],
+                    mode="seq_prod",
+                )
                 out = {
                     "paradigm": self.paradigm,
                     "precision": self.precision,
@@ -1572,8 +1684,11 @@ class PSDPredictor(_Stage1BasePredictor):
                     "selected_slots": s1["selected_slots"],
                     "selected_item_ids": s1["selected_item_ids"],
                     "args_supported": True,
-                    "confidence": s1["confidence"],
-                    "conf_raw": s1["conf_raw"],
+                    "confidence": eff_conf,
+                    "conf_raw": eff_conf_raw,
+                    "stage1_confidence": s1["confidence"],
+                    "conf_s2_geom_mean": conf_s2_geom_mean,
+                    "conf_s2_seq_prod": conf_s2_seq_prod,
                     "ptr_logits": s1["ptr_logits"].tolist(),
                     "route_logits": s1["route_logits"].tolist(),
                     "action_logits": s1["action_logits"].tolist(),

@@ -108,8 +108,11 @@ def test_generate_paper_assets_verify_passes_on_real_repo() -> None:
         "tab_diagnosis_r2.tex",
         "tab_main_home.tex",
         "tab_main_cross_domain.tex",
+        "tab_3seed_mcp.tex",
         "tab_latency_3slice.tex",
+        "tab_xgrammar_and_mlx_latency.tex",
         "tab_official_bfcl.tex",
+        "tab_stage2_calibration.tex",
         "tab_prefix_key_transition.tex",
         "tab_a4_and_plana.tex",
     ]
@@ -124,6 +127,7 @@ def test_generate_paper_assets_verify_passes_on_real_repo() -> None:
         "fig4_official_bfcl.pdf",
         "fig5_prefix_key_transition.pdf",
         "fig6_ablations_plana.pdf",
+        "fig7_v12_calibration_and_breakeven.pdf",
     ]
     for fname in expected_figs:
         fpath = PAPER_DIR / "figures" / fname
@@ -196,7 +200,7 @@ def test_all_inputs_graphics_refs_and_macros_resolve() -> None:
     defined_macros = set(re.findall(r"\\newcommand\{\\([A-Za-z]+)\}", macros_text))
     assert len(defined_macros) >= 100
 
-    macro_prefix_re = re.compile(r"\\((?:RTwo|Home|FourB|Mcp|Gui|Abl|Bfcl|Pk)[A-Za-z0-9]+)\b")
+    macro_prefix_re = re.compile(r"\\((?:RTwo|Home|FourB|Mcp|Gui|Abl|Bfcl|Pk|VTwelve|SeedThree|Xgr|Cal|Mlx)[A-Za-z0-9]+)\b")
     for fpath in all_files:
         if fpath.name == "generated_macros.tex":
             continue
@@ -280,7 +284,8 @@ def test_v1_clean_03b_4b_scope_lock_and_drift_detection(tmp_path: Path) -> None:
     # 2. Verify canonical clean 0.3B + 4B numbers and mandatory disclosures
     cross_tex = (PAPER_DIR / "tables" / "tab_main_cross_domain.tex").read_text(encoding="utf-8")
     assert "97.17\\%" in cross_tex  # 4B MCP PSD QAT
-    assert "91.00\\%" in cross_tex  # 4B MCP AR QAT
+    assert "95.17\\%" in cross_tex  # 4B MCP Plan-A AR QAT
+    assert "91.00\\%" in cross_tex  # 4B MCP prior unfloored AR QAT
     assert "100.00\\%" in cross_tex  # 4B GUI PSD QAT non-esc N=540
     assert "75.50\\%" in cross_tex  # 0.3B MCP PSD QAT r2_fixed
     assert "88.00\\%" in cross_tex  # 0.3B GUI PSD QAT r2_fixed
@@ -288,16 +293,36 @@ def test_v1_clean_03b_4b_scope_lock_and_drift_detection(tmp_path: Path) -> None:
 
     bfcl_tex = (PAPER_DIR / "tables" / "tab_official_bfcl.tex").read_text(encoding="utf-8")
     assert "65.55\\%" in bfcl_tex  # 4B AR PTQ honestly displayed
-    assert "58.61\\%" in bfcl_tex  # 4B PSD QAT
-    assert "57.56\\%" in bfcl_tex  # 4B AR QAT
+    assert "64.92\\%" in bfcl_tex  # 4B AR BF16 honestly displayed
+    assert "60.08\\%" in bfcl_tex  # 4B PSD QAT v1.2 B-3b
+    assert "59.87\\%" in bfcl_tex  # 4B AR QAT v1.2 B-3b
+    assert "58.61\\%" in bfcl_tex  # 4B PSD QAT canonical
+    assert "57.56\\%" in bfcl_tex  # 4B AR QAT canonical
+    assert "37.61\\%" in bfcl_tex  # 0.3B PSD QAT v1.2 Track 2
     assert "37.18\\%" in bfcl_tex  # 0.3B AR PTQ honestly displayed
-    assert "34.87\\%" in bfcl_tex  # 0.3B PSD QAT
+    assert "34.87\\%" in bfcl_tex  # 0.3B PSD QAT canonical
+
+    s3_tex = (PAPER_DIR / "tables" / "tab_3seed_mcp.tex").read_text(encoding="utf-8")
+    assert "71.78$\\pm$6.02\\%" in s3_tex
+    assert "72.00$\\pm$6.44\\%" in s3_tex
+
+    cal_tex = (PAPER_DIR / "tables" / "tab_stage2_calibration.tex").read_text(encoding="utf-8")
+    assert "0.0460" in cal_tex
+    assert "7.46$\\times$" in cal_tex
+
+    xgr_tex = (PAPER_DIR / "tables" / "tab_xgrammar_and_mlx_latency.tex").read_text(encoding="utf-8")
+    assert "1.21$\\times$" in xgr_tex
+    assert "2.03$\\times$" in xgr_tex
+    assert "3.52$\\times$" in xgr_tex
+    assert "1.10$\\times$" in xgr_tex
 
     home_tex = (PAPER_DIR / "tables" / "tab_main_home.tex").read_text(encoding="utf-8")
     assert "Provisional" in home_tex
     assert "real\\_int4\\_mlx" in home_tex
     assert "91.67\\%" in home_tex  # e2e_raw
     assert "98.33\\%" in home_tex  # e2e_decoder_fixed
+    assert "2.50\\%" in home_tex  # E2E flip footnote disclosure
+    assert "0.0517" in home_tex  # Raw ECE footnote disclosure
 
     pk_tex = (PAPER_DIR / "tables" / "tab_prefix_key_transition.tex").read_text(encoding="utf-8")
     assert "239.18~ms" in pk_tex
@@ -323,6 +348,29 @@ def test_v1_clean_03b_4b_scope_lock_and_drift_detection(tmp_path: Path) -> None:
         "experiments/phase4b_clean_r2/batch1_03b/a4_cf025_shuffle_off/results_summary.json",
         "experiments/phase4b_clean/batch1_03b/mnn_pocket_03b_mcp_psd/results_summary.json",
         "experiments/phase4b_clean/batch1_03b/mnn_pocket_03b_mcp_ar_qat/results_summary.json",
+        "experiments/phase13_v12/track3_4b_mcp_ar_qat_plana/qwen3_4b_mcp_ar_qat/results_summary.json",
+        "experiments/phase13_v12/track2_03b_bfcl_s2_aligned/mnn_pocket_03b_bfcl_v12_s2_aligned/results_summary.json",
+        "experiments/phase13_v12/route_b3_a100_bfcl/mnn_pocket_03b_bfcl_v12_ar_8ep_ctrl/results_summary.json",
+        "experiments/phase13_v12/route_b3_a100_bfcl/qwen3_4b_bfcl_v12_s2_aligned/results_summary.json",
+        "experiments/phase13_v12/route_b2_a100_3seed/seed43_psd/results_summary.json",
+        "experiments/phase13_v12/route_b2_a100_3seed/seed43_ar_qat/results_summary.json",
+        "experiments/phase13_v12/route_b2_a100_3seed/seed44_psd/results_summary.json",
+        "experiments/phase13_v12/route_b2_a100_3seed/seed44_ar_qat/results_summary.json",
+        "experiments/phase13_v12/route_b1_a100_track1/a2_no_rms/results_summary.json",
+        "experiments/phase13_v12/route_b1_a100_track1/a2_no_margin/results_summary.json",
+        "experiments/phase13_v12/route_b1_a100_track1/a2_route_first/results_summary.json",
+        "experiments/phase13_v12/route_b1_a100_track1/a3_freeze_stage1/results_summary.json",
+        "experiments/phase13_v12/route_b1_a100_track1/a3_no_kl_anchor/results_summary.json",
+        "experiments/phase13_v12/track1_03b_ablations/a2_no_rms/results_summary.json",
+        "experiments/phase13_v12/track1_03b_ablations/a2_no_margin/results_summary.json",
+        "experiments/phase13_v12/track1_03b_ablations/a2_route_first/results_summary.json",
+        "experiments/phase13_v12/track1_03b_ablations/a2_lower_bound/results_summary.json",
+        "experiments/phase13_v12/track1_03b_ablations/a3_freeze_stage1/results_summary.json",
+        "experiments/phase13_v12/track1_03b_ablations/a3_no_kl_anchor/results_summary.json",
+        "experiments/phase13_v12/track1_03b_ablations/a4_cf000_shuffle_off/results_summary.json",
+        "experiments/phase13_v12/track4_compiled_grammar_bench/compiled_grammar_benchmark.json",
+        "experiments/phase13_v12/stage2_confidence_ablation_03b_mcp.json",
+        "experiments/phase14_mlx/mlx_m2ultra_ar_vs_psd_latency.json",
     ):
         dst = tmp_path / rel
         dst.parent.mkdir(parents=True, exist_ok=True)

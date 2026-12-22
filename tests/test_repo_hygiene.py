@@ -50,7 +50,7 @@ def test_repo_hygiene_catches_oversized_and_forbidden_files(tmp_path: Path) -> N
 
     # 4. Hardcoded personal secret path
     (tmp_path / "leak.py").write_text(
-        'KEY_PATH = "/' + 'Users/alice/.ssh/id_rsa"\n',
+        'KEY_PATH = "/Users/' + 'alice/.ssh/id_rsa"\n',
         encoding="utf-8",
     )
 
@@ -89,7 +89,7 @@ def test_repo_hygiene_git_mode_respects_gitignore_and_catches_staged_and_src_pat
 
     # Unignored forbidden file AND hardcoded personal path in src/ MUST fail via git ls-files path
     (tmp_path / "unignored.pt").write_bytes(b"bad")
-    (tmp_path / "src" / "bad_path.py").write_text('P = "/' + 'Users/alice/local/repo"\n', encoding="utf-8")
+    (tmp_path / "src" / "bad_path.py").write_text('P = "/Users/' + 'alice/local/repo"\n', encoding="utf-8")
     res_bad = subprocess.run(
         [sys.executable, str(_hygiene_script()), "--repo-root", str(tmp_path)],
         capture_output=True,

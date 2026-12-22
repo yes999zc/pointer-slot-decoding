@@ -189,7 +189,7 @@ def test_benchmark1_readonly_importer_and_privacy_guard(tmp_path: Path) -> None:
 
     # 2. Verify privacy guard rejects leaked personal paths and private entity IDs
     with pytest.raises(ValueError):
-        assert_no_private_leak({"path": "/" + "Users/" + "alice/secret.json"})
+        assert_no_private_leak({"path": "/Users/" + "alice/secret.json"})
     with pytest.raises(ValueError):
         assert_no_private_leak({"entity_id": "light." + "ke_ting_zhu_deng"})
 
@@ -203,7 +203,7 @@ def test_benchmark1_readonly_importer_and_privacy_guard(tmp_path: Path) -> None:
         json.dumps(
             {
                 "schema_version": "v3",
-                "model_dir": "/" + "Users/private_user/should_be_stripped",
+                "model_dir": "/Users/private_user/should_be_stripped",
                 "disk_mb": 169.1,
                 "torch_imported": False,
                 "eval_500": {"total": 500, "correct": 496, "e2e_accuracy_pct": 99.2, "modules": {}},

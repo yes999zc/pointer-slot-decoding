@@ -1,7 +1,7 @@
 {
   "benchmark": "benchmark1_home_control",
   "import_mode": "read_only_aggregate",
-  "privacy_guarantee": "Strictly anonymized aggregate metrics only. Zero private household entity IDs, zero raw user utterances, and zero raw evaluation records are copied from edge companion runtime.",
+  "privacy_guarantee": "Strictly anonymized aggregate metrics only. Zero private household entity IDs, zero raw user utterances, and zero raw evaluation records are copied from vesta-edge-brain.",
   "round2_empirical_diagnosis": {
     "source_report": "round2-mnn03b-kev-trie-2026-12-14.md",
     "protocol": {
@@ -375,7 +375,7 @@
   "v3_commercial_eval500_17tool": {
     "version_tag": "v3.8_clean",
     "status": "provisional",
-    "status_note": "Provisional snapshot; edge companion runtime will run ~2 additional refinement rounds. Refresh cleanly via `python -m ptrslot.benchmarks.home_control_readonly --version-tag <ver> --status final`.",
+    "status_note": "Provisional snapshot; vesta-edge-brain will run ~2 additional refinement rounds. Refresh cleanly via `python -m ptrslot.benchmarks.home_control_readonly --version-tag <ver> --status final`.",
     "protocol": {
       "eval_split": "eval_500 (10 commercial modules M1-M10, anonymized aggregate scores only)",
       "num_tools": 17,

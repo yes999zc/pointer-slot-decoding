@@ -84,7 +84,7 @@ echo "[BATCH1] Pre-flight check & CU recording"
 echo "================================================================"
 "${COLAB_BIN}" sessions
 START_CU="$(get_cu_balance)"
-echo "[BATCH1] Starting compute tracking"
+echo "[BATCH1] Starting CU balance: ${START_CU}"
 
 echo "[BATCH1] Packing minimal code bundle (no weights/data)..."
 tar -czf "${BUNDLE_TAR}" -C "${REPO_ROOT}" \

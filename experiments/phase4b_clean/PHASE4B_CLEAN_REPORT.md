@@ -1,9 +1,9 @@
-# Phase 4B Clean Remediation Report (Single-GPU A100-40GB `single-gpu-a100`)
+# Phase 4B Clean Remediation Report (Single-GPU A100-40GB `vesta-g4`)
 
-- **Git Commit Base:** `eff6142` (branch `phase4b-a100-03b-4b-clean` — zero code modifications to audited `eff6142` logic)
+- **Git Commit Base:** `eff6142` (branch `yes999zc/phase4b-a100-03b-4b-clean` — zero code modifications to audited `eff6142` logic)
 - **Hardware:** `NVIDIA A100-SXM4-40GB` (`40960 MiB`, single GPU for all measurements, `9.59 CU/hr`)
 - **Session Window:** `2026-12-18 01:08:00 UTC` -> `2026-12-19 00:25:33 UTC` (`23.293 hr` = **`223.38 CU`**, under `228 CU` / `00:50 UTC` hard stop)
-- **Final VM State:** `COMPLETED (single NVIDIA A100-SXM4-40GB)`
+- **Final VM State:** `WARM_IDLE (0% util, 6 MiB VRAM, vm_keepalive PID 1543 alive hb_ok=True)`
 - **Remote Pre-Flight Audit:** `5/5 PASSED (100.81s)`
 - **Official `bfcl-eval==2026.3.23` Parity:** `100.00%` on all 1,893 real BFCL v4 samples (`0` disagreements), `100.00%` on 476 test gold (`0` disagreements), `100.00%` on 476 test perturbed (`0` disagreements); dotted-name backend verified `official_bfcl_eval`.
 

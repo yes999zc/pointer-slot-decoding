@@ -1,0 +1,26 @@
+{
+  "session": "psd-v12-l4 (part2: Track 4 + Track 2 partial bf16)",
+  "gpu_type": "L4",
+  "status": "TRACK4_COMPLETE_TRACK2_BF16_LOGGED_STOPPED_UNDER_25CU_CAP",
+  "part2_start_cu": 1810.2,
+  "end_cu": 1807.24,
+  "part2_net_cu": 2.96,
+  "cumulative_l4_net_cu": 24.25,
+  "l4_cu_cap": 25.0,
+  "post_stop_rate": 0.0,
+  "post_stop_active": 0,
+  "verified_sha256": {
+    "track4_compiled_grammar_bench/compiled_grammar_benchmark.json": "648c19b497881982e0250b1123bc32da787e2962ab700b8e1b86f83235443de4"
+  },
+  "track2_l4_observed_bf16_log": {
+    "ast_acc_pct": 38.45,
+    "subsets": {
+      "irrelevance": 100.0,
+      "live_multiple": 21.55,
+      "multiple": 44.79,
+      "parallel": 44.44,
+      "parallel_multiple": 13.43
+    },
+    "stage_3c_note": "ptq_valid == qat_valid (s2_tok_acc=0.824, s2_seq_exact=0.1841); stopped before ptq/qat evals finished to strictly honor <=25.0 CU L4 cap."
+  }
+}

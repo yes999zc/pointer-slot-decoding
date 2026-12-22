@@ -1,9 +1,9 @@
 # Benchmark #1: Multi-Entity Home Control (Read-Only Aggregate Snapshot)
 
-This directory stores strictly **anonymized aggregate metrics** imported read-only from the edge companion runtime via [home_control_readonly.py](../../src/ptrslot/benchmarks/home_control_readonly.py).
+This directory stores strictly **anonymized aggregate metrics** imported read-only from `vesta-edge-brain` via [home_control_readonly.py](../../src/ptrslot/benchmarks/home_control_readonly.py).
 
 ## Privacy & Isolation Contract
-- **Read-only source access**: the edge companion runtime is never modified by any script in `pointer-slot-decoding`.
+- **Read-only source access**: `vesta-edge-brain` is never modified by any script in `pointer-slot-decoding`.
 - **Zero private household leakage**: No raw entity catalogs, no raw user utterances, no per-case failure dumps, and no personal file paths are ever copied into `baseline_summary.json` or this README.
 - **Automated enforcement**: Both `home_control_readonly.py` (`assert_no_private_leak`) and `scripts/check_repo_hygiene.py` hard-fail if any private household marker or personal path appears.
 
@@ -24,7 +24,7 @@ This directory stores strictly **anonymized aggregate metrics** imported read-on
 | **Self-OPD QAT 4-bit** | **169.14 / 2.04 MB** | **98.33% (118/120)** | **100.00%** | **100.0% (40/40)** | **0.00%** | **0.0183 / 0.0165** | **395.69 MB** | **51.55 ms** |
 
 ### 3. Commercial Multi-Domain Suite (`v3.8_clean`, `eval_500`, 17-tool — **PROVISIONAL**)
-> **Status: `provisional`** — the edge companion runtime is undergoing ~2 final refinement rounds. Refresh cleanly with a single command once finalized.
+> **Status: `provisional`** — `vesta-edge-brain` is undergoing ~2 final refinement rounds. Refresh cleanly with a single command once finalized.
 
 | Variant | Disk | `eval_500` E2E | 60-Entity 3-Seed Flip (M9) | E2E ECE / Brier (Cal) | Standalone Peak RSS | Warm E2E p50 (Real40) |
 |---|---:|---:|---:|---:|---:|---:|
@@ -33,13 +33,13 @@ This directory stores strictly **anonymized aggregate metrics** imported read-on
 | `qat_4bit` | 169.15 MB | 98.4% (492/500) | 0.0% | 0.0054 / 0.0106 | 401.14 MB | 48.03 ms |
 | **`qat_4bit_policy`** | **169.15 MB** | **98.4% (492/500)** | **0.0%** | **0.0054 / 0.0106** | **382.22 MB** | **50.53 ms** |
 
-## Refreshing After a Future the edge companion runtime Release
+## Refreshing After a Future `vesta-edge-brain` Release
 
 ```bash
 .venv/bin/python -m ptrslot.benchmarks.home_control_readonly \
-    --vesta-root /path/to/edge-companion-runtime \
+    --vesta-root /path/to/vesta-edge-brain/v3-g4-train \
     --version-tag v3.10 \
     --status final \
-    --v3-eval-dir /path/to/edge-companion-runtime/build/v3_10/eval \
+    --v3-eval-dir /path/to/vesta-edge-brain/v3-g4-train/build/v3_10/eval \
     --out experiments/benchmark1_home_control/baseline_summary.json
 ```

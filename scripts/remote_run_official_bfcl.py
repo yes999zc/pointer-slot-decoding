@@ -30,6 +30,7 @@ import random
 import shutil
 import sys
 import time
+import traceback
 from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Mapping, Optional, Sequence, Tuple
@@ -359,11 +360,43 @@ def run_stage_3c_qat_bf16_sr(
 
     total_opt_steps = sum(math.ceil(len(batches) / cfg.grad_accum) for _, _, batches in epoch_plans)
     scheduler = _make_cosine_scheduler(optimizer, max(1, total_opt_steps), min_ratio=0.10)
+    opd_temp = max(float(cfg.opd_temperature if cfg.opd_temperature is not None else 1.0), 1e-6)
+
+    def _psd_valid_score(val_dict: Dict[str, float]) -> float:
+        return float(
+            val_dict["ptr_exact"]
+            + val_dict["route_acc"]
+            + val_dict["action_acc"]
+            + val_dict.get("s2_seq_exact", 0.0)
+        )
+
+    def _is_better_psd_valid(
+        cand_val: Dict[str, float],
+        cand_score: float,
+        cur_best_val: Dict[str, float],
+        cur_best_score: float,
+        floor_score: float,
+    ) -> bool:
+        if cand_score < floor_score - 1e-9:
+            return False
+        if cand_score > cur_best_score + 1e-6:
+            return True
+        if abs(cand_score - cur_best_score) <= 1e-6:
+            return float(cand_val.get("loss_ar", 0.0)) < float(cur_best_val.get("loss_ar", 0.0))
+        return False
+
+    ptq_score = _psd_valid_score(ptq_valid)
+    best_score = ptq_score
+    best_valid: Dict[str, float] = dict(ptq_valid)
+    best_source = "ptq_valid_floor"
+    best_model_state: Dict[str, torch.Tensor] = {
+        k: v.detach().cpu().clone() for k, v in student_model.state_dict().items()
+    }
+    best_head_state: Dict[str, torch.Tensor] = {
+        k: v.detach().cpu().clone() for k, v in student_heads.state_dict().items()
+    }
 
     history: List[Dict[str, Any]] = []
-    best_score = -1.0
-    best_model_state: Optional[Dict[str, torch.Tensor]] = None
-    best_head_state: Optional[Dict[str, torch.Tensor]] = None
 
     for (ep, n_ep_samples, batches), cache in zip(epoch_plans, epoch_caches):
         student_model.train()
@@ -374,6 +407,14 @@ def run_stage_3c_qat_bf16_sr(
         optimizer.zero_grad(set_to_none=True)
         loss_sum = 0.0
         n_batches = len(batches)
+        ga = max(1, int(cfg.grad_accum))
+        mid_step: Optional[int] = None
+        if n_batches >= 2:
+            cand_mid = ((n_batches // 2) // ga) * ga
+            if cand_mid < 1:
+                cand_mid = ga
+            if cand_mid < n_batches:
+                mid_step = cand_mid
 
         for step_idx, (batch, c_item) in enumerate(zip(batches, cache), start=1):
             input_ids = collate_encoded_batch(batch, trainer.pad_id, device)
@@ -413,7 +454,7 @@ def run_stage_3c_qat_bf16_sr(
             if ar_s is not None and y_ar is not None and h_t_ar_cpu is not None:
                 with torch.no_grad():
                     ar_t = F.linear(h_t_ar_cpu.to(device=device, dtype=eval_dtype), t_lm_w, t_lm_b)
-                l_rkl = topk_reverse_kl(ar_s, ar_t, k=cfg.opd_topk)
+                l_rkl = topk_reverse_kl(ar_s, ar_t, k=cfg.opd_topk, temperature=opd_temp)
                 l_ar_gt = F.cross_entropy(ar_s.float(), y_ar)
             else:
                 l_rkl = torch.zeros((), device=device, dtype=torch.float32)
@@ -430,24 +471,51 @@ def run_stage_3c_qat_bf16_sr(
                 optimizer.zero_grad(set_to_none=True)
                 scheduler.step()
 
+            if mid_step is not None and step_idx == mid_step:
+                val_mid = trainer.evaluate(student_model, student_heads, valid_batches, eval_stage2=True)
+                score_mid = _psd_valid_score(val_mid)
+                history.append(
+                    {
+                        "epoch": round(ep - 0.5, 2),
+                        "step": step_idx,
+                        "train_loss": round(loss_sum / max(step_idx, 1), 4),
+                        "valid": val_mid,
+                        "valid_score": round(score_mid, 4),
+                    }
+                )
+                if _is_better_psd_valid(val_mid, score_mid, best_valid, best_score, ptq_score):
+                    best_score = score_mid
+                    best_valid = dict(val_mid)
+                    best_source = f"epoch_{ep}_mid"
+                    best_model_state = {k: v.detach().cpu().clone() for k, v in student_model.state_dict().items()}
+                    best_head_state = {k: v.detach().cpu().clone() for k, v in student_heads.state_dict().items()}
+                student_model.train()
+                if freeze_s1:
+                    student_heads.eval()
+                else:
+                    student_heads.train()
+
         val = trainer.evaluate(student_model, student_heads, valid_batches, eval_stage2=True)
-        score = val["ptr_exact"] + val["route_acc"] + val["action_acc"] + val.get("s2_seq_exact", 0.0)
+        score = _psd_valid_score(val)
         history.append(
             {
                 "epoch": ep,
+                "step": n_batches,
                 "train_loss": round(loss_sum / max(n_batches, 1), 4),
                 "n_train_samples": n_ep_samples,
                 "valid": val,
+                "valid_score": round(score, 4),
             }
         )
-        if cfg.epochs_3c > 1 and score >= best_score:
+        if _is_better_psd_valid(val, score, best_valid, best_score, ptq_score):
             best_score = score
+            best_valid = dict(val)
+            best_source = f"epoch_{ep}_end"
             best_model_state = {k: v.detach().cpu().clone() for k, v in student_model.state_dict().items()}
             best_head_state = {k: v.detach().cpu().clone() for k, v in student_heads.state_dict().items()}
 
-    if best_model_state is not None and best_head_state is not None:
-        student_model.load_state_dict(best_model_state, strict=True)
-        student_heads.load_state_dict(best_head_state, strict=True)
+    student_model.load_state_dict(best_model_state, strict=True)
+    student_heads.load_state_dict(best_head_state, strict=True)
 
     if cfg.gradient_checkpointing:
         _set_gradient_checkpointing(student_model, False)
@@ -462,6 +530,11 @@ def run_stage_3c_qat_bf16_sr(
         "qat_mode": "bf16_sr_full",
         "qat_optimizer": "BF16StochasticAdamW (full-param BF16 W4A16 STE + IEEE-754 stochastic rounding + FP32 heads + cached-teacher exact Self-OPD)",
         "student_dtype": str(student_dtype),
+        "opd_temperature": float(opd_temp),
+        "selected_checkpoint": best_source,
+        "fell_back_to_ptq_valid": bool(best_source == "ptq_valid_floor"),
+        "ptq_valid_score": round(ptq_score, 4),
+        "qat_valid_score": round(_psd_valid_score(final_valid), 4),
         "wall_sec": round(time.perf_counter() - t0, 3),
         "wrapped_modules": n_wrapped,
         "unwrapped_modules": n_unwrapped,
@@ -642,6 +715,41 @@ def run_stage_3c_qat_lora_ste(
     optimizer = torch.optim.AdamW(opt_groups)
     total_opt_steps = sum(math.ceil(len(batches) / cfg.grad_accum) for _, _, batches in epoch_plans)
     scheduler = _make_cosine_scheduler(optimizer, max(1, total_opt_steps), min_ratio=0.10)
+    opd_temp = max(float(cfg.opd_temperature if cfg.opd_temperature is not None else 1.0), 1e-6)
+
+    def _psd_valid_score(val_dict: Dict[str, float]) -> float:
+        return float(
+            val_dict["ptr_exact"]
+            + val_dict["route_acc"]
+            + val_dict["action_acc"]
+            + val_dict.get("s2_seq_exact", 0.0)
+        )
+
+    def _is_better_psd_valid(
+        cand_val: Dict[str, float],
+        cand_score: float,
+        cur_best_val: Dict[str, float],
+        cur_best_score: float,
+        floor_score: float,
+    ) -> bool:
+        if cand_score < floor_score - 1e-9:
+            return False
+        if cand_score > cur_best_score + 1e-6:
+            return True
+        if abs(cand_score - cur_best_score) <= 1e-6:
+            return float(cand_val.get("loss_ar", 0.0)) < float(cur_best_val.get("loss_ar", 0.0))
+        return False
+
+    ptq_score = _psd_valid_score(ptq_valid)
+    best_score = ptq_score
+    best_valid: Dict[str, float] = dict(ptq_valid)
+    best_source = "ptq_valid_floor"
+    best_lora_state: Dict[str, torch.Tensor] = {
+        k: v.detach().cpu().clone() for k, v in student_peft.state_dict().items() if "lora_" in k
+    }
+    best_head_state: Dict[str, torch.Tensor] = {
+        k: v.detach().cpu().clone() for k, v in student_heads.state_dict().items()
+    }
 
     history: List[Dict[str, Any]] = []
     for (ep, n_ep_samples, batches), cache in zip(epoch_plans, epoch_caches):
@@ -653,6 +761,14 @@ def run_stage_3c_qat_lora_ste(
         optimizer.zero_grad(set_to_none=True)
         loss_sum = 0.0
         n_batches = len(batches)
+        ga = max(1, int(cfg.grad_accum))
+        mid_step: Optional[int] = None
+        if n_batches >= 2:
+            cand_mid = ((n_batches // 2) // ga) * ga
+            if cand_mid < 1:
+                cand_mid = ga
+            if cand_mid < n_batches:
+                mid_step = cand_mid
 
         for step_idx, (batch, c_item) in enumerate(zip(batches, cache), start=1):
             input_ids = collate_encoded_batch(batch, trainer.pad_id, device)
@@ -691,7 +807,7 @@ def run_stage_3c_qat_lora_ste(
             if ar_s is not None and y_ar is not None and h_t_ar_cpu is not None:
                 with torch.no_grad():
                     ar_t = F.linear(h_t_ar_cpu.to(device=device, dtype=eval_dtype), t_lm_w, t_lm_b)
-                l_rkl = topk_reverse_kl(ar_s, ar_t, k=cfg.opd_topk)
+                l_rkl = topk_reverse_kl(ar_s, ar_t, k=cfg.opd_topk, temperature=opd_temp)
                 l_ar_gt = F.cross_entropy(ar_s.float(), y_ar)
             else:
                 l_rkl = torch.zeros((), device=device, dtype=torch.float32)
@@ -708,15 +824,55 @@ def run_stage_3c_qat_lora_ste(
                 optimizer.zero_grad(set_to_none=True)
                 scheduler.step()
 
+            if mid_step is not None and step_idx == mid_step:
+                val_mid = trainer.evaluate(student_peft, student_heads, valid_batches, eval_stage2=True)
+                score_mid = _psd_valid_score(val_mid)
+                history.append(
+                    {
+                        "epoch": round(ep - 0.5, 2),
+                        "step": step_idx,
+                        "train_loss": round(loss_sum / max(step_idx, 1), 4),
+                        "valid": val_mid,
+                        "valid_score": round(score_mid, 4),
+                    }
+                )
+                if _is_better_psd_valid(val_mid, score_mid, best_valid, best_score, ptq_score):
+                    best_score = score_mid
+                    best_valid = dict(val_mid)
+                    best_source = f"epoch_{ep}_mid"
+                    best_lora_state = {
+                        k: v.detach().cpu().clone() for k, v in student_peft.state_dict().items() if "lora_" in k
+                    }
+                    best_head_state = {k: v.detach().cpu().clone() for k, v in student_heads.state_dict().items()}
+                student_peft.train()
+                if freeze_s1:
+                    student_heads.eval()
+                else:
+                    student_heads.train()
+
         val = trainer.evaluate(student_peft, student_heads, valid_batches, eval_stage2=True)
+        score = _psd_valid_score(val)
         history.append(
             {
                 "epoch": ep,
+                "step": n_batches,
                 "train_loss": round(loss_sum / max(n_batches, 1), 4),
                 "n_train_samples": n_ep_samples,
                 "valid": val,
+                "valid_score": round(score, 4),
             }
         )
+        if _is_better_psd_valid(val, score, best_valid, best_score, ptq_score):
+            best_score = score
+            best_valid = dict(val)
+            best_source = f"epoch_{ep}_end"
+            best_lora_state = {
+                k: v.detach().cpu().clone() for k, v in student_peft.state_dict().items() if "lora_" in k
+            }
+            best_head_state = {k: v.detach().cpu().clone() for k, v in student_heads.state_dict().items()}
+
+    student_peft.load_state_dict(best_lora_state, strict=False)
+    student_heads.load_state_dict(best_head_state, strict=True)
 
     if cfg.gradient_checkpointing:
         _set_gradient_checkpointing(student_peft, False)
@@ -725,7 +881,7 @@ def run_stage_3c_qat_lora_ste(
     n_unwrapped = _unwrap_peft_base_layers_w4a16_ste(student_peft)
     qat_merged = student_peft.merge_and_unload()
     qat_merged.eval()
-    del student_peft, epoch_caches, t_lm_w, t_lm_b, optimizer, scheduler
+    del student_peft, epoch_caches, t_lm_w, t_lm_b, optimizer, scheduler, best_lora_state, best_head_state
     cleanup_cuda()
 
     stats = {
@@ -733,6 +889,11 @@ def run_stage_3c_qat_lora_ste(
         "qat_mode": "lora_ste",
         "qat_optimizer": f"AdamW (LoRA-STE r={cfg.lora_r} lr={lr_lora_qat:.1e} on W4A16-STE frozen backbone + FP32 heads + cached-teacher exact Self-OPD)",
         "student_dtype": str(eval_dtype),
+        "opd_temperature": float(opd_temp),
+        "selected_checkpoint": best_source,
+        "fell_back_to_ptq_valid": bool(best_source == "ptq_valid_floor"),
+        "ptq_valid_score": round(ptq_score, 4),
+        "qat_valid_score": round(_psd_valid_score(final_valid), 4),
         "wall_sec": round(time.perf_counter() - t0, 3),
         "wrapped_modules": n_wrapped,
         "unwrapped_modules": n_unwrapped,
@@ -1233,14 +1394,21 @@ def run_official_bfcl_experiment(
                 if gc_3c_only or ar_qat_mode == "bf16_sr_full":
                     ar_qat_cfg.gradient_checkpointing = True
                 if qat_micro_batch_size is not None and qat_micro_batch_size > 0:
+                    qbs = int(qat_micro_batch_size)
                     eff_qat = int(ar_qat_cfg.qat_batch_size) * int(ar_qat_cfg.grad_accum)
-                    if eff_qat % int(qat_micro_batch_size) == 0:
-                        ar_qat_cfg.qat_batch_size = int(qat_micro_batch_size)
-                        ar_qat_cfg.grad_accum = max(1, eff_qat // int(qat_micro_batch_size))
+                    ar_qat_cfg.qat_batch_size = qbs
+                    ar_qat_cfg.grad_accum = max(1, eff_qat // qbs)
+                    if eff_qat % qbs != 0:
+                        _log(
+                            f"[{cfg.experiment_name}] WARNING: eff_qat={eff_qat} not divisible by "
+                            f"qat_micro_batch_size={qbs}; using floor-div grad_accum={ar_qat_cfg.grad_accum} "
+                            f"(effective qat batch={qbs * ar_qat_cfg.grad_accum})."
+                        )
                 _log(
                     f"[{cfg.experiment_name}] Fair AR+GBNF Stage-3C W4A16 Self-OPD QAT "
                     f"(mode={ar_qat_mode}, ep={ar_qat_cfg.epochs_3c}, lr={ar_qat_cfg.lr_3c_backbone})..."
                 )
+                ar_qat_oom = False
                 try:
                     ar_qat_trained_gpu, ar_qat_stats = train_ar_gbnf_qat_w4a16(
                         ar_fused_cpu,
@@ -1252,10 +1420,23 @@ def run_official_bfcl_experiment(
                         device=device,
                         qat_mode=ar_qat_mode,
                     )
-                except torch.cuda.OutOfMemoryError:
+                except torch.cuda.OutOfMemoryError as exc:
+                    traceback.clear_frames(exc.__traceback__)
+                    ar_qat_oom = True
+                if ar_qat_oom:
                     cleanup_cuda()
-                    ar_qat_oom_fallback = True
                     fallback_bs = max(1, ar_qat_cfg.qat_batch_size // 2)
+                    if (
+                        ar_qat_mode == "bf16_sr_full"
+                        and fallback_bs == ar_qat_cfg.qat_batch_size
+                        and bool(ar_qat_cfg.gradient_checkpointing)
+                    ):
+                        raise RuntimeError(
+                            f"[{cfg.experiment_name}] AR QAT OOM already at minimum config "
+                            f"(bf16_sr_full, qat_bs={ar_qat_cfg.qat_batch_size}, grad_ckpt=True); "
+                            "refusing identical retry."
+                        )
+                    ar_qat_oom_fallback = True
                     eff_qat = int(ar_qat_cfg.qat_batch_size) * int(ar_qat_cfg.grad_accum)
                     ar_qat_cfg.qat_batch_size = fallback_bs
                     ar_qat_cfg.grad_accum = max(1, eff_qat // fallback_bs)
@@ -1342,9 +1523,13 @@ def run_official_bfcl_experiment(
 
             t3a_m, t3a_h = trainer._clone_frozen_teacher(peft_model, heads)
             _log(f"[{cfg.experiment_name}] Stage 3B ({cfg.train.epochs_3b} ep, lambda_kl={cfg.train.lambda_kl})...")
+            s3b_oom = False
             try:
                 s3b = trainer.run_stage_3b(peft_model, heads, t3a_m, t3a_h, train_samples, valid_samples)
-            except torch.cuda.OutOfMemoryError:
+            except torch.cuda.OutOfMemoryError as exc:
+                traceback.clear_frames(exc.__traceback__)
+                s3b_oom = True
+            if s3b_oom:
                 cleanup_cuda()
                 _log(f"[{cfg.experiment_name}] Stage 3B OOM with grad_ckpt=False -> retrying Stage 3B with grad_ckpt=True")
                 s3b_cfg = copy.deepcopy(cfg.train)
@@ -1384,10 +1569,16 @@ def run_official_bfcl_experiment(
                 if gc_3c_only or resolved_qat_mode == "bf16_sr_full":
                     qat_cfg.gradient_checkpointing = True
                 if qat_micro_batch_size is not None and qat_micro_batch_size > 0:
+                    qbs = int(qat_micro_batch_size)
                     eff_qat = int(qat_cfg.qat_batch_size) * int(qat_cfg.grad_accum)
-                    if eff_qat % int(qat_micro_batch_size) == 0:
-                        qat_cfg.qat_batch_size = int(qat_micro_batch_size)
-                        qat_cfg.grad_accum = max(1, eff_qat // int(qat_micro_batch_size))
+                    qat_cfg.qat_batch_size = qbs
+                    qat_cfg.grad_accum = max(1, eff_qat // qbs)
+                    if eff_qat % qbs != 0:
+                        _log(
+                            f"[{cfg.experiment_name}] WARNING: eff_qat={eff_qat} not divisible by "
+                            f"qat_micro_batch_size={qbs}; using floor-div grad_accum={qat_cfg.grad_accum} "
+                            f"(effective qat batch={qbs * qat_cfg.grad_accum})."
+                        )
                 qat_trainer = PSDTrainer(qat_cfg, encoder, pad_id=pad_id, device=device)
                 _log(
                     f"[{cfg.experiment_name}] Stage 3C W4A16 Self-OPD QAT (mode={resolved_qat_mode}, "
@@ -1395,30 +1586,62 @@ def run_official_bfcl_experiment(
                     f"qat_accum={qat_cfg.grad_accum}, grad_ckpt={qat_cfg.gradient_checkpointing})..."
                 )
                 if resolved_qat_mode == "bf16_sr_full":
+                    s3c_oom = False
                     try:
                         qat_model_gpu, qat_heads_gpu, s3c = run_stage_3c_qat_bf16_sr(
                             qat_trainer, fused_model_cpu, fused_heads_cpu, train_samples, valid_samples
                         )
-                    except torch.cuda.OutOfMemoryError:
+                    except torch.cuda.OutOfMemoryError as exc:
+                        traceback.clear_frames(exc.__traceback__)
+                        s3c_oom = True
+                    if s3c_oom:
                         cleanup_cuda()
-                        _log(
-                            f"[{cfg.experiment_name}] Stage 3C bf16_sr_full OOM -> falling back cleanly to lora_ste"
-                        )
-                        qat_model_gpu, qat_heads_gpu, s3c = run_stage_3c_qat_lora_ste(
-                            qat_trainer, fused_model_cpu, fused_heads_cpu, train_samples, valid_samples
-                        )
-                        s3c["oom_fallback"] = True
-                        resolved_qat_mode = "lora_ste"
+                        need_lora_ste_fallback = False
+                        if qat_cfg.qat_batch_size > 1:
+                            fallback_bs = max(1, qat_cfg.qat_batch_size // 2)
+                            eff_qat = int(qat_cfg.qat_batch_size) * int(qat_cfg.grad_accum)
+                            qat_cfg.qat_batch_size = fallback_bs
+                            qat_cfg.grad_accum = max(1, eff_qat // fallback_bs)
+                            qat_cfg.gradient_checkpointing = True
+                            qat_trainer = PSDTrainer(qat_cfg, encoder, pad_id=pad_id, device=device)
+                            _log(
+                                f"[{cfg.experiment_name}] Stage 3C bf16_sr_full OOM -> retrying bf16_sr_full "
+                                f"with halved micro-batch (qat_bs={qat_cfg.qat_batch_size}, grad_accum={qat_cfg.grad_accum}, grad_ckpt=True)"
+                            )
+                            try:
+                                qat_model_gpu, qat_heads_gpu, s3c = run_stage_3c_qat_bf16_sr(
+                                    qat_trainer, fused_model_cpu, fused_heads_cpu, train_samples, valid_samples
+                                )
+                                s3c["oom_fallback"] = True
+                            except torch.cuda.OutOfMemoryError as exc2:
+                                traceback.clear_frames(exc2.__traceback__)
+                                need_lora_ste_fallback = True
+                        else:
+                            need_lora_ste_fallback = True
+                        if need_lora_ste_fallback:
+                            cleanup_cuda()
+                            _log(
+                                f"[{cfg.experiment_name}] Stage 3C bf16_sr_full OOM at qat_bs={qat_cfg.qat_batch_size} -> falling back cleanly to lora_ste"
+                            )
+                            qat_model_gpu, qat_heads_gpu, s3c = run_stage_3c_qat_lora_ste(
+                                qat_trainer, fused_model_cpu, fused_heads_cpu, train_samples, valid_samples
+                            )
+                            s3c["oom_fallback"] = True
+                            resolved_qat_mode = "lora_ste"
                 elif resolved_qat_mode == "lora_ste":
                     qat_model_gpu, qat_heads_gpu, s3c = run_stage_3c_qat_lora_ste(
                         qat_trainer, fused_model_cpu, fused_heads_cpu, train_samples, valid_samples
                     )
                 else:
+                    s3c_std_oom = False
                     try:
                         qat_model_gpu, qat_heads_gpu, s3c = qat_trainer.run_stage_3c_qat(
                             fused_model_cpu, fused_heads_cpu, train_samples, valid_samples
                         )
-                    except torch.cuda.OutOfMemoryError:
+                    except torch.cuda.OutOfMemoryError as exc:
+                        traceback.clear_frames(exc.__traceback__)
+                        s3c_std_oom = True
+                    if s3c_std_oom:
                         cleanup_cuda()
                         fallback_bs = max(1, qat_cfg.qat_batch_size // 2)
                         eff_qat = int(qat_cfg.qat_batch_size) * int(qat_cfg.grad_accum)
