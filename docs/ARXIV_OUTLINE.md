@@ -14,7 +14,7 @@
 4. **Method: Pointer-Slot Decoding (PSD)** — Causal ordering, `2 MB` pointer + margin-aware cascade MLP, Single-KV slot-bound decoding, Joint KL-anchored FT + Self-OPD QAT, Counterfactual permutation protocol.
 5. **Cross-Domain & Multi-Scale Experimental Setup**
    - **Domains (3 Locked Benchmarks):**
-     - **(1) Multi-Entity Device Control:** edge companion runtime zero-leakage suite (read-only aggregate import; `eval_120` 10-tool + `eval_500` 17-tool).
+     - **(1) Multi-Entity Device Control:** `vesta-edge-brain` zero-leakage suite (read-only aggregate import; `eval_120` 10-tool + `eval_500` 17-tool).
      - **(2) Large / Near-Neighbor Tool Catalogs:** BFCL (ICML 2025) / MCP-Bench (`arXiv:2508.20453`) / MCP-Atlas (`arXiv:2602.00933`) tool + argument benchmarks.
      - **(3) GUI Grounding / UI Element Control:** DOM / Accessibility Tree element catalogs, explicitly contrasting with and extending pure-pointer *GUI-JEV* (`arXiv:2611.35786`) to free-argument UI actions (e.g., `type(...)`, `select(...)`, multi-step form slots).
    - **Scales:** Edge (`0.3B`, `0.8B`) + Mid-Size (`4B` / `7B-8B`).

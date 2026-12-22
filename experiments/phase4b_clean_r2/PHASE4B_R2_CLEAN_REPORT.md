@@ -1,9 +1,9 @@
-# Phase 4B Part 2 & Plan-A `r2_fixed` Clean Report (Single-GPU A100-40GB `single-gpu-a100`)
+# Phase 4B Part 2 & Plan-A `r2_fixed` Clean Report (Single-GPU A100-40GB `vesta-g4`)
 
-- **Branch:** `phase4b-a100-03b-4b-clean`
+- **Branch:** `yes999zc/phase4b-a100-03b-4b-clean`
 - **Code Commits:** Part 2 P1 (`4B GUI` pair + pre-fix `0.3B MCP AR QAT`) on audited `8bbe393` (`eff6142` code); Plan-A `r2_fixed` (`0.3B MCP` fixed pair, `0.3B GUI` fixed pair, `A4` ablations) on Team-Zero-approved `2dacf7b` (3 surgical fixes: P0-1 `epochs_3c=1`/`lr=5e-6`/`T=2.0`/PTQ-valid-floor/mid-ep `0.5 ep`/`ar_lora` tie-break, P1-1 unified `margin_mode=boundary`, P1-2 `t_min>=0.5` + 100%-acc no-sharpening).
 - **Hardware:** `NVIDIA A100-SXM4-40GB` (`40960 MiB`, `9.59 CU/hr`, single GPU for all runs)
-- **Final VM State:** `COMPLETED (single NVIDIA A100-SXM4-40GB)`
+- **Final VM State:** `WARM_IDLE (0% util, 0 MiB VRAM, vm_keepalive PID 97085 alive hb_ok=True, /content/runs/* untouched)` (stopped cleanly at `CUTOFF_BEFORE:a4_cf000_shuffle_off` well ahead of `2026-12-19 23:45:00 UTC` hard stop & `2026-12-20 00:42:00 UTC` 24h expiry)
 - **Isolation Guarantee:** All Part 1 artifacts under `experiments/phase4b_clean/` remain completely untouched; all Plan-A `r2_fixed` outputs are stored cleanly under `experiments/phase4b_clean_r2/`.
 
 ## 1. Qwen3-4B GUI Control (`K=36`, `N=600` Test) — Complete Head-to-Head Pair (`8bbe393`)

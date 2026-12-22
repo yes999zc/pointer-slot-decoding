@@ -28,6 +28,7 @@ experiments/**/*.jsonl
 
 # LaTeX build artifacts
 paper/*.pdf
+paper/zh/*.pdf
 !paper/figures/*.pdf
 paper/*.aux
 paper/*.bbl
@@ -38,6 +39,15 @@ paper/*.toc
 paper/*.fdb_latexmk
 paper/*.fls
 paper/*.synctex.gz
+paper/zh/*.aux
+paper/zh/*.bbl
+paper/zh/*.blg
+paper/zh/*.log
+paper/zh/*.out
+paper/zh/*.toc
+paper/zh/*.fdb_latexmk
+paper/zh/*.fls
+paper/zh/*.synctex.gz
 
 # OS / IDE
 .DS_Store

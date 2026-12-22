@@ -1,3 +1,5 @@
+> **归档提示 / Archive Notice：** 本文档为 `v1.1.1` 归档版本；最新硬化版请阅读 **[Pointer-Slot-Decoding 中文精读版 v1.2](Pointer-Slot-Decoding_中文精读版_v1.2.md)**（含 Phase 13 全量对照与 Phase 14 纯 MLX 4-bit 端侧结果）。
+
 # Pointer-Then-Slot：通过单 KV 因果执行桥接决策模型与受限解码
 
 **英文原标题**：*Pointer-Then-Slot: Bridging Decision Models and Constrained Decoding via Single-KV Causal Execution*  

@@ -1,9 +1,9 @@
 {
   "schema": "phase4b_clean_consolidated_v1",
   "source_commit": "eff61426e3d5d528abcf043684ac7068df07f0b9",
-  "branch": "phase4b-a100-03b-4b-clean",
+  "branch": "yes999zc/phase4b-a100-03b-4b-clean",
   "hardware": {
-    "session_name": "single-gpu-a100",
+    "session_name": "vesta-g4",
     "gpu_name": "NVIDIA A100-SXM4-40GB",
     "vram_mib": 40960,
     "rate_cu_per_hr": 9.59,
@@ -13,7 +13,7 @@
     "session_total_cu": 223.38,
     "hard_cu_cap": 228.0,
     "hard_time_stop_utc": "2026-12-19 00:50:00 UTC",
-    "final_status": "COMPLETED (single NVIDIA A100-SXM4-40GB)"
+    "final_status": "WARM_IDLE (0% util, 6 MiB VRAM, vm_keepalive PID 1543 alive hb_ok=True)"
   },
   "audit_summary": {
     "all_invariants_passed": true,

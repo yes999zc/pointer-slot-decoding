@@ -15,6 +15,7 @@ Core abstractions:
 from __future__ import annotations
 
 import json
+import math
 import re
 import time
 from dataclasses import dataclass, field
@@ -678,6 +679,7 @@ class SlotDecodeResult:
     latency_ms: float = 0.0
     kv_seq_len: Optional[int] = None
     past_key_values: Any = None
+    token_logprobs: List[float] = field(default_factory=list)
 
 
 def _sync_device(device: torch.device) -> None:
@@ -832,6 +834,7 @@ class SingleKVSlotDecoder:
         *,
         header_prefix: str = "",
         device: Optional[torch.device] = None,
+        record_logprobs: bool = False,
     ) -> SlotDecodeResult:
         """Deterministically inject immutable slot prefixes into ``past_key_values`` and decode each slot."""
         dev = device if device is not None else next(model.parameters()).device
@@ -843,6 +846,7 @@ class SingleKVSlotDecoder:
         interventions = 0
         full_parts: List[str] = []
         slot_outputs: Dict[int, str] = {}
+        token_logprobs: List[float] = []
         kv = past_key_values
         last_logits: Optional[torch.Tensor] = None
 
@@ -887,6 +891,9 @@ class SingleKVSlotDecoder:
                 n_gen += 1
                 if nxt_id == self.eos_id:
                     break
+                if record_logprobs:
+                    probs = torch.softmax(last_logits.float(), dim=-1)
+                    token_logprobs.append(math.log(max(float(probs[nxt_id].item()), 1e-9)))
                 gen_ids.append(nxt_id)
                 last_logits, kv = self._advance_kv(model, kv, [nxt_id], dev)
 
@@ -908,6 +915,7 @@ class SingleKVSlotDecoder:
             latency_ms=round((time.perf_counter() - t0) * 1000.0, 2),
             kv_seq_len=_get_kv_seq_len(kv),
             past_key_values=kv,
+            token_logprobs=token_logprobs,
         )
 
     @torch.no_grad()

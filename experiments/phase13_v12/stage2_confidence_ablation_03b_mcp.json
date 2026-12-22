@@ -1,0 +1,82 @@
+{
+  "checkpoint": "oss_models/mnn-pocket-0.3b-mcp-psd (BF16 fused_model + fused_heads)",
+  "benchmark": "bfcl_mcp",
+  "split": {
+    "seed": 42,
+    "n_valid": 480,
+    "n_test": 600
+  },
+  "device": "mps",
+  "dtype": "torch.bfloat16",
+  "wall_sec": 317.56,
+  "shared_metrics": {
+    "n_total": 600,
+    "n_exec": 390,
+    "n_abstain": 150,
+    "n_counterfactual": 150,
+    "n_escalate": 60,
+    "n_parallel": 97,
+    "tool_id_exact_pct": 82.17,
+    "raw_stage1_id_exact_pct": 82.5,
+    "parsed_stage2_id_exact_pct": 82.17,
+    "arg_exact_pct": 75.64,
+    "e2e_exact_pct": 74.83,
+    "near_neighbor_error_pct": 0.0,
+    "near_neighbor_share_of_errors_pct": 0.0,
+    "hallucination_rate_pct": 0.0,
+    "abstention_acc_pct": 100.0,
+    "counterfactual_acc_pct": 100.0,
+    "escalation_acc_pct": 6.67,
+    "parallel_exact_pct": 73.2
+  },
+  "modes": {
+    "none_stage1_only": {
+      "n": 600,
+      "acc_pct": 74.83,
+      "brier": 0.1818,
+      "ece": 0.1376,
+      "nll": 0.5677,
+      "mean_conf": 0.8859,
+      "coverage_at_5pct_error_pct": 13.83,
+      "coverage_at_3pct_error_pct": 9.67,
+      "coverage_at_1pct_error_pct": 8.0,
+      "confident_error_rate_09_all_pct": 11.33,
+      "coverage_at_09_pct": 69.5,
+      "error_rate_within_09_pct": 16.31,
+      "n_high_conf_09": 417,
+      "n_high_conf_09_errors": 68
+    },
+    "geom_mean": {
+      "n": 600,
+      "acc_pct": 74.83,
+      "brier": 0.176,
+      "ece": 0.1288,
+      "nll": 0.5431,
+      "mean_conf": 0.8772,
+      "coverage_at_5pct_error_pct": 15.33,
+      "coverage_at_3pct_error_pct": 12.5,
+      "coverage_at_1pct_error_pct": 11.0,
+      "confident_error_rate_09_all_pct": 7.67,
+      "coverage_at_09_pct": 61.17,
+      "error_rate_within_09_pct": 12.53,
+      "n_high_conf_09": 367,
+      "n_high_conf_09_errors": 46
+    },
+    "seq_prod": {
+      "n": 600,
+      "acc_pct": 74.83,
+      "brier": 0.1781,
+      "ece": 0.0948,
+      "nll": 0.5444,
+      "mean_conf": 0.7908,
+      "coverage_at_5pct_error_pct": 20.33,
+      "coverage_at_3pct_error_pct": 11.83,
+      "coverage_at_1pct_error_pct": 2.83,
+      "confident_error_rate_09_all_pct": 6.0,
+      "coverage_at_09_pct": 41.33,
+      "error_rate_within_09_pct": 14.52,
+      "n_high_conf_09": 248,
+      "n_high_conf_09_errors": 36
+    }
+  }
+}

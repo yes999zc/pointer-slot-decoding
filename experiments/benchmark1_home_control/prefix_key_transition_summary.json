@@ -1,7 +1,7 @@
 {
   "benchmark": "benchmark1_home_control_prefix_key_transition",
   "import_mode": "read_only_aggregate",
-  "privacy_guarantee": "Strictly anonymized aggregate numbers imported read-only from edge companion runtime real 4-bit C++ MNN and pure-MLX evaluation reports (v3.10, v3.11, v3.11b). Zero private household entity IDs or raw utterances.",
+  "privacy_guarantee": "Strictly anonymized aggregate numbers imported read-only from VestaBrain real 4-bit C++ MNN and pure-MLX evaluation reports (v3.10, v3.11, v3.11b). Zero private household entity IDs or raw utterances.",
   "hardware": {
     "apple_silicon_host": "Apple Silicon CPU (C++ MNN 4-bit, --threads 8 --precision low --warm-prefix --attn-opt 0) & pure-MLX zero-PyTorch runtime",
     "x86_edge_nas": "Intel N100 4C/4T Linux x86_64 pure-CPU deployment"

@@ -1,6 +1,6 @@
 """Domain-agnostic calibrated pointer slot selection policy (valid-only fitting).
 
-Generalizes the multi-slot selection policy from the reference edge runtime to arbitrary
+Generalizes the multi-slot selection policy from ``vesta-edge-brain`` to arbitrary
 candidate catalogs using ``Candidate.group_id`` and generic action names:
   - ``action_tau_offset``: per-action additive threshold margin over base ``tau``.
   - ``count_tau_deltas``: additive margin buckets ``[[min_candidates, delta], ...]``
@@ -54,7 +54,7 @@ class PointerSelectionPolicy:
 
     @classmethod
     def from_dict(cls, d: Dict[str, Any]) -> "PointerSelectionPolicy":
-        # Accept both canonical keys and legacy reference edge runtime keys
+        # Accept both canonical keys and legacy vesta-edge-brain keys
         offsets = d.get("action_tau_offset")
         if offsets is None:
             offsets = d.get("tool_tau_offset") or {}

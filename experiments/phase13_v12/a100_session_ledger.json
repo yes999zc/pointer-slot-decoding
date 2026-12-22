@@ -1,0 +1,25 @@
+{
+  "session": "psd-v12-a100",
+  "gpu_type": "A100",
+  "status": "CU_CAP_REACHED",
+  "keep_alive": true,
+  "start_cu": 1802.71,
+  "end_cu": 1759.04,
+  "net_cu_burned": 43.67,
+  "session_cu_cap": 45.0,
+  "post_stop_rate": 0.0,
+  "post_stop_active": 0,
+  "wall_hours": 4.065,
+  "verified_artifacts": {
+    "/content/psd_v12_opt1/track3/fair_ar_qat_mcp_gui/qwen3_4b_mcp_ar_qat/results_summary.json": {
+      "local_path": "experiments/phase13_v12/track3_4b_mcp_ar_qat_plana/qwen3_4b_mcp_ar_qat/results_summary.json",
+      "sha256": "998c10dc4660bf4503458ab04d01e1782b1e141b43743005d6956f5a1d11c946",
+      "verified": "true"
+    },
+    "/content/psd_v12_opt1/track4/compiled_grammar_benchmark.json": {
+      "local_path": "experiments/phase13_v12/track4_compiled_grammar_bench/compiled_grammar_benchmark.json",
+      "sha256": "18976749ab6070dd48745bda93d1341e557fbb16e8f8182b7a06a77735baecc5",
+      "verified": "true"
+    }
+  }
+}

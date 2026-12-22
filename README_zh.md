@@ -9,7 +9,7 @@
 <p>
   <a href="https://psd.bakeyzhang.dev"><img src="https://img.shields.io/badge/Project_Page-psd.bakeyzhang.dev-0F766E.svg?logo=githubpages&logoColor=white" alt="项目主页"></a>
   <a href="https://doi.org/10.5281/zenodo.25436807"><img src="https://zenodo.org/badge/github/1503899180.svg" alt="Zenodo DOI"></a>
-  <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.1/Pointer-Slot-Decoding_arXiv_v1.1.1_PubFigs.pdf"><img src="https://img.shields.io/badge/Paper_PDF-v1.1.1-0072B2.svg?logo=adobeacrobatreader&logoColor=white" alt="论文 PDF v1.1.1"></a>
+  <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.0/paper_en.pdf"><img src="https://img.shields.io/badge/Paper_PDF-v1.2.0-0072B2.svg?logo=adobeacrobatreader&logoColor=white" alt="论文 PDF v1.2.0"></a>
   <a href="#arxiv-status"><img src="https://img.shields.io/badge/arXiv-In_Progress-B31B1B.svg?logo=arxiv&logoColor=white" alt="arXiv 进行中"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-2563EB.svg" alt="Apache-2.0 协议"></a>
 </p>
@@ -17,12 +17,12 @@
 <p>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.11%2B-3776AB.svg?logo=python&logoColor=white" alt="Python 3.11+"></a>
   <a href="#main-results"><img src="https://img.shields.io/badge/Verified_Scales-0.3B_%26_4B-4F46E5.svg" alt="实证规模 0.3B & 4B"></a>
-  <a href="#quickstart"><img src="https://img.shields.io/badge/Pytest-106_Passed-16A34A.svg?logo=pytest&logoColor=white" alt="Pytest 106 项通过"></a>
+  <a href="#quickstart"><img src="https://img.shields.io/badge/Pytest-128_Passed-16A34A.svg?logo=pytest&logoColor=white" alt="Pytest 128 项通过"></a>
   <a href="https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp"><img src="https://img.shields.io/badge/Hugging_Face-0.3B_MCP_Live-16A34A.svg?logo=huggingface&logoColor=white" alt="Hugging Face 0.3B MCP 已上线"></a>
   <a href="https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp"><img src="https://img.shields.io/badge/ModelScope-0.3B_MCP_Live-0F766E.svg" alt="ModelScope 0.3B MCP 已上线"></a>
 </p>
 
-**[项目展示页](https://psd.bakeyzhang.dev) · [论文 PDF（`v1.1.1`）](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.1/Pointer-Slot-Decoding_arXiv_v1.1.1_PubFigs.pdf) · [HF 权重](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp) · [ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp) · [核心亮点](#why-psd) · [方法架构](#architecture) · [主要结果](#main-results) · [科学边界](#honest-scientific-boundaries) · [快速上手](#quickstart) · [引用信息](#citation)**
+**[项目展示页](https://psd.bakeyzhang.dev) · [英文 PDF（`v1.2.0`）](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.0/paper_en.pdf) · [中文 PDF（`v1.2.0`）](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.0/paper_zh.pdf) · [Release `v1.2.0`](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.0) · [HF 权重](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp) · [HF MLX 4-bit](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp-mlx-4bit) · [ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp) · [核心亮点](#why-psd) · [主要结果](#main-results) · [科学边界](#honest-scientific-boundaries) · [快速上手](#quickstart) · [引用信息](#citation)**
 
 <br/>
 
@@ -37,9 +37,11 @@
 <a id="news"></a>
 ## 动态与路线图
 
-- **`2026-12-20` · 开源权重正式上线（`0.3B MCP + PSD`，Apache-2.0）与 `v1.1.1` 发布：** 验证版 `MNN-Pocket-0.3B` 权重（`BF16` + `W4A16` + `2.04 MB` FP32 双外部头）现已同步上线 **[Hugging Face](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp)** 与 **[ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp)**（L4 实测复现 `74.67%` BF16 / `70.00%` W4A16 E2E、`0.00%` 幻觉、`100.00%` 拒答；Apple Silicon MPS 实机 `demo.py` 0-token 拒答早退 `105–126 ms`），并同步发布更新版 [论文 PDF（`v1.1.1`）](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.1/Pointer-Slot-Decoding_arXiv_v1.1.1_PubFigs.pdf)、概念 DOI [`10.5281/zenodo.25436807`](https://doi.org/10.5281/zenodo.25436807) 与 [中文精读版全文](paper/zh/Pointer-Slot-Decoding_中文精读版_v1.1.md)。
-- **`2026-12-20` · 双语学术项目主页上线：** 交互式实验对比表、7 图灯箱与一键中英切换，访问 **[psd.bakeyzhang.dev](https://psd.bakeyzhang.dev)**。
-- **`进行中` · arXiv 预印本投稿（`cs.CL` / `cs.LG`）：** 干净的 `pdflatex` 投稿源码包已就绪，诚挚欢迎合格学者背书（[详情](#arxiv-status)）。
+- **`2026-12-22` · 发布 `v1.2.0` — 顶会级硬化论文、Phase 13 全量对照与 Phase 14 纯 MLX 4-Bit 端侧包（[Release `v1.2.0`](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.0)）：**
+  - **Phase 13 硬化完结（`0` 延期消融）：** 补齐全部 15 组同卡 A100/L4 消融、0.3B MCP 三随机种子方差研究（总体 E2E 持平 `71.78±6.02% vs. 72.00±6.44%`，PSD 非升级领先 `78.95% vs. 75.68%` 且翻转率降 `1.49×`）、同构 Plan-A 4B AR QAT 对照（`95.17%` vs. `97.17%` PSD QAT，翻转降 `3.18×`）、编译级 C++ `xgrammar==0.2.9` 延迟对照（MCP `1.21×` / GUI `2.03×` / 拒答 `3.52×`，Eager A100 拐点 `2.31–2.33` tok）、预算对齐 `0.3B`/`4B` 官方 BFCL v4（`37.61%` / `60.08%`）以及零成本阶段 2 序列似然校准（PSD 内部 4B ECE 降 **`7.46×`**，`0.3431 → 0.0460`）。直接下载 [英文 `v1.2.0` PDF](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.0/paper_en.pdf)、[中文 `v1.2.0` PDF](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.0/paper_zh.pdf) 与 [中文精读版（`v1.2`）](paper/zh/Pointer-Slot-Decoding_中文精读版_v1.2.md)（`12` 份自动生成表格、`8` 张矢量 PDF 图）。
+  - **Phase 14 独立纯 MLX 4-Bit 端侧包正式上线：** 零 PyTorch 真实打包 4-bit MLX 权重包同步上线 **[Hugging Face](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp-mlx-4bit)** 与 **[ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp-mlx-4bit)**（[`mlx_runtime.py`](src/ptrslot/backends/mlx_runtime.py)、[`export_mlx_4bit.py`](scripts/export_mlx_4bit.py)、[`demo_mlx_4bit.py`](examples/demo_mlx_4bit.py)、[`EDGE_MLX_BENCH_REPORT.md`](docs/EDGE_MLX_BENCH_REPORT.md)）——核心包仅 **`169.15 MiB`**（`N=600` 占用 `428.4 MiB` RSS + `1,166.6 MiB` Metal 峰值），PTQ-floor 实测 `68.83%` E2E（工具 ID `80.50%`、拒答 `100.00%`、幻觉 `0.00%`、与 MPS 一致率 `96.88%`），并给出 M2 Ultra 同硬件 4-bit 延迟拐点（约 `~5–6` tokens，双工具并行提速 `1.10×`）。
+- **`2026-12-20` · 开源权重正式上线（`0.3B MCP + PSD`，Apache-2.0）与 `v1.1.1` 发布：** 验证版 `MNN-Pocket-0.3B` 权重（`BF16` + `W4A16` + `2.04 MB` FP32 双外部头）同步上线 **[Hugging Face](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp)** 与 **[ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp)**，配套概念 DOI [`10.5281/zenodo.25436807`](https://doi.org/10.5281/zenodo.25436807) 与双语主页 **[psd.bakeyzhang.dev](https://psd.bakeyzhang.dev)**。
+- **`进行中` · arXiv 预印本投稿（`cs.CL` / `cs.LG`）：** 干净的 `v1.2` `pdflatex` 投稿源码包已验证通过，诚挚欢迎合格学者背书（[详情](#arxiv-status)）。
 
 ---
 
@@ -48,11 +50,12 @@
 
 当前 LLM 智能体的结构化执行长期割裂为两条路线：**仅预填充决策模型**（极快、0 输出 token，但无法输出自由 JSON 参数或重复多工具链）与**自回归语法受限解码**（`AR+GBNF` / Trie — 语法合法，但在小模型上面临严重的近邻前缀混淆、目录排列翻转与 4-bit 量化脆弱性）。**PSD 在单个标准因果骨干与同一份共享 KV 缓存中将二者合二为一：**
 
-| 评估维度 | PSD 核心表现 | 实证范围 |
+| 评估维度 | PSD 核心表现（`v1.2` 实证） | 实证范围 |
 | :--- | :--- | :--- |
-| **大型近邻工具目录（`K = 32–36`）** | `0.3B` MCP QAT 领先 **`+10.50 pp`**（`75.50%` vs. `65.00%`）· `4B` MCP QAT 达 **`97.17%`**（较无保底 AR QAT `+6.17 pp`；较最优未退化 AR PTQ `96.83%` 持平略优且翻转降至 `2.17%` vs. `3.61%`）· `4B` GUI QAT 非升级 **`100.00%`**（`540/540`）、翻转率 **`0.00%`** | `MNN-Pocket-0.3B` 与 `Qwen3-4B`，`A100-40GB` |
-| **热执行提速与 0-Token 早退** | 热 GUI 执行提速 **`2.36×–2.58×`**（`4B` 阶段 2 平均仅 `2.97` vs. `11.88` tokens）· 跨全任务热拒答早退提速 **`3.05×–3.42×`**（**0 个解码 token**） | 同步三切片延迟（`torch.cuda.synchronize`） |
-| **真实打包 4-Bit 端侧运行** | 磁盘仅 **`169.14 MB`** · 峰值 RSS `395.69 MB` · 热 p50 **`51.55 ms`** · 修复后 E2E **`98.33%`**（实体 `100.00%`、翻转 `0.00%`）· C++ MNN **`99.2%`**（异构 `25/25`） | 真实打包 4-bit Apple MLX 与 C++ MNN CPU |
+| **大型近邻工具目录（`K = 32–36`）** | **4B MCP QAT `97.17%`** vs. 同构 Plan-A 4B AR QAT `95.17%`（`+2.00 pp`，`p=0.0712`；**翻转率降 `3.18×`** `2.17% vs. 6.89%`）· **0.3B MCP 3-Seed QAT** 总体 E2E 持平（`71.78±6.02% vs. 72.00±6.44%`），非升级（`78.95% vs. 75.68%`）、工具 ID（`82.67% vs. 77.78%`）、拒答（`98.44% vs. 79.11%`）全面领先且**翻转率降 `1.49×`**（`-33.1%`）· **4B GUI QAT 非升级 `100.00%`**（`540/540`）、翻转 **`0.00%`** | `MNN-Pocket-0.3B` 与 `Qwen3-4B`，`A100-40GB` |
+| **编译级 C++ XGrammar 与 0-Token 早退** | 对照编译级 C++ `xgrammar==0.2.9` 实测 MCP **`1.21×`** · GUI **`2.03×`** · 拒答 **`3.52×`**（A100 盈亏平衡 `2.31–2.33` tok）· 对照 Python GBNF 实测 GUI `2.36×–2.58×`、拒答 `3.05×–3.42×` | 同步三切片延迟 + `xgrammar==0.2.9` |
+| **零成本阶段 2 似然校准** | 4B BFCL 上 PSD 内部 ECE 压降 **`7.46×`**（`0.3431 → 0.0460`，`Err@0.9 37.24% → 5.63%`，`Cov@≤5% 0.00% → 27.10%`，`seq_prod`）；严苛 `Cov@≤1%` 尾部 `geom_mean` 占优（4B `7.77% > 4.41%`；0.3B `11.00% > 2.83%`） | 零重训阶段 2 对数概率校准 |
+| **真实打包 4-Bit 端侧运行** | **独立纯 MLX MCP（`K=32`，零 PyTorch）：** **`169.15 MiB`** 部署包 · `428.4 MiB` RSS + `1,166.6 MiB` Metal 峰值 · `68.83%` PTQ-floor E2E · M2 Ultra 拐点 `~5–6` tok（双工具并行 **`1.10×`**）· **智能家居 MLX `98.33%`**（实体翻转 `0.00%` / E2E 翻转 `2.50%`）· **C++ MNN `99.2%`**（异构 `25/25`） | 真实打包 4-bit Apple MLX 与 C++ MNN CPU |
 | **零幻觉与极低开销** | 全行 **`0.00%`** 越界实体幻觉 · 零自定义 2D 掩码 · 零词表扩展 · FP32 外部头极轻（`0.3B` 仅 **`2.04 MB`**；`4B` 仅 **`5.90 MB`** / `0.0367%`） | 全部 4 大领域（`0.3B` 与 `4B`） |
 
 <details>
@@ -92,27 +95,34 @@ PSD 直接运行在标准因果解码器（`MNN-Pocket-0.3B`、`Qwen3-4B`）之�
 <a id="main-results"></a>
 ## 主要结果
 
-下文全部数值与 [`paper/tables/*.tex`](paper/tables/) 及 [`paper/tables/generated_macros.tex`](paper/tables/generated_macros.tex) 保持 **100% 字节级一致**（`v1.0_Clean_03B_4B` 干净评测范围：零 `8B` 行、零提示泄露，全部受限与 PSD 行均为 `0.00%` 幻觉）。
+下文全部数值与 [`paper/tables/*.tex`](paper/tables/)（`12` 份自动生成 `.tex` 文件）及 [`paper/tables/generated_macros.tex`](paper/tables/generated_macros.tex) 保持 **100% 字节级一致**（`v1.2_Hardened_03B_4B` 实证范围：Phase 4B + Phase 13 Route A/B + Phase 14 MLX；零 `8B` 行、零提示泄露，全部受限与 PSD 行均为 `0.00%` 幻觉）。
 
-### 核心指标总览（W4A16 QAT 与真实 4-Bit 端侧）
+### 核心指标总览（`v1.2` W4A16 QAT 与真实打包 4-Bit 端侧）
 
 | 基准与模型规模 | 硬件 / 量化模式 | `PSD` 总体（非升级） | `AR+GBNF` 总体（非升级） | `PSD` vs. `AR` 差值 | 3-Seed 翻转（`PSD` / `AR`） | 热延迟提速（执行 / 拒答） |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **MCP（`K=32`）· 0.3B** | A100 · W4A16 QAT† | **75.50%**（`81.48%`） | 65.00%（`72.22%`） | **`+10.50 pp`** | **11.22%** / 15.06% | `0.97×` / **`3.05×`** |
-| **MCP（`K=32`）· 4B** | A100 · W4A16 QAT† | **97.17%**（`96.85%`） | 91.00%§（`90.00%`） | **`+6.17 pp`**§ | **2.17%** / 7.78% | `1.13×` / **`3.22×`** |
+| **MCP（`K=32`）· 0.3B（3-Seed）** | A100 · W4A16 QAT†（`{42,43,44}`） | 71.78±6.02%（**`78.95±6.06%`**） | 72.00±6.44%（`75.68±3.34%`） | 总体持平 / 非升级 **`+3.27 pp`** | **10.59%** / 15.84%（**`1.49×`**） | `0.97×` / **`3.05×`**（`s=42`） |
+| **MCP（`K=32`）· 4B（Plan-A）** | A100 · W4A16 QAT†（Track 3） | **97.17%**（`96.85%`） | 95.17%§（`94.63%`） | **`+2.00 pp`**（`p=0.0712`）§ | **2.17%** / 6.89%（**`3.18×`**） | **`1.21×`** XGr / **`3.52×`** XGr |
 | **GUI（`K=36`）· 0.3B** | A100 · W4A16 QAT† | **88.00%**（`97.78%`） | 81.00%（`90.00%`） | **`+7.00 pp`** | **1.61%** / 2.50% | **`2.58×`** / **`3.25×`** |
-| **GUI（`K=36`）· 4B** | A100 · W4A16 QAT† | 95.17%（**`100.00%`**） | **98.50%**‡（`98.33%`） | 非升级 **`+1.67 pp`** | **0.00%** / 1.00% | **`2.36×`** / **`3.20×`** |
-| **智能家居 `eval_120` · 0.3B** | **真实 4-bit MLX** | **98.33%** 修复后（`95.00%` 原始） | — | 实体 **`100.00%`** | **0.00%** 翻转 | **`51.55 ms`**（磁盘 `169.14 MB`） |
+| **GUI（`K=36`）· 4B** | A100 · W4A16 QAT† | 95.17%（**`100.00%`**） | **98.50%**‡（`98.33%`） | 非升级 **`+1.67 pp`** | **0.00%** / 1.00% | **`2.03×`** XGr / **`3.52×`** XGr |
+| **MCP（`K=32`）· 0.3B 端侧** | **纯 MLX 4-bit（M2 Ultra）** | **68.83%**（PTQ-floor*，ID `80.50%`） | 同硬件 4-bit AR 对照 | 与 MPS 一致 `96.88%` | 拒答 `100.0%` / 幻觉 `0.00%` | 并行 **`1.10×`**（拐点 `~5–6` tok） |
+| **智能家居 `eval_120` · 0.3B** | **真实 4-bit MLX** | **98.33%** 修复后（`95.00%` 原始） | — | 实体 **`100.00%`** | **0.00%** 实体（`2.50%` E2E） | **`51.55 ms`**（磁盘 `169.14 MB`） |
 | **智能家居 `eval_500` · 0.3B** | **真实 4-bit C++ MNN** | **99.2%**（异构 `25/25`） | — | 幻觉 **`0.00%`** | **0.0%** 同房间误报 | `278.89 ms` @ `N=60` CPU |
 
-> **† 量化来源披露：** CUDA W4A16 行均采用 `simulated_bf16_fake_quant`（group-64 仿射伪量化，`is_real_int4_kernel=False`）与纯 Python 参考语法掩码；真实打包 4-bit 硬件内核（`is_real_int4_kernel=True`）由 Apple MLX 与 C++ MNN 端侧实测独立验证。  
-> **§ 4B MCP 无保底 QAT 协议透明披露：** `0.3B` 采用了 Plan-A 验证集保底（`ptq_valid_floor`，commit `2dacf7b`），而 `4B` 跑在同条件无保底协议（`eff6142`）下，`AR+GBNF QAT` 从 PTQ `96.83%` 过拟合退化至 `91.00%`，`PSD QAT` 则单调升至 `97.17%`。即使对比未退化的最优 `AR+GBNF PTQ`（`96.83%`，即加保底后 4B AR QAT 可守住的水平），`PSD QAT` 仍持平略优（`+0.34 pp`），同时将 3-Seed 翻转率压降至 **`2.17%`**（vs. `3.61%`）并实现 **`3.22×`** 热拒答早退。  
-> **‡ 非升级切片（`N=540`）：** 在 `4B` GUI 上，`AR+GBNF QAT` 依靠对 2 组固定合成 `escalate` 模板（`N=60`）的 `100.00%` 记忆领跑总体（`98.50%`），而 `PSD QAT` 在真实执行与拒答查询上取得 **`100.00%`（`540/540`）**、**`0.00%`** 翻转率与 **`0.0065`** OOF ECE。
+> **† 量化来源与编译级语法对照：** CUDA W4A16 行均采用 `simulated_bf16_fake_quant`（group-64 仿射伪量化，`is_real_int4_kernel=False`）。Track 4 在 `Qwen3-4B` 上对照编译级 C++ **`xgrammar==0.2.9`** 给出标准 token 对齐延迟投影：**`1.21×`** MCP、**`2.03×`** GUI、**`3.52×`** 拒答（A100 盈亏平衡 `2.31–2.33` tokens；明确不将未训练基座空对象 `{}` 的 `4.82×` 异常值作为主结论）。真实打包 4-bit 内核（`is_real_int4_kernel=True`）由独立纯 MLX（`169.15 MiB`，零 PyTorch）与 C++ MNN 实测验证。  
+> **§ 4B MCP Track 3 同构 Plan-A 对照：** 为 4B `AR+GBNF QAT` 补齐同构 Plan-A 护栏（`epochs_3c=1`、`lr=5e-6`、`T=2.0`、`ptq_valid_floor`）后，其 E2E 从无保底的 `91.00%` 回升至 **`95.17%`**（非升级 `94.63%`，Arg-EM `98.72%`）。对照该公平基线，4B `PSD QAT`（`97.17%`）仍保持 `+2.00 pp` 优势（配对 McNemar `p=0.0712`）、**3-Seed 翻转率低 `3.18×`**（`2.17%` vs. `6.89%`）且拒答 `100.00%` vs. `84.00%`，而 4B AR QAT 在参数 EM 上占优（`98.72%` vs. `95.64%`，`p=0.0095`）。  
+> **‡ 非升级切片（`N=540`）与 0.3B 三随机种子说明：** 在 `0.3B` MCP 上，三随机种子 `{42,43,44}` QAT 总体 E2E 统计持平（`71.78±6.02%` vs. `72.00±6.44%`），但 PSD 在非升级（`78.95±6.06% vs. 75.68±3.34%`，`{43,44}` 配对 McNemar `p=0.0005`）、工具 ID（`82.67% vs. 77.78%`）、拒答（`98.44% vs. 79.11%`）全面领先，并将翻转率压降 **`1.49×`**（`-33.1%`，`10.59% vs. 15.84%`）。升至 `4B` 规模后，PSD 彻底消除 0.3B MCP 升级坍塌（`100.00%`），并在 4B GUI 非升级切片取得 **`100.00%`（`540/540`）** 与 **`0.00%`** 翻转率。  
+> **\* Phase 14 纯 MLX 端侧包：** `169.15 MiB`（`162.60 MiB` 打包 `uint32` 骨干 + `1.95 MiB` FP32 外部头 + `4.60 MiB` 分词器/元数据），全量 `N=600` 占用 `428.4 MiB` RSS + `1,166.6 MiB` Metal 峰值（Demo 仅 `402.9 MiB` RSS + `415.7 MiB` Metal），源自 HF 0.3B MCP `PTQ-floor` 权重（同硬件 M2 Ultra 对照：拒答 `30.46 ms AR vs. 39.49 ms PSD [0.77×]`、单工具 `94.99 ms AR vs. 96.84 ms 对齐 / 84.96 ms 实测 PSD [0.98×/1.12×]`、双工具并行 `243.48 ms AR vs. 221.54 ms PSD [1.10×]`）。
 
 <p align="center">
   <img src="docs/assets/fig2_cross_domain_03b_4b.png" alt="0.3B 至 4B 跨领域精度-延迟帕累托前沿" width="95%"/>
 </p>
-<p align="center"><em><strong>图 2 — 跨领域精度-延迟帕累托前沿（0.3B → 4B，A100-40GB）：</strong> 无论是未见 MCP 服务器（<code>K=32</code>）还是未见 GUI 应用（<code>K=36</code>），PSD 均稳定推向左上方最优区域（更高非升级准确率、更低热执行延迟）。</em></p>
+<p align="center"><em><strong>图 2 — 跨领域精度-延迟帕累托前沿（0.3B → 4B，A100-40GB）：</strong> 含 Track 3 同构 Plan-A 4B AR QAT 对照（<code>95.17%</code> 星标）与 0.3B seed=42 轨迹（3-Seed 总体 E2E 持平，PSD 非升级与稳定性占优）。</em></p>
+
+<p align="center">
+  <img src="docs/assets/fig7_v12_calibration_and_breakeven.png" alt="v1.2 阶段 2 似然校准与编译级 C++ XGrammar 及 M2 Ultra 4-Bit MLX 延迟拐点" width="95%"/>
+</p>
+<p align="center"><em><strong>图 7（<code>v1.2</code> 新增）— 阶段 2 校准与编译级 C++ XGrammar / 真实 4-Bit MLX 延迟拐点：</strong> 左图：零成本接入阶段 2 <code>seq_prod</code> 将 PSD 内部 4B BFCL ECE 降低 <code>7.46×</code>（<code>0.3431 → 0.0460</code>）、<code>Cov@≤5%</code> 从 <code>0.00%</code> 升至 <code>27.10%</code>，而 <code>geom_mean</code> 守住严格 <code>Cov@≤1%</code> 尾部（<code>7.77% &gt; 4.41%</code>）。右图：编译级 C++ <code>xgrammar==0.2.9</code> 实测提速（MCP <code>1.21×</code> / GUI <code>2.03×</code> / 拒答 <code>3.52×</code>；拐点 <code>2.31–2.33</code> tok）与真实 4-bit M2 Ultra MLX 对照（拐点 <code>~5–6</code> tok，并行 <code>1.10×</code>）。</em></p>
 
 <details>
 <summary><strong>展开完整 28 行 A100-40GB 跨领域主表（BF16 / W4A16 PTQ / W4A16 QAT / Pointer-Only）</strong></summary>
@@ -132,7 +142,8 @@ PSD 直接运行在标准因果解码器（`MNN-Pocket-0.3B`、`Qwen3-4B`）之�
 | | `PSD (W4A16 QAT†)` | **75.50%** | 81.48% | 11.22% | 0.1655 | 1312.5 | **68.0** (`3.05×`) |
 | **MCP（`K=32`）· 4B** | `AR+GBNF (BF16)` | **97.67%** | 97.41% | 3.06% | 0.0138 | 1469.7 | 238.5 |
 | | `AR+GBNF (W4A16 PTQ†)` | 96.83% | 96.48% | 3.61% | 0.0204 | 1452.8 | 236.8 |
-| | `AR+GBNF (W4A16 QAT†)` | 91.00% | 90.00% | 7.78% | 0.0124 | 1454.7 | 239.3 |
+| | `AR+GBNF (W4A16 QAT 无保底†)` | 91.00% | 90.00% | 7.78% | 0.0124 | 1454.7 | 239.3 |
+| | `AR+GBNF (W4A16 QAT Plan-A†, Track 3)` | 95.17% | 94.63% | 6.89% | 0.0119 | 1445.6 | 235.5 |
 | | `Pointer-Only (BF16)` | 32.00% | 27.78% | 3.67% | 0.6624 | 72.7 | 73.8 |
 | | `PSD (BF16)` | 95.83% | **98.70%** | 3.17% | 0.0251 | 1257.0 | 72.7 |
 | | `PSD (W4A16 PTQ†)` | 96.17% | 98.33% | 3.78% | 0.0283 | 1273.2 | 74.5 |
@@ -183,7 +194,7 @@ PSD 直接运行在标准因果解码器（`MNN-Pocket-0.3B`、`Qwen3-4B`）之�
 | | `PSD 4-bit PTQ` | — | 96.6% | 96.25% | 0.00% | 0.0% | 0.0117 | 169.15 MB | 400.05 MB | 47.29 ms |
 | | `PSD 4-bit QAT + Policy` | — | **98.4%** | **98.75%** | 0.00% | **0.0%** | **0.0054** | 169.15 MB | **382.22 MB** | **50.53 ms** |
 
-> *\*`v3.8_clean` 透明标注：* 因 M8 安全话术（`85.0%`）及 V3-5 高置信度误判（`0.6% > 0.5%`）如实标记为 `all_redlines_passed=false`。Round 3 `PSD 4-bit Self-OPD QAT` 在匿名真实家庭测试集上同样达到 `100.0%`。
+> *\*`v3.8_clean` 透明标注：* 因安全拒答话术子切片（`85.0%` 精确措辞、`0` 提示注入穿透）及严格 `0.5%` 商用高置信度错误闸门（`0.6% > 0.5%`）如实标记为 `all_redlines_passed=false`。Round 3 `PSD 4-bit Self-OPD QAT` 在匿名真实家庭测试集上同样达到 `100.0%`。
 
 </details>
 
@@ -196,9 +207,9 @@ PSD 直接运行在标准因果解码器（`MNN-Pocket-0.3B`、`Qwen3-4B`）之�
 
 | 边界 / 负结果 | 核心实测现象 | 根因定位与工程建议 |
 | :--- | :--- | :--- |
-| **1. 官方 BFCL v4（`N=476`）** | PSD 在阶段 1 工具定位（`0.3B`: `91.18%` vs. `77.52%`）与热拒答（`3.30×–3.42×`）胜出，且 `4B QAT` 反超公平 `AR QAT`（`+1.05 pp`），但总体 AST 落后 `AR PTQ`（`0.3B` `-2.31 pp`，`4B` `-6.94 pp`）。 | BFCL v4 属于小目录（`K=2–4`）深层嵌套 JSON 场景，PSD 阶段 2 参数梯度预算约为 AR 基线的 `~1/8`（`epochs_3b=2`，`λ_ar=0.25`）。全量 `1,893` 样本与官方 `bfcl-eval==2026.3.23` 达成 `100.00%` 零分歧一致。 |
-| **2. `O(N)` 后缀键 vs. `O(1)` 前缀键** | 将指针键迁入缓存前缀可将热阶段 1 压缩至恒定 `30` tokens（`N=60` 提速 `9.74×` S1 / `6.38×` E2E），却导致多目标异构绑定崩溃（`M2/multi_hetero`: `100% → 36% → 56%`）。 | **单查询笛卡尔积叠加坍塌** + `Dead-GELU`（`100%` 误报均为同房间对角误绑）。凡涉及多目标异构组合绑定，必须保留 `O(N)` 查询条件化后缀键。 |
-| **3. 反事实消融（`A4`）与 Plan-A** | 去掉反事实样本（`cf=0`）使 GUI 拒答率从 `100.00%` 跌至 **`0.00%`**（E2E `-15.34 pp`）。Plan-A 防过拟合修复在 `0.3B` MCP 上分别挽回 **`+11.50 pp`**（`PSD QAT`）与 **`+31.67 pp`**（`AR QAT`）。 | 其余 7 组 `0.3B` 消融重跑（`a4_cf000_shuffle_off`、`4× A2`、`2× A3`）因触及 24h A100 会话上限而延期，刻意排除旧版 `top1_top2` 混合数据以保证可比性。 |
+| **1. 官方 BFCL v4（`N=476`）与校准** | 预算对齐使 `0.3B` PSD QAT 升至 **`37.61%`**（与标准 5-ep AR `37.18%` 及 B-3a 8-ep AR QAT `38.66%` 统计持平，配对 McNemar `p=0.6353`；4-bit 零掉点）、`4B` PSD QAT 升至 **`60.08%`**，但 4B 仍较标准 4-ep AR（`64.92%`/`65.55%`）差 **`-4.84 / -5.47 pp`**（同测 6-ep AR 过拟合至 `61.76%`/`59.87%`）。零成本阶段 2 `seq_prod` 将 PSD 内部 4B ECE 压降 **`7.46×`**（`0.3431 → 0.0460`）。 | 小目录（`K=2–4`）深嵌套 JSON 中指针消歧收益有限。全局 ECE 与 `Cov@≤5%`（`0% → 27.10%`）选 `seq_prod`，严苛 `Cov@≤1%` 尾部选 `geom_mean`（4B `7.77% > 4.41%`；0.3B `11.00% > 2.83%`）。全量与 `bfcl-eval==2026.3.23` 达成 `100.00%` 一致。 |
+| **2. `O(N)` 后缀键 vs. `O(1)` 前缀键与端侧拐点** | 将指针键迁入缓存前缀可将热阶段 1 压缩至恒定 `30` tokens（`N=60` 提速 `9.74×` S1 / `6.38×` E2E），却导致多目标异构绑定崩溃（`M2/multi_hetero`: `100% → 36% → 56%`）。在真实 4-bit M2 Ultra MLX 上，PSD 拐点为节省 `~5–6` tokens（并行 `1.10×`），对应 A100 C++ XGrammar 下 `2.31–2.33` tokens。 | **单查询笛卡尔积叠加坍塌** + `Dead-GELU`（`100%` 误报均为同房间对角误绑）。凡涉及多目标异构组合绑定，必须保留 `O(N)` 查询条件化后缀键。 |
+| **3. 全量同卡消融（`0` 延期）与 0.3B 方差** | 全部 15 组 A100/L4 消融已悉数完结。去掉反事实样本（`cf=0`）使 GUI 拒答跌至 `0.00%`（`-15.34 pp`），QAT 阶段冻结阶段 1 头部（`a3_freeze_stage1`）跨卡稳定掉点（A100 `65.67%` QAT vs. 完整 QAT `75.50%`，`-9.83 pp` 触发 PTQ 保底回退；L4 `69.17%` QAT / `64.67%` PTQ vs. `70.67%` BF16）。 | 单种子 0.3B E2E 方差达 `±7.56 pp`，因此单种子 `margin`/`RMSNorm`/`KL` E2E 差值不宜过度解读（A100 上 `a3_no_kl_anchor` QAT 非升级 `80.19%` 仍略低于完整版 `81.48%`）。 |
 
 <details>
 <summary><strong>1. 展开官方 BFCL v4 完整表与图 4（<code>N_test=476</code>，100.00% 官方一致性）</strong></summary>
@@ -216,13 +227,17 @@ PSD 直接运行在标准因果解码器（`MNN-Pocket-0.3B`、`Qwen3-4B`）之�
 | | `PSD (BF16)` | 29.83% | 100.00% | 88.24% | 38.66% | 848.6 | 53.9 |
 | | `PSD (W4A16 PTQ†)` | 23.53% | 100.00% | 86.55% | 41.39% | 756.0 | 55.3 |
 | | `PSD (W4A16 QAT†)` | 34.87% (`+11.34 pp` vs. PTQ) | 100.00% | **91.18%** | 36.48% | 961.7 | **55.5** (`3.30×`) |
-| **4B** | `AR+GBNF (BF16)` | 64.92% | 96.67% | 95.59% | 15.41% | 1463.4 | 233.2 |
-| | `AR+GBNF (W4A16 PTQ†)` | **65.55%** | 98.33% | 96.22% | 15.34% | 1518.7 | 232.8 |
-| | `AR+GBNF (W4A16 QAT†)` | 57.56% | 100.00% | 89.50% | 15.27% | 1459.1 | 235.8 |
+| | `AR+GBNF (8-ep BF16 / QAT, B-3a)` | **39.50%** / 38.66% | 100.00% / 100.00% | 78.57% / 77.31% | 27.66% / 25.91% | — | — |
+| | `PSD (对齐 5-ep BF16 / QAT, Track 2)` | 37.61% / 37.61% | 100.00% / 100.00% | 88.24% / 90.55% | 35.99% / 31.86% | — | — |
+| **4B** | `AR+GBNF (标准 4-ep BF16)` | 64.92% | 96.67% | 95.59% | 15.41% | 1463.4 | 233.2 |
+| | `AR+GBNF (标准 4-ep W4A16 PTQ†)` | **65.55%** | 98.33% | 96.22% | 15.34% | 1518.7 | 232.8 |
+| | `AR+GBNF (标准 4-ep W4A16 QAT†)` | 57.56% | 100.00% | 89.50% | 15.27% | 1459.1 | 235.8 |
 | | `Pointer-Only (BF16)` | 12.39% | 98.33% | 95.59% | 2.45% | 70.0 | 67.8 |
-| | `PSD (BF16)` | 57.98% | 98.33% | 95.59% | 20.17% | 1426.9 | 68.5 |
-| | `PSD (W4A16 PTQ†)` | 56.09% | 98.33% | 95.80% | 21.22% | 1489.1 | 69.4 |
-| | `PSD (W4A16 QAT†)` | 58.61% (`+2.52 pp` vs. PTQ) | 100.00% | **95.80%** | 17.02% | 1417.0 | **68.9** (`3.42×`) |
+| | `PSD (标准 2-ep BF16)` | 57.98% | 98.33% | 95.59% | 20.17% | 1426.9 | 68.5 |
+| | `PSD (标准 2-ep W4A16 PTQ†)` | 56.09% | 98.33% | 95.80% | 21.22% | 1489.1 | 69.4 |
+| | `PSD (标准 2-ep W4A16 QAT†)` | 58.61% (`+2.52 pp` vs. PTQ) | 100.00% | 95.80% | 17.02% | 1417.0 | **68.9** (`3.42×`) |
+| | `AR+GBNF (6-ep BF16 / QAT, B-3b)` | 61.76% / 59.87% | 100.00% / 100.00% | 92.02% / 91.39% | 16.04% / 18.00% | — | — |
+| | `PSD (对齐 4-ep BF16 / QAT, B-3b)` | 59.24% / **60.08%** | 100.00% / 100.00% | **97.69%** / **96.43%** | 18.14% / 16.53% | — | — |
 
 <p align="center">
   <img src="docs/assets/fig4_official_bfcl.png" alt="零泄露官方 BFCL v4 精度轨迹与子集拆解" width="95%"/>
@@ -279,6 +294,7 @@ PSD 直接运行在标准因果解码器（`MNN-Pocket-0.3B`、`Qwen3-4B`）之�
 | 开源模型 | 底座模型 | 外部 FP32 头 | 适用基准（`K=32`） | L4 实测复现指标（`N=600`） | 下载与示例 |
 | :--- | :--- | :---: | :--- | :--- | :--- |
 | **PSD-0.3B-MCP** *（Apache-2.0）* | `taobao-mnn/MNN-Pocket-0.3B`（`361.6M`） | **`2.04 MB`**（`509,984` 参数） | 多服务器 MCP（`bfcl_mcp`） | BF16 **`74.67%`** E2E / W4A16† `70.00%` · **`0.00%`** 幻觉 · **`100.00%`** 拒答（Mac MPS `105–126 ms`、`0` token 早退） | [Hugging Face](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp) · [魔搭 ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp) · [`demo_mcp_03b.py`](examples/demo_mcp_03b.py) |
+| **PSD-0.3B-MCP 纯 MLX 4-Bit** *（Apache-2.0）* | 打包 `uint32` `MNN-Pocket-0.3B`（`162.60 MiB`） | **`1.95 MiB`** FP32（总包 `169.15 MiB`） | 多服务器 MCP（`K=32`，零 PyTorch） | `68.83%` PTQ-floor E2E · `80.50%` 工具 ID · `100.00%` 拒答 · `428.4 MiB` RSS + `1,166.6 MiB` Metal 峰值（`N=600`） | [Hugging Face](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp-mlx-4bit) · [魔搭 ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp-mlx-4bit) · [`demo_mlx_4bit.py`](examples/demo_mlx_4bit.py) |
 
 ---
 
@@ -302,8 +318,12 @@ huggingface-cli download Bask2021/pointer-slot-decoding-0.3b-mcp --local-dir ./p
 # 魔搭 ModelScope 镜像：
 # modelscope download --model CONG_ZHANG/pointer-slot-decoding-0.3b-mcp --local_dir ./psd-0.3b-mcp
 
-# 运行 K=32 工具调用 + 0-token 反事实拒答实测脚本
+# 运行 K=32 工具调用 + 0-token 反事实拒答实测脚本（PyTorch）
 python3 examples/demo_mcp_03b.py --model-dir ./psd-0.3b-mcp --variant bf16
+
+# 或导出并运行独立纯 MLX 真实打包 4-bit 端侧包（169.15 MiB，零 PyTorch，Apple Silicon）
+python3 scripts/export_mlx_4bit.py --src-dir ./psd-0.3b-mcp --out-dir ./psd-0.3b-mcp-mlx4
+python3 examples/demo_mlx_4bit.py --bundle-dir ./psd-0.3b-mcp-mlx4
 ```
 
 ### 3. 零 GPU 全量本地验证与论文资产校验
@@ -311,11 +331,11 @@ python3 examples/demo_mcp_03b.py --model-dir ./psd-0.3b-mcp --variant bf16
 所有单元测试、代码检查、5 门控防泄露预检、字节级 LaTeX 表格/图表核验及仓库卫生防线均可纯 CPU 运行：
 
 ```bash
-pytest                                                     # 106 项通过（非 MLX 环境跳过 2 项）
-ruff check src tests scripts                               # 静态代码检查
-python3 scripts/preflight_experiment_audit.py              # 5 门控防泄露、STE、语法与 BFCL 一致性校验
-python3 experiments/scripts/generate_paper_assets.py --verify  # 字节级核验 9 份表格与 7 张矢量图
-python3 scripts/check_repo_hygiene.py                      # 体积、禁用二进制与零隐私泄露审计
+env -u PYTHONPATH pytest                                                     # 128 项通过（非 MLX 环境跳过 3 项）
+env -u PYTHONPATH ruff check src tests scripts experiments/scripts examples  # 静态代码检查
+env -u PYTHONPATH python3 scripts/preflight_experiment_audit.py              # 5 门控防泄露、STE、语法与 BFCL 一致性校验
+env -u PYTHONPATH python3 experiments/scripts/generate_paper_assets.py --verify  # 字节级核验 12 份表格与 8 张矢量图
+env -u PYTHONPATH python3 scripts/check_repo_hygiene.py                      # 体积、禁用二进制与零隐私泄露审计
 ```
 
 <details>
@@ -329,16 +349,20 @@ pointer-slot-decoding/
 ├── docs/
 │   ├── CNAME                                # 自定义域名配置（psd.bakeyzhang.dev）
 │   ├── index.html                           # 双语 GitHub Pages 学术展示页源码
-│   ├── assets/                              # 9 张高分辨率 PNG 图表（7 张论文图 + 2 张中英原理图）
+│   ├── assets/                              # 10 张高分辨率 PNG 图表（8 张论文图 + 2 张中英原理图）
+│   ├── EDGE_MLX_BENCH_REPORT.md             # Phase 14 纯 MLX 4-bit 端侧实测报告
 │   ├── METHODOLOGY.md                       # 完整数学公式与架构设计规范
 │   └── ARXIV_OUTLINE.md / MILESTONES.md     # 论文大纲与阶段路线图
 ├── examples/
-│   └── demo_mcp_03b.py                      # 本地 K=32 MCP 推理示例脚本（CUDA / Apple MPS / CPU）
+│   ├── demo_mcp_03b.py                      # 本地 K=32 MCP 推理示例脚本（CUDA / Apple MPS / CPU）
+│   └── demo_mlx_4bit.py                     # 独立纯 MLX 4-bit 端侧示例（零 PyTorch 依赖）
 ├── experiments/
 │   ├── benchmark1_home_control/             # 严格只读匿名化 4-bit MLX 与 C++ MNN 端侧汇总
 │   ├── phase4b_clean/                       # 标准 A100 4B MCP/GUI 及 0.3B/4B 官方 BFCL v4 结果 JSON
 │   ├── phase4b_clean_r2/                    # 标准 A100 0.3B Plan-A r2_fixed MCP/GUI/A4 结果 JSON
-│   └── scripts/generate_paper_assets.py     # 确定性 LaTeX 表格、宏与矢量图生成脚本
+│   ├── phase13_v12/                         # Phase 13 Route A/B 硬化消融、3-Seed、XGrammar 与 BFCL JSON
+│   ├── phase14_mlx/                         # Phase 14 M2 Ultra 纯 MLX 4-bit AR vs. PSD 延迟 JSON
+│   └── scripts/generate_paper_assets.py     # 确定性 LaTeX 表格（12）、宏与矢量图（8）生成脚本
 ├── paper/                                   # main.tex、sections/01-08、tables/、figures/、zh/
 ├── scripts/                                 # check_repo_hygiene.py、preflight_experiment_audit.py、远端脚本
 ├── src/ptrslot/                             # core/、backends/、benchmarks/、eval/
@@ -352,7 +376,7 @@ pointer-slot-decoding/
 <a id="arxiv-status"></a>
 ## arXiv 投稿状态与背书说明
 
-`v1.1.1` 预印本已完备就绪——包含 Zenodo 永久概念 DOI（[`10.5281/zenodo.25436807`](https://doi.org/10.5281/zenodo.25436807)）、[编译版 PDF](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.1.1/Pointer-Slot-Decoding_arXiv_v1.1.1_PubFigs.pdf)、已上线 `0.3B` 开源权重（[Hugging Face](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp) · [ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp)）与干净的 `pdflatex` 投稿源码包，正准备提交至 arXiv **`cs.CL` / `cs.LG`** 分类。  
+`v1.2.0` 硬化版预印本已正式发布——包含 Zenodo 永久概念 DOI（[`10.5281/zenodo.25436807`](https://doi.org/10.5281/zenodo.25436807)）、[英文 `v1.2.0` PDF](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.0/paper_en.pdf)、[中文 `v1.2.0` PDF](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.0/paper_zh.pdf)、[Release `v1.2.0` 归档](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.0)、已上线 `0.3B` 开源权重（[Hugging Face](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp) · [ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp)）与独立纯 MLX 4-bit 端侧包（[Hugging Face](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp-mlx-4bit) · [ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp-mlx-4bit)），正准备提交至 arXiv **`cs.CL` / `cs.LG`** 分类。  
 如果您具备对应领域背书资格并认可本项工作的价值，诚挚欢迎联系作者 **CONG ZHANG**（`bakey.zhang@bd-ae.com` · `zhangcong1985@gmail.com`）提供背书支持！
 
 ---
@@ -366,7 +390,7 @@ pointer-slot-decoding/
   author        = {Zhang, Cong},
   year          = {2026},
   month         = dec,
-  version       = {v1.1.1},
+  version       = {v1.2.0},
   publisher     = {Zenodo},
   doi           = {10.5281/zenodo.25436807},
   url           = {https://doi.org/10.5281/zenodo.25436807},
