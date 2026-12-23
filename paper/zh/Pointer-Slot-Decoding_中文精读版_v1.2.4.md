@@ -1,8 +1,8 @@
-# Pointer-Then-Slot：通过单 KV 因果执行桥接决策模型与受限解码（中文精读版 v1.2.3）
+# Pointer-Then-Slot：通过单 KV 因果执行桥接决策模型与受限解码（中文精读版 v1.2.4）
 
 - 英文标题：*Pointer-Then-Slot: Bridging Decision Models and Constrained Decoding via Single-KV Causal Execution*
 - 作者：CONG ZHANG（Independent Researcher / 独立研究者，`bakey.zhang@bd-ae.com` · `zhangcong1985@gmail.com`）
-- 版本：中文精读版 v1.2.3（与英文稿件 `paper/main.tex`、中文全文 `paper/zh/main_zh.tex`、`paper/tables/*.tex`、`paper/zh/tables/*.tex` 及 `generated_macros.tex` 数值完全一致；含 40 篇核验文献与 132 项自动化测试）
+- 版本：中文精读版 v1.2.4（与英文稿件 `paper/main.tex`、中文全文 `paper/zh/main_zh.tex`、`paper/tables/*.tex`、`paper/zh/tables/*.tex` 及 `generated_macros.tex` 数值完全一致；含 40 篇核验文献与 132 项自动化测试）
 - 代码仓库：`https://github.com/yes999zc/pointer-slot-decoding` · 项目主页：`https://psd.bakeyzhang.dev`
 - 日期：2026 年 12 月
 
@@ -28,7 +28,7 @@
 4. 官方 BFCL v4 预算对齐、小目录边界与阶段 2 联合校准：
    - 0.3B 阶段 2 预算对齐后，PSD QAT 升至 `37.61%`（`0.00 pp` 4-bit 掉点，配对 McNemar QAT 对 PTQ `p=0.0003`），与 5 轮 AR（`37.18%`）及 8 轮对照 AR QAT（`38.66%`, `p=0.6353`）统计持平，解析后阶段 2 标识高 `+9.24 pp`。
    - 4B 对称 6 轮保底保护下，4B `PSD QAT` 达到 `60.08%`（较 BF16 提升 `+0.84 pp`），与 6 轮 AR QAT（`59.87%`）持平且解析后阶段 2 标识高 `+4.83 pp`；由于 6 轮训练使 AR 在 `n_train=1,177` 上相对 4 轮最佳点过拟合，对比 4 轮 AR+GBNF 基线（`64.92%` BF16 / `65.55%` PTQ），4B PSD QAT 在小目录场景仍低 `-4.84 pp`（BF16）与 `-5.47 pp`（PTQ）。
-   - 阶段 2 联合置信度校准（无需重训）：4B BFCL v4 PSD QAT 引入 `seq_prod` 使内部 ECE 降低 `7.46×`（`0.3431 → 0.0460`，高置信内错率 `37.24% → 5.63%`，覆盖率@<=5% `0.00% → 27.10%`；AR 首部词元参考 ECE 为 `0.3900` 且无外部校准头）。在更严格的 `Cov@<=1%` 尾部风险阈值下，`geom_mean` 在两个规模上均优于 `seq_prod`（4B `7.77% > 4.41%`；0.3B `11.00% > 2.83%`）。
+   - 阶段 2 联合置信度校准（无需重训）：4B BFCL v4 PSD QAT 引入 `seq_prod` 使内部 ECE 降为原来的 `1/7.46`（`0.3431 → 0.0460`，高置信内错率 `37.24% → 5.63%`，覆盖率@<=5% `0.00% → 27.10%`；AR 首部词元参考 ECE 为 `0.3900` 且无外部校准头）。在更严格的 `Cov@<=1%` 尾部风险阈值下，`geom_mean` 在两个规模上均优于 `seq_prod`（4B `7.77% > 4.41%`；0.3B `11.00% > 2.83%`）。
 5. 消融实验与 $O(N)$ 后缀对比 $O(1)$ 前缀键：
    - `cf=0.0` 在所有配置下均使反事实拒答降至 `0.00%`；`a3_freeze_stage1` 在 A100（`65.67%`）与 L4（`69.17%`）上一致退化；受 0.3B 单种子波动（`±7.56 pp`）影响，不将单种子的 `margin`/`RMSNorm`/`KL` 差值解读为单调增益（A100 `a3_no_kl_anchor` QAT 非升级准确率 `80.19%` 低于完整 QAT 的 `81.48%`）。
    - 真实 4-bit C++ MNN 上，$O(1)$ 前缀键在 `N=60` 时取得 `9.74×` 阶段 1 加速（`239.18 ms → 24.56 ms`），但在 3–4 设备异构指令上出现同房间笛卡尔积交叉激活退化（`100% → 36% → 56%`）。

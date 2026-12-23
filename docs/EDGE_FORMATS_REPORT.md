@@ -8,11 +8,11 @@
 
 ## 1. Executive Verdict
 
-| Target Format / Runtime | Status | Quantization Grid Match | Single-KV + External Heads Contract | Local Host Verdict |
+| Target Format / Runtime | Status | Quantization Grid Match | Single-KV + External Heads Contract | Packaging Readiness |
 | :--- | :---: | :---: | :--- | :--- |
 | **Apple MLX (`4-bit affine, g=64`)** | **SHIPPED & VERIFIED** | **Exact (`< 1e-8`)** vs. PSD Stage-3C affine group-64 | Native `model.model(x, cache)` hidden taps + `embed_tokens.as_linear` Stage-2 continuation; **zero PyTorch** | Built, SHA-256 verified, and benchmarked end-to-end on `N=600` (`K=32`) |
-| **GGUF / `llama.cpp` (`Q4_K_M` / `Q4_0`)** | **Feasible with Custom `libllama` Harness (Not Shipped Locally)** | Approximate (k-quant / symmetric block-32, not affine group-64) | Standard `llama-cli` / Ollama / LM Studio **cannot** mount `dual_heads.safetensors`; requires custom `libllama` C/C++ harness | `llama-quantize` & `libllama 1.2.0` (build `13368`) support `qwen3`, but `convert_hf_to_gguf.py` & Python `gguf` are not installed locally |
-| **Alibaba MNN (`MNN-LLM` 4-bit block-64)** | **Feasible with C++ `MNN::Transformer::Llm` Harness (Not Shipped Locally)** | Close match (`--quant_bit 4 --quant_block 64 --asymmetric`) | Requires custom C++ `MNN::Transformer::Llm` wrapper reading pre-`lm_head` hidden states + FP32 `dual_heads` | `MNNConvert`, `MNN` Python package, and `llmexport.py` are not installed locally (requires CMake source build) |
+| **GGUF / `llama.cpp` (`Q4_K_M` / `Q4_0`)** | **Feasible with Custom `libllama` Harness (Not Bundled)** | Approximate (k-quant / symmetric block-32, not affine group-64) | Standard `llama-cli` / Ollama / LM Studio **cannot** mount `dual_heads.safetensors`; requires custom `libllama` C/C++ harness | `llama-quantize` & `libllama 1.2.0` (build `13368`) support `qwen3`, but `convert_hf_to_gguf.py` & Python `gguf` are not included in the reference environment |
+| **Alibaba MNN (`MNN-LLM` 4-bit block-64)** | **Feasible with C++ `MNN::Transformer::Llm` Harness (Not Bundled)** | Close match (`--quant_bit 4 --quant_block 64 --asymmetric`) | Requires custom C++ `MNN::Transformer::Llm` wrapper reading pre-`lm_head` hidden states + FP32 `dual_heads` | `MNNConvert`, `MNN` Python package, and `llmexport.py` are not included in the reference environment (requires CMake source build) |
 
 ---
 
@@ -30,7 +30,7 @@ Generic OpenAI-compatible or CLI runners (Ollama, LM Studio, `llama-cli`, `llama
 
 ## 3. GGUF / `llama.cpp` Feasibility Analysis
 
-### 3.1 Local Host Audit
+### 3.1 Reference Toolchain Inspection
 - Installed via Homebrew: `llama.cpp` `v1.2.0` (build `13368`, commit `7b923e60a`, arm64 Metal), including `llama-quantize`, `llama-cli`, `llama-bench`, and `libllama.1.2.0.dylib`.
 - **Architecture check:** `libllama 1.2.0` natively supports `Qwen3ForCausalLM` (`qwen3` GGUF architecture).
 - **C API contract check (`llama.h`):** `libllama` exposes:
@@ -38,14 +38,14 @@ Generic OpenAI-compatible or CLI runners (Ollama, LM Studio, `llama-cli`, `llama
   - `llama_set_embeddings(ctx, true)` + `llama_get_embeddings_ith(ctx, i)` to extract post-final-RMSNorm hidden states at every marked token (`batch.logits[pos] = true`) during Stage-1 prefill.
   - `llama_set_embeddings(ctx, false)` + `llama_get_logits_ith(ctx, i)` to continue Stage-2 constrained decoding on the **same `llama_context` KV cache** without re-prefill.
 
-### 3.2 Exact Technical Blockers on This Host
-1. **Missing Python Converter:** Homebrew's `llama.cpp` bottle ships only compiled C++ binaries and headers; neither `convert_hf_to_gguf.py` nor the `gguf` Python library is installed locally.
+### 3.2 Current Packaging Requirements
+1. **Missing Python Converter:** Homebrew's `llama.cpp` bottle ships only compiled C++ binaries and headers; neither `convert_hf_to_gguf.py` nor the `gguf` Python library is included in the reference environment.
 2. **Quantization-Grid Divergence:** `llama-quantize` formats (`Q4_K_M`, `Q4_0`) use super-block k-quants or symmetric block-32 quantization rather than PSD's zero-point-aligned affine group-64 grid. Shipping a GGUF artifact without re-evaluating `N=600` accuracy parity and re-checking calibration (`t_ptr`, `t_route`, `t_action`) would violate verification discipline.
 3. **Runtime Harness Needed:** No C++ `libllama` PSD runner exists in this repo yet to mount `dual_heads.safetensors` alongside the `.gguf` backbone.
 
 ### 3.3 Reproducible GGUF Backbone Export Commands (When `llama.cpp` Source Is Present)
 ```bash
-# 1. Clone a pinned llama.cpp release matching local libllama (e.g., build 13368)
+# 1. Clone a pinned llama.cpp release matching libllama (e.g., build 13368)
 git clone --depth 1 https://github.com/ggml-org/llama.cpp.git /tmp/llama.cpp
 pip install -r /tmp/llama.cpp/requirements/requirements-convert_hf_to_gguf.txt
 
@@ -71,8 +71,8 @@ llama-quantize \
 - MNN's `llmexport.py --quant_bit 4 --quant_block 64 --asymmetric` closely aligns with PSD's group-64 affine W4A16 quantization scheme.
 - In C++ MNN-LLM (`MNN::Transformer::Llm`), a thin wrapper can invoke the pre-`lm_head` hidden-state forward pass during Stage 1, evaluate `dual_heads.safetensors` (`2.04 MB` FP32) in C++/ARM NEON, and continue Stage-2 constrained decoding on the retained KV cache.
 
-### 4.2 Exact Technical Blockers on This Host
-1. **Toolchain Not Installed Locally:** Neither `MNNConvert`, the `MNN` Python wheel, nor `transformers/llm/export/llmexport.py` from the Alibaba MNN repository is installed on this machine (not available via Homebrew; requires compiling MNN from source with `-DMNN_BUILD_CONVERTER=ON -DMNN_BUILD_LLM=ON`).
+### 4.2 Current Packaging Requirements
+1. **Source Build Required:** Neither `MNNConvert`, the `MNN` Python wheel, nor `transformers/llm/export/llmexport.py` from the Alibaba MNN repository is bundled by default (not available via Homebrew; requires compiling MNN from source with `-DMNN_BUILD_CONVERTER=ON -DMNN_BUILD_LLM=ON`).
 2. **External Head Integration:** Exporting `llm.mnn` alone without compiling and end-to-end testing the C++ `dual_heads` + Stage-2 grammar runner would leave an unverified artifact.
 
 ### 4.3 Reproducible MNN Backbone Export Commands (Linux/macOS with MNN Built)
@@ -97,9 +97,9 @@ python3 /tmp/MNN/transformers/llm/export/llmexport.py \
 
 ## 5. Recommendation
 
-Ship **Apple MLX packed 4-bit (`bits=4, group_size=64, mode="affine"`)** as the primary turnkey edge release (`mnn-pocket-0.3b-mcp-psd-mlx-4bit`) because it:
+Ship **Apple MLX packed 4-bit (`bits=4, group_size=64, mode="affine"`)** as the primary turnkey edge release (`pointer-slot-decoding-0.3b-mcp-mlx-4bit`) because it:
 1. Matches PSD's Stage-3C W4A16 affine quantization grid to `< 1e-8`,
 2. Runs end-to-end on Apple Silicon Metal GPU with **zero PyTorch dependency**, and
-3. Is 100% locally verified on the full `N=600` (`K=32`) server-name-disjoint MCP benchmark.
+3. Is verified end-to-end on the full `N=600` (`K=32`) server-name-disjoint MCP benchmark.
 
 Defer GGUF and MNN artifact uploads until dedicated C++ `libllama` / `MNN::Transformer::Llm` dual-head harnesses are implemented and end-to-end parity-tested on `N=600`.

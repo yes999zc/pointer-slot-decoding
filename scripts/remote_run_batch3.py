@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reusable CUDA training & evaluation runner for Pointer-Slot Decoding (PSD) Phase 2B Batch 3 (`Qwen3-8B`).
+"""Reusable CUDA training & evaluation runner for Pointer-Slot Decoding (PSD) 8B (`Qwen3-8B`) experiments.
 
 Completes the 3-point scaling curve (`0.3B -> 4B -> 8B`) on `Qwen/Qwen3-8B` (Apache 2.0, `hidden_size=4096`)
 with strict 96 GB VRAM discipline (CPU base-model staging, cached-teacher exact Self-OPD + full-parameter
@@ -15,7 +15,7 @@ Modes:
                      Batch 1 & Batch 2, zero vocab expansion, BF16StochasticAdamW, Option A & Option B
                      Stage-3C QAT, AR LoRA, and full 3-stage PSD + 4-precision evaluation.
   - `--mode probe` : Fast ~60-90s CUDA VRAM & throughput probe on `Qwen3-8B` (Stage 3A + 3B + 3C QAT +
-                     batched PSD/AR eval) verifying peak VRAM < 86 GB and projecting Batch 3 wall time & CU.
+                     batched PSD/AR eval) verifying peak VRAM < 86 GB and estimating batch wall time.
   - `--mode task`  : Execute a single canonical Batch 3 task (`--task <name>`).
   - `--mode all`   : Execute all 4 Batch 3 tasks sequentially with `--resume` support.
 """
@@ -1198,7 +1198,6 @@ def run_8b_probe(
     )
     est_eval_sec = (8 * 2400 * psd_ms / 1000.0) + (4 * 2400 * ar_ms / 1000.0)
     est_total_hr = (est_train_sec + est_eval_sec) / 3600.0
-    est_cu_g4 = est_total_hr * 12.35
 
     report = {
         "mode": "probe_8b",
@@ -1229,7 +1228,6 @@ def run_8b_probe(
             "est_train_min": round(est_train_sec / 60.0, 1),
             "est_eval_min": round(est_eval_sec / 60.0, 1),
             "est_total_hr": round(est_total_hr, 2),
-            "est_cu_at_12_35_per_hr": round(est_cu_g4, 2),
         },
     }
     _save_json(out_path, report)

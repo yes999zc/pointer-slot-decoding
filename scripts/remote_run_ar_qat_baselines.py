@@ -57,7 +57,6 @@ from scripts.remote_run_batch2 import (  # noqa: E402
     verify_tokenizer_sentinels_and_heads_report,
 )
 from scripts.remote_run_official_bfcl import (  # noqa: E402
-    G4_CU_PER_HOUR,
     resolve_official_bfcl_config,
     run_official_bfcl_experiment,
 )
@@ -88,7 +87,6 @@ from ptrslot.core.ar_qat import (  # noqa: E402
 from ptrslot.core.heads import DualExternalHeads  # noqa: E402
 from ptrslot.core.trainer import PSDTrainer  # noqa: E402
 
-L4_CU_PER_HOUR = 2.73
 
 FAIR_AR_QAT_TASK_CONFIGS: Dict[str, str] = {
     "mnn_pocket_03b_mcp_ar_qat": "configs/scales/mnn_pocket_03b_mcp.yaml",
@@ -430,7 +428,6 @@ def run_fair_ar_qat_mcp_gui_task(
                 "epochs_3c": epochs_3c_override,
             },
             "gpu_metadata": _gpu_metadata(device),
-            "g4_cu": round((wall_sec / 3600.0) * G4_CU_PER_HOUR, 3),
         },
     )
     _save_json(out_path, summary)

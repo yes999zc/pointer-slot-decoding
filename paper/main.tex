@@ -39,7 +39,7 @@
   \small\texttt{https://github.com/yes999zc/pointer-slot-decoding} \quad|\quad \texttt{https://psd.bakeyzhang.dev}
 }
 
-\date{December 2026 (v1.2.3)}
+\date{December 2026 (v1.2.4)}
 
 \begin{document}
 \maketitle
@@ -49,7 +49,7 @@ LLM agents must ground a user request to exact tools, devices, or UI controls in
 
 We present Pointer-Slot Decoding (PSD), which runs both stages on one standard causal backbone and one KV cache, with no custom attention masks and no vocabulary expansion. A small FP32 pointer head (\HomeRThreeHeadsMb{} at 0.3B) selects catalog slots over a cached prefix and exits with zero decoded tokens when the request should be abstained or escalated. Otherwise the chosen slot IDs are pinned inside the same cache and only the short, grammar-constrained arguments are decoded.
 
-We evaluate on four benchmarks at 0.3B and 4B, including real 4-bit Apple MLX and C++ MNN runtimes. On 0.3B MCP, PSD matches the AR+GBNF baseline in 3-seed mean end-to-end accuracy (\SeedThreePsdQatEtwoE{} vs.\ \SeedThreeArQatEtwoE{}), although AR is ahead on the paired McNemar test pooled over two seeds ($p=\SeedThreeMcNemarP{}$). PSD improves abstention (\SeedThreePsdQatAbs{} vs.\ \SeedThreeArQatAbs{}) and cuts permutation flips by \SeedThreeFlipRatio{}. At 4B, PSD reaches \McpFourBPsdQatEtwoE{} against \McpFourBArPlanAQatEtwoE{} for the strongest AR baseline (not significant, $p=\McpFourBPsdQatVsPlanAP{}$) with \McpFourBPsdQatVsPlanAFlipRatio{} fewer flips, but lower argument exact match. On official BFCL~v4 at 4B, PSD is \VTwelveBfclFourBGapFourEpBf{} / \VTwelveBfclFourBGapFourEpPtq{} below the BF16 / PTQ AR+GBNF baselines, which we attribute to small catalogs and our compact argument syntax. Two limits stand out: with $O(1)$ prefix keys, multi-device commands collapse through Cartesian-product errors, and the released 0.3B reference weights were trained on templated English requests only.
+We evaluate on four benchmarks at 0.3B and 4B, including real 4-bit Apple MLX and C++ MNN runtimes. On 0.3B MCP, PSD matches the AR+GBNF baseline in 3-seed mean end-to-end accuracy (\SeedThreePsdQatEtwoE{} vs.\ \SeedThreeArQatEtwoE{}), although AR is ahead on the paired McNemar test pooled over two seeds ($p=\SeedThreeMcNemarP{}$). PSD improves abstention (\SeedThreePsdQatAbs{} vs.\ \SeedThreeArQatAbs{}) and cuts permutation flips by \SeedThreeFlipRatio{}. At 4B, PSD reaches \McpFourBPsdQatEtwoE{} against \McpFourBArFlooredQatEtwoE{} for the strongest AR baseline (not significant, $p=\McpFourBPsdQatVsFlooredP{}$) with \McpFourBPsdQatVsFlooredFlipRatio{} fewer flips, but lower argument exact match. On official BFCL~v4 at 4B, PSD is \VTwelveBfclFourBGapFourEpBf{} / \VTwelveBfclFourBGapFourEpPtq{} below the BF16 / PTQ AR+GBNF baselines, which we attribute to small catalogs and our compact argument syntax. Two limits stand out: with $O(1)$ prefix keys, multi-device commands collapse through Cartesian-product errors, and the released 0.3B reference weights were trained on templated English requests only.
 \end{abstract}
 
 \input{sections/01_introduction}

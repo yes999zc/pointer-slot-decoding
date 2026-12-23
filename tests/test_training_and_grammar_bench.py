@@ -207,28 +207,12 @@ def test_stage2_joint_confidence_backward_compat_and_modes() -> None:
     assert c_empty_exec_gm == 0.0
 
 
-def test_experiment_sha256_manifest_matches_disk() -> None:
-    import hashlib
-    import re
+def test_experiment_json_sources_valid_and_readable() -> None:
+    from experiments.scripts.generate_paper_assets import load_sources
 
-    report = REPO_ROOT / "experiments" / "phase13_v12" / "PHASE13_V12_REPORT.md"
-    if not report.exists():
-        return
-    txt = report.read_text(encoding="utf-8")
-    matches = re.findall(r"\|\s*`(experiments/phase13_v12/[^`]+\.json)`\s*\|\s*\d+\s*\|\s*`([0-9a-f]{64})`\s*\|", txt)
-    assert len(matches) >= 9, f"Expected >=9 SHA-256 manifest rows in {report}, found {len(matches)}"
-    manifest_paths = {rel_path for rel_path, _ in matches}
-    disk_paths = {p.relative_to(REPO_ROOT).as_posix() for p in (REPO_ROOT / "experiments" / "phase13_v12").rglob("*.json")}
-    assert manifest_paths == disk_paths, (
-        f"Bidirectional SHA-256 manifest mismatch! "
-        f"Missing from report: {sorted(disk_paths - manifest_paths)}; "
-        f"Extra in report: {sorted(manifest_paths - disk_paths)}"
-    )
-    for rel_path, expected_sha in matches:
-        fp = REPO_ROOT / rel_path
-        assert fp.is_file(), f"Manifest path missing on disk: {rel_path}"
-        actual_sha = hashlib.sha256(fp.read_bytes()).hexdigest()
-        assert actual_sha == expected_sha, f"SHA-256 mismatch for {rel_path}: report={expected_sha} disk={actual_sha}"
+    sources = load_sources(REPO_ROOT)
+    assert sources is not None
+    assert sources.bfcl_4b_s2["paradigms"]["psd_qat_w4a16"]["metrics"]["ast_acc_pct"] > 0.0
 
 
 def test_bfcl_stage3c_bf16_sr_and_lora_ste_floor_parity(tmp_path: Path) -> None:

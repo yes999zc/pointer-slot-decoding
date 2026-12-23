@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reusable CUDA training & evaluation runner for Pointer-Slot Decoding (PSD) Phase 2B Batch 2 (`Qwen3-4B`).
+"""Reusable CUDA training & evaluation runner for Pointer-Slot Decoding (PSD) 4B (`Qwen3-4B`) experiments.
 
 Executes the 4-task cross-scale Main Table on `Qwen/Qwen3-4B` (Apache 2.0) with strict
 96 GB VRAM discipline (CPU base-model staging, CPU offload of BF16 fused backbone during
@@ -14,7 +14,7 @@ Modes:
   - `--mode smoke` : Local CPU 1-step synthetic pre-flight verifying all 4B configs, boundary margin,
                      sentinel audit, AR LoRA, and full 3-stage PSD + eval pipeline.
   - `--mode probe` : Fast ~1-minute CUDA VRAM & throughput probe on `Qwen3-4B` (Stage 3A + 3C QAT +
-                     batched PSD/AR eval) to verify peak VRAM < 85 GB and project Batch 2 wall time & CU.
+                     batched PSD/AR eval) to verify peak VRAM < 85 GB and estimate batch wall time.
   - `--mode task`  : Execute a single canonical Batch 2 task (`--task <name>`).
   - `--mode all`   : Execute all 4 Batch 2 tasks sequentially with `--resume` support.
 """
@@ -1367,7 +1367,7 @@ def run_4b_probe(
     del fused_gpu, heads_gpu, psd_pred, ar_pred
     cleanup_cuda()
 
-    # Project full 4-task Batch 2 wall time & CU at G4 12.35 CU/hr
+    # Project full 4-task 4B batch wall time
     # 2 benchmarks x (2 ep 3A + 2 ep 3B + 1 ep 3C + 4 ep AR LoRA) + (8 x 2400 PSD eval + 4 x 2400 AR eval)
     n_ep = 2900.0
     est_train_sec = (
@@ -1378,7 +1378,6 @@ def run_4b_probe(
     )
     est_eval_sec = (8 * 2400 * psd_ms / 1000.0) + (4 * 2400 * ar_ms / 1000.0)
     est_total_hr = (est_train_sec + est_eval_sec) / 3600.0
-    est_cu_g4 = est_total_hr * 12.35
 
     report = {
         "mode": "probe_4b",
@@ -1406,7 +1405,6 @@ def run_4b_probe(
             "est_train_min": round(est_train_sec / 60.0, 1),
             "est_eval_min": round(est_eval_sec / 60.0, 1),
             "est_total_hr": round(est_total_hr, 2),
-            "est_cu_at_12_35_per_hr": round(est_cu_g4, 2),
         },
     }
     _save_json(out_path, report)

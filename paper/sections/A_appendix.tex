@@ -115,7 +115,7 @@ Table~\ref{tab:ablations} and Figure~\ref{fig:ablations-stabilized} report the c
 \begin{figure}[!htbp]
   \centering
   \includegraphics[width=\linewidth]{figures/fig6_ablations_stabilized.pdf}
-  \caption{(a)~0.3B counterfactual and shuffle ablation on GUI ($K=36$, BF16, unified \texttt{margin\_mode=boundary}). Removing the 25\% counterfactual deletion pairs lowers abstention from $100\%$ to \AblAFourCfOffAbstain{} (\AblAFourCfDrop{} E2E). Disabling the per-epoch re-shuffle on pre-randomized synthetic catalogs raises E2E to \AblAFourShufOffEtwoE{} with a \AblAFourShufOffFlip{} flip rate. (b)~Unfloored QAT baseline (hollow gray) against floor-protected QAT (filled) on 0.3B MCP ($K=32$). The Stage-3C safeguards lift AR+GBNF QAT from \McpPreFixArQatEtwoE{} to \McpZeroThreeArQatEtwoE{} (\McpPlanAArQatGain{}) and PSD QAT from \McpPreFixPsdQatEtwoE{} to \McpZeroThreePsdQatEtwoE{} (\McpPlanAPsdQatGain{}).}
+  \caption{(a)~0.3B counterfactual and shuffle ablation on GUI ($K=36$, BF16, unified \texttt{margin\_mode=boundary}). Removing the 25\% counterfactual deletion pairs lowers abstention from $100\%$ to \AblAFourCfOffAbstain{} (\AblAFourCfDrop{} E2E). Disabling the per-epoch re-shuffle on pre-randomized synthetic catalogs raises E2E to \AblAFourShufOffEtwoE{} with a \AblAFourShufOffFlip{} flip rate. (b)~Unfloored QAT baseline (hollow gray) against floor-protected QAT (filled) on 0.3B MCP ($K=32$). The Stage-3C safeguards lift AR+GBNF QAT from \McpPreFixArQatEtwoE{} to \McpZeroThreeArQatEtwoE{} (\McpFlooredArQatGain{}) and PSD QAT from \McpPreFixPsdQatEtwoE{} to \McpZeroThreePsdQatEtwoE{} (\McpFlooredPsdQatGain{}).}
   \label{fig:ablations-stabilized}
 \end{figure}
 

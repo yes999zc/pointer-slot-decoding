@@ -1,4 +1,4 @@
-# Pointer-Slot Decoding (PSD): Methodology Specification (v1.2.3)
+# Pointer-Slot Decoding (PSD): Methodology Specification (v1.2.4)
 
 ## 1. Scope and Problem Formulation
 
