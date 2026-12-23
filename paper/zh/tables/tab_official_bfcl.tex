@@ -39,6 +39,6 @@ PSD（W4A16 PTQ$^\dagger$，阶段2对齐） & 57.98\% & 60.42\% & 34.25\% & 83.
 }
 \vspace{3pt}
 \begin{minipage}{\textwidth}\footnotesize
-$^*$上游 Berkeley BFCL~v4 有两条样本（\texttt{live\_multiple\_862-181-3}、\texttt{live\_multiple\_964-207-0}）存在参数 schema 与标准答案自身矛盾，因此理论 AST 上限为 $1{,}891/1{,}893 = 99.89\%$。$^\dagger$BF16 计算下的 W4A16 group-64 仿射伪量化；预算对齐复测行省略了重复延迟计时（--）。在 4B 上，将 AR+GBNF 增至与 PSD 相同的 6 轮总训练量后，AR 在 $n_{\text{train}}=1{,}177$ 上出现过拟合（BF16 由 $64.92\%$ 降至 $61.76\%$，PTQ 由 $65.55\%$ 降至 $59.87\%$）；4B PSD QAT（60.08\%）与 6 轮 AR QAT 持平（$+0.21$~pp，$p=1.00$），解析后阶段~2 标识高 $+4.83$~pp 且较 BF16 提升 $+0.84$~pp，但相对 4 轮最优 AR 基线仍低 $-4.84$~pp（BF16）与 $-5.47$~pp（PTQ）。
+$^*$上游 Berkeley BFCL~v4 有两条样本（\texttt{live\_multiple\_862-181-3}、\texttt{live\_multiple\_964-207-0}）存在参数 schema 与标准答案自身矛盾，因此理论 AST 上限为 $1{,}891/1{,}893 = 99.89\%$。$^\dagger$BF16 计算下的 W4A16 group-64 仿射伪量化；预算对齐复测行省略了重复延迟计时（--）。在 4B 上，将 AR+GBNF 增至与 PSD 相同的 6 轮总训练量后，AR 在 $n_{\text{train}}=1{,}177$ 上出现过拟合（BF16 由 $64.92\%$ 降至 $61.76\%$，PTQ 由 $65.55\%$ 降至 $59.87\%$）；4B PSD QAT（60.08\%）与 6 轮 AR QAT 持平（$+0.21$~pp，$p=1.00$），解析后阶段~2 标识高 $4.83$~pp 且较 BF16 提升 $0.84$~pp，但相对 4 轮最优 AR 基线仍低 $4.84$~pp（BF16）与 $5.47$~pp（PTQ）。
 \end{minipage}
 \end{table*}

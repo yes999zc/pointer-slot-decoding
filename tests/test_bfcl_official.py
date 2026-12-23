@@ -1,4 +1,4 @@
-"""Comprehensive tests for Phase 2C: Official BFCL Adapter, AST Checker, Configs, and CPU Dry-Run."""
+"""Tests for the Official BFCL v4 adapter, AST checker, configs, and CPU dry-run."""
 
 from __future__ import annotations
 
@@ -736,7 +736,7 @@ def test_bfcl_official_predict_and_predict_batch_parity(tmp_path: Path) -> None:
 
 
 def test_remote_run_official_bfcl_bf16_sr_full_and_gc_3c_only(tmp_path: Path) -> None:
-    """Verify bf16_sr_full QAT mode, gc_3c_only flag, and g4_cu runtime reporting end-to-end on CPU."""
+    """Verify bf16_sr_full QAT mode, gc_3c_only flag, and wall-time reporting end-to-end on CPU."""
     from tests.conftest import make_tiny_qwen3
 
     random.seed(42)
@@ -782,7 +782,7 @@ def test_remote_run_official_bfcl_bf16_sr_full_and_gc_3c_only(tmp_path: Path) ->
     assert summary["training_summary"]["stage_3c"]["qat_mode"] == "bf16_sr_full"
     assert summary["meta"]["qat_mode"] == "bf16_sr_full"
     assert summary["meta"]["gc_3c_only"] is True
-    assert "g4_cu" in summary["runtime"] and summary["runtime"]["g4_cu"] >= 0.0
+    assert "wall_sec" in summary["runtime"] and summary["runtime"]["wall_sec"] >= 0.0
     assert set(summary["paradigms"].keys()) == {
         "ar_gbnf",
         "ar_gbnf_ptq_w4a16",

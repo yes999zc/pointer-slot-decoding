@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reusable CUDA / local-dry-run runner for Pointer-Slot Decoding (PSD) Phase 2C: Official BFCL.
+"""Reusable CUDA / local-dry-run runner for Pointer-Slot Decoding (PSD) Official BFCL v4.
 
 Evaluates official BFCL v4/v3 categories (``multiple``, ``live_multiple``, ``parallel``,
 ``parallel_multiple``, ``irrelevance``) with:
@@ -16,7 +16,7 @@ Usage examples:
     # Local zero-GPU synthetic CPU smoke test (AR+GBNF, Pointer-Only, PSD BF16/PTQ/QAT)
     python scripts/remote_run_official_bfcl.py --dry-run
 
-    # Colab G4 96GB official BFCL v4 run on Qwen3-4B (with --resume)
+    # CUDA official BFCL v4 run on Qwen3-4B (with --resume)
     python scripts/remote_run_official_bfcl.py --scale 4b --device cuda --resume
 """
 
@@ -119,7 +119,6 @@ from ptrslot.core.trainer import (  # noqa: E402
     split_decay_param_groups,
 )
 
-G4_CU_PER_HOUR = 12.35
 QATMode = Literal["auto", "standard", "bf16_sr_full", "lora_ste"]
 PSD_BF16_SR_ALWAYS_PARAM_THRESHOLD = 6_000_000_000
 PSD_BF16_SR_LOW_VRAM_PARAM_THRESHOLD = 3_500_000_000
@@ -1827,7 +1826,6 @@ def run_official_bfcl_experiment(
     }
 
     wall_sec = time.perf_counter() - t_start
-    g4_cu = round((wall_sec / 3600.0) * G4_CU_PER_HOUR, 3)
     summary = _build_summary_dict(
         cfg,
         splits=splits,
@@ -1844,16 +1842,14 @@ def run_official_bfcl_experiment(
             "ar_qat_oom_fallback": bool(ar_qat_oom_fallback),
             "gc_3c_only": bool(effective_gc_3c_only),
             "model_load_source": model_load_source,
-            "g4_cu_rate_per_hour": G4_CU_PER_HOUR,
         },
     )
-    summary["runtime"]["g4_cu"] = g4_cu
     summary["quantization_drop"] = quant_drop
     _save_json(out_path, summary)
     _pull_to_local(out_path, local_pull_dir, f"{cfg.experiment_name}/results_summary.json")
     _log(
         f"=== FINISHED {cfg.experiment_name} in {summary['runtime']['wall_sec']}s "
-        f"({g4_cu} G4 CU, peak_vram={summary['runtime']['peak_allocated_gb']}GB) -> {out_path} ==="
+        f"(wall={wall_sec:.1f}s, peak_vram={summary['runtime']['peak_allocated_gb']}GB) -> {out_path} ==="
     )
     return summary
 

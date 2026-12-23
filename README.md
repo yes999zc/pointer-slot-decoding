@@ -9,7 +9,7 @@
 <p>
   <a href="https://psd.bakeyzhang.dev"><img src="https://img.shields.io/badge/Project_Page-psd.bakeyzhang.dev-0F766E.svg?logo=githubpages&logoColor=white" alt="Project Page"></a>
   <a href="https://doi.org/10.5281/zenodo.25436807"><img src="https://zenodo.org/badge/github/1503899180.svg" alt="Zenodo DOI"></a>
-  <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.3/paper_en.pdf"><img src="https://img.shields.io/badge/Paper_PDF-v1.2.3-0072B2.svg?logo=adobeacrobatreader&logoColor=white" alt="Paper PDF v1.2.3"></a>
+  <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.4/paper_en.pdf"><img src="https://img.shields.io/badge/Paper_PDF-v1.2.4-0072B2.svg?logo=adobeacrobatreader&logoColor=white" alt="Paper PDF v1.2.4"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-2563EB.svg" alt="Apache-2.0 License"></a>
 </p>
 
@@ -21,7 +21,7 @@
   <a href="https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp"><img src="https://img.shields.io/badge/ModelScope-0.3B_MCP_Live-0F766E.svg" alt="ModelScope 0.3B MCP Live"></a>
 </p>
 
-**[Project Page](https://psd.bakeyzhang.dev) · [Paper PDF (`v1.2.3`)](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.3/paper_en.pdf) · [中文 PDF (`v1.2.3`)](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.3/paper_zh.pdf) · [Release `v1.2.3`](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.3) · [HF Weights](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp) · [HF MLX 4-bit](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp-mlx-4bit) · [ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp) · [Why PSD?](#why-psd) · [Results](#main-results) · [Scope and Limitations](#scope-and-limitations) · [Quickstart](#quickstart) · [Citation](#citation)**
+**[Project Page](https://psd.bakeyzhang.dev) · [Paper PDF (`v1.2.4`)](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.4/paper_en.pdf) · [中文 PDF (`v1.2.4`)](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.4/paper_zh.pdf) · [Release `v1.2.4`](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.4) · [HF Weights](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp) · [HF MLX 4-bit](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp-mlx-4bit) · [ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp) · [Why PSD?](#why-psd) · [Results](#main-results) · [Scope and Limitations](#scope-and-limitations) · [Quickstart](#quickstart) · [Citation](#citation)**
 
 <br/>
 
@@ -36,7 +36,7 @@
 <a id="news"></a>
 ## News & Roadmap
 
-- **`2026-12-23` · Release `v1.2.3` ([Release `v1.2.3`](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.3)):** Aligns `CascadeGateMLP` pseudocode and Figure 1 with the uncalibrated pointer-probability input and explicit $c_{\text{S1}}$ formula, adds 7 script-generated and `--verify`-checked Chinese tables in `paper/zh/tables/` (`paper_zh.pdf`), brings `examples/demo_mlx_4bit.py` to full `PointerSelectionPolicy` parity (`132` tests passing), restores the verbatim Apache-2.0 `LICENSE` text, and tightens appendix float placement and statistical footnotes. No experimental benchmark number changed. Download the [English `v1.2.3` PDF](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.3/paper_en.pdf), [Chinese `v1.2.3` PDF](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.3/paper_zh.pdf), and [Chinese Reading Guide (`v1.2.3`)](paper/zh/Pointer-Slot-Decoding_中文精读版_v1.2.3.md).
+- **`2026-12-23` · Release `v1.2.4` ([Release `v1.2.4`](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.4)):** Aligns `CascadeGateMLP` pseudocode and Figure 1 with the uncalibrated pointer-probability input and explicit $c_{\text{S1}}$ formula, adds 7 script-generated and `--verify`-checked Chinese tables in `paper/zh/tables/` (`paper_zh.pdf`), brings `examples/demo_mlx_4bit.py` to full `PointerSelectionPolicy` parity (`132` tests passing), restores the verbatim Apache-2.0 `LICENSE` text, and tightens appendix float placement and statistical footnotes. No experimental benchmark number changed. Download the [English `v1.2.4` PDF](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.4/paper_en.pdf), [Chinese `v1.2.4` PDF](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.4/paper_zh.pdf), and [Chinese Reading Guide (`v1.2.4`)](paper/zh/Pointer-Slot-Decoding_中文精读版_v1.2.4.md).
 - **`2026-12-22` · Release `v1.2.1` ([Release `v1.2.1`](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.1)):**
   - Added 15 same-GPU A100/L4 ablations, 3-seed `0.3B` MCP variance study (`71.78±6.02%` vs. `72.00±6.44%` macro-mean E2E; PSD leads macro-mean Non-Esc `78.95% vs. 75.68%` and cuts 3-seed flips `1.49×`), matched floor-protected `4B` AR QAT control (`95.17%` vs. `97.17%` PSD QAT, `p=0.0712` directional E2E; `3.18×` lower flips), compiled C++ `xgrammar==0.2.9` latency control (`1.21×` MCP / `2.03×` GUI / `3.52×` abstain; `2.31–2.33`-tok eager A100 break-even), budget-aligned `0.3B`/`4B` Official BFCL v4 (`37.61%` / `60.08%`), training-free Stage-2 sequence-likelihood calibration (`7.46×` within-PSD ECE drop `0.3431 → 0.0460`), and 40 verified bibliography entries (`11` generated tables and `1` macro file, `8` vector PDF figures).
   - Published zero-PyTorch packed 4-bit MLX weights on [Hugging Face](https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp-mlx-4bit) and [ModelScope](https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp-mlx-4bit) ([`mlx_runtime.py`](src/ptrslot/backends/mlx_runtime.py), [`export_mlx_4bit.py`](scripts/export_mlx_4bit.py), [`demo_mlx_4bit.py`](examples/demo_mlx_4bit.py), [`EDGE_MLX_BENCH_REPORT.md`](docs/EDGE_MLX_BENCH_REPORT.md)): `169.15 MiB` bundle (`428.4 MiB` RSS + `1,166.6 MiB` Metal peak on `N=600`), `68.83%` PTQ-floor E2E (`80.50%` Tool-ID, `100.00%` abstain, `0.00%` out-of-catalog hallucination, `96.88%` MPS parity), and M2 Ultra same-hardware 4-bit AR vs. PSD break-even (`~5–6` saved tokens; `1.10×` parallel 2-tool speedup).
@@ -49,7 +49,7 @@
 
 Structured execution in LLM agents is split between prefill-only decision models (fast, zero output tokens, but unable to emit free-form JSON arguments or repeated tool chains) and autoregressive constrained decoding (`AR+GBNF` / Trie, which guarantees syntax but suffers near-neighbor prefix confusion, catalog-order flips, and 4-bit fragility on compact models). PSD runs both stages inside one standard causal backbone and one KV cache:
 
-| Dimension | PSD Summary (`v1.2.3`) | Scope |
+| Dimension | PSD Summary (`v1.2.4`) | Scope |
 | :--- | :--- | :--- |
 | **Near-Neighbor Catalogs (`K = 32–36`)** | 4B MCP QAT `97.17%` vs. matched floor-protected 4B AR QAT `95.17%` (directional `+2.00 pp`, `p=0.0712`; `3.18×` lower flips `2.17% vs. 6.89%`) · 0.3B MCP 3-seed QAT ties macro-mean E2E (`71.78±6.02% vs. 72.00±6.44%`; AR leads `{43,44}` paired McNemar `p=0.0005`) while leading macro-mean Non-Esc (`78.95% vs. 75.68%`), Tool-ID (`82.67% vs. 77.78%`), Abstain (`98.44% vs. 79.11%`), and `1.49×` lower flips (`-33.1%`) · 4B GUI QAT `100.00%` (`540/540`) Non-Esc & `0.00%` flip | `MNN-Pocket-0.3B` & `Qwen3-4B`, `A100-40GB` |
 | **Compiled C++ XGrammar & 0-Token Exit** | `1.21×` MCP · `2.03×` GUI · `3.52×` abstain vs. compiled C++ `xgrammar==0.2.9` (`2.31–2.33`-tok A100 break-even) · `2.36×–2.58×` GUI & `3.05×–3.42×` abstain vs. Python GBNF | Synchronized A100 3-slice + `xgrammar==0.2.9` |
@@ -96,15 +96,15 @@ Training uses `25%` length-preserving candidate-deletion counterfactuals, dynami
 
 All numbers match [`paper/tables/*.tex`](paper/tables/) (`11` generated tables and `1` macro file, plus `7` localized Chinese tables in [`paper/zh/tables/`](paper/zh/tables/)) and [`paper/tables/generated_macros.tex`](paper/tables/generated_macros.tex) (`generate_paper_assets.py --verify` passes; `0.00%` out-of-catalog hallucination across all constrained and PSD rows).
 
-### Headline Comparison (`v1.2.3` W4A16 QAT & Packed 4-Bit Edge)
+### Headline Comparison (`v1.2.4` W4A16 QAT & Packed 4-Bit Edge)
 
 | Benchmark & Scale | Hardware / Quant | `PSD` E2E (Non-Esc) | `AR+GBNF` E2E (Non-Esc) | `PSD` vs. `AR` Δ | 3-Seed Flip (`PSD` / `AR`) | Warm Speedup (`Exec` / `Abst.`) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **MCP (`K=32`) · 0.3B (3-Seed)** | A100 · W4A16 QAT† (`{42,43,44}`) | 71.78±6.02% (**78.95±6.06%**) | 72.00±6.44% (`75.68±3.34%`) | Tie macro E2E‡ / **`+3.27 pp`** Non-Esc | **10.59%** / 15.84% (`1.49×`) | `0.97×` / **`3.05×`** (`s=42`) |
-| **MCP (`K=32`) · 4B (floor-protected)** | A100 · W4A16 QAT† | **97.17%** (`96.85%`) | 95.17%§ (`94.63%`) | `+2.00 pp` (`p=0.0712`)§ | **2.17%** / 6.89% (`3.18×`) | **`1.21×`** XGr / **`3.52×`** XGr |
-| **GUI (`K=36`) · 0.3B** | A100 · W4A16 QAT† | **88.00%** (`97.78%`) | 81.00% (`90.00%`) | **`+7.00 pp`** | **1.61%** / 2.50% | **`2.58×`** / **`3.25×`** |
-| **GUI (`K=36`) · 4B** | A100 · W4A16 QAT† | 95.17% (**100.00%**) | **98.50%**‡ (`98.33%`) | **`+1.67 pp`** Non-Esc | **0.00%** / 1.00% | **`2.03×`** XGr / **`3.52×`** XGr |
-| **MCP (`K=32`) · 0.3B Edge** | Pure-MLX 4-bit (M2 Ultra) | **68.83%** (PTQ-floor*, `80.50%` ID) | Same-HW 4-bit AR control | `96.88%` MPS parity | `100.0%` Abst. / `0.00%` Halluc. | **`1.10×`** par. (`~5–6` tok break-even) |
+| **MCP (`K=32`) · 0.3B (3-Seed)** | A100 · W4A16 QAT† (`{42,43,44}`) | 71.78±6.02% (**78.95±6.06%**) | 72.00±6.44% (`75.68±3.34%`) | Tie macro E2E‡ / `+3.27 pp` Non-Esc | **10.59%** / 15.84% (`1.49×`) | `0.97×` / **`3.05×`** (`s=42`) |
+| **MCP (`K=32`) · 4B (floor-protected)** | A100 · W4A16 QAT† | **97.17%** (`96.85%`) | 95.17%§ (`94.63%`) | `+2.00 pp` (`p=0.0712`)§ | **2.17%** / 6.89% (`3.18×`) | `1.21×` XGr / `3.52×` XGr |
+| **GUI (`K=36`) · 0.3B** | A100 · W4A16 QAT† | **88.00%** (`97.78%`) | 81.00% (`90.00%`) | `+7.00 pp` | **1.61%** / 2.50% | `2.58×` / `3.25×` |
+| **GUI (`K=36`) · 4B** | A100 · W4A16 QAT† | 95.17% (**100.00%**) | **98.50%**‡ (`98.33%`) | `+1.67 pp` Non-Esc | **0.00%** / 1.00% | `2.03×` XGr / `3.52×` XGr |
+| **MCP (`K=32`) · 0.3B Edge** | Pure-MLX 4-bit (M2 Ultra) | **68.83%** (PTQ-floor*, `80.50%` ID) | Same-HW 4-bit AR control | `96.88%` MPS parity | `100.0%` Abst. / `0.00%` Halluc. | `1.10×` par. (`~5–6` tok break-even) |
 | **Smart-Home `eval_120` · 0.3B** | Real 4-bit MLX | **98.33%** fixed (`95.00%` raw) | -- | **100.00%** entity | **0.00%** Entity (`2.50%` E2E) | **51.55 ms** (`169.14 MB` disk) |
 | **Smart-Home `eval_500` · 0.3B** | Real 4-bit C++ MNN | **99.2%** (`25/25` hetero) | -- | **0.00%** halluc. | **0.0%** same-room FP | `278.89 ms` @ `N=60` CPU |
 
@@ -193,7 +193,7 @@ Read-only anonymized edge aggregates on `MNN-Pocket-0.3B` (`2.04 MB` FP32 heads,
 | | `PSD 4-bit PTQ` | -- | 96.6% | 96.25% | 0.00% | 0.0% | 0.0117 | 169.15 | 400.05 MB | 47.29 ms |
 | | `PSD 4-bit QAT + Policy` | -- | **98.4%** | **98.75%** | 0.00% | **0.0%** | **0.0054** | 169.15 | **382.22 MB** | **50.53 ms** |
 
-> *\*Panel B note:* The provisional 17-tool suite misses two internal release thresholds: safety-refusal phrasing reaches `85.0%` exact wording (`0` prompt-injection penetrations), and the high-confidence error rate is `0.6%` against a `0.5%` limit. On `eval_120`, `PSD 4-bit Self-OPD QAT` scores `100.0%` on the 40 anonymized real-home test cases.
+> *\*Note on the provisional 17-tool suite:* The provisional 17-tool suite misses two internal release thresholds: safety-refusal phrasing reaches `85.0%` exact wording (`0` prompt-injection penetrations), and the high-confidence error rate is `0.6%` against a `0.5%` limit. On `eval_120`, `PSD 4-bit Self-OPD QAT` scores `100.0%` on the 40 anonymized real-home test cases.
 
 </details>
 
@@ -206,8 +206,8 @@ We report negative results, scope boundaries, and unfloored QAT regressions alon
 
 | Boundary / Negative Result | Headline Finding | Root Cause & Engineering Guidance |
 | :--- | :--- | :--- |
-| **1. Official BFCL v4 (`N=476`) & Calibration** | Budget alignment lifts `0.3B` PSD QAT to `37.61%` (statistical parity with 5-ep AR `37.18%` and 8-ep AR QAT `38.66%`, paired McNemar `p=0.6353`; `0.00 pp` 4-bit drop) and `4B` PSD QAT to `60.08%`, yet 4B still trails 4-ep AR (`64.92%`/`65.55%`) by `-4.84 / -5.47 pp` (while 6-ep AR overfits to `61.76%`/`59.87%`). Training-free Stage-2 `seq_prod` cuts within-PSD 4B ECE by `7.46×` (`0.3431 → 0.0460`). | Small catalogs (`K=2–4`) with deep nested JSON gain little from pointer disambiguation over pretrained JSON priors. Use `seq_prod` for overall ECE & `Cov@≤5%` (`0% → 27.10%`), and `geom_mean` for strict `Cov@≤1%` (`7.77% > 4.41%` @ 4B; `11.00% > 2.83%` @ 0.3B). `100.00%` parity with `bfcl-eval==2026.3.23`. |
-| **2. `O(N)` Suffix vs. `O(1)` Prefix-Key & Edge Break-Even** | Moving pointer keys into cached prefix cuts warm Stage-1 tokens to `30` (`9.74×` S1 / `6.38×` E2E speedup @ `N=60`), but degrades multi-target binding (`M2/multi_hetero`: `100% → 36% → 56%`). On 4-bit M2 Ultra MLX, PSD breaks even at `~5–6` saved tokens (`1.10×` parallel) vs. `2.31–2.33` tokens on A100 C++ XGrammar. | Cartesian-product superposition and unnormalized `Dead-GELU` (`100%` of FPs are same-room diagonal mis-bindings). Keep `O(N)` query-conditioned suffix keys for compositional multi-target control. |
+| **1. Official BFCL v4 (`N=476`) & Calibration** | Budget alignment lifts `0.3B` PSD QAT to `37.61%` (statistical parity with 5-ep AR `37.18%` and 8-ep AR QAT `38.66%`, paired McNemar `p=0.6353`; `0.00 pp` 4-bit drop) and `4B` PSD QAT to `60.08%`, yet 4B still trails 4-ep AR (`64.92%`/`65.55%`) by `4.84 / 5.47 pp` (while 6-ep AR overfits to `61.76%`/`59.87%`). Training-free Stage-2 `seq_prod` cuts within-PSD 4B ECE by `7.46×` (`0.3431 → 0.0460`). | Small catalogs (`K=2–4`) with deep nested JSON gain little from pointer disambiguation over pretrained JSON priors. Use `seq_prod` for overall ECE & `Cov@≤5%` (`0% → 27.10%`), and `geom_mean` for strict `Cov@≤1%` (`7.77% > 4.41%` @ 4B; `11.00% > 2.83%` @ 0.3B). `100.00%` parity with `bfcl-eval==2026.3.23`. |
+| **2. `O(N)` Suffix vs. `O(1)` Prefix-Key & Edge Break-Even** | Moving pointer keys into cached prefix cuts warm Stage-1 tokens to `30` (`9.74×` S1 / `6.38×` E2E speedup @ `N=60`), but degrades multi-target binding (`M2/multi_hetero`: `100%` (O(N)) to `36%` (bilinear) and `56%` (cross-attention)). On 4-bit M2 Ultra MLX, PSD breaks even at `~5–6` saved tokens (`1.10×` parallel) vs. `2.31–2.33` tokens on A100 C++ XGrammar. | Cartesian-product superposition and unnormalized `Dead-GELU` (`100%` of FPs are same-room diagonal mis-bindings). Keep `O(N)` query-conditioned suffix keys for compositional multi-target control. |
 | **3. Complete Ablations & 0.3B Variance** | Across 15 A100/L4 ablations, removing counterfactuals (`cf=0`) drops GUI abstention `100% → 0%` (`-15.34 pp`), and freezing Stage-1 heads in QAT (`a3_freeze_stage1`) degrades consistently across GPUs (A100 `65.67%` QAT vs. Full QAT `75.50%`, `-9.83 pp` PTQ-floor fallback; L4 `69.17%` QAT / `64.67%` PTQ vs. `70.67%` BF16). | Single-seed 0.3B E2E variance is `±7.56 pp`, so single-seed `margin`/`RMSNorm`/`KL` E2E deltas are inconclusive without multi-seed sweeps (A100 `a3_no_kl_anchor` QAT Non-Esc `80.19%` trails Full QAT `81.48%`). |
 | **4. `0.3B` Template Scope vs. Open Colloquial Inputs (`BFCL v3 live` OOD)** | The released `0.3B` MCP checkpoints are trained on `2,400` synthetic English templated queries (`3` `server + op + k=v` templates/split; no Chinese, no natural colloquial corpora, flat args). In a zero-training OOD check on public `BFCL v3 live` (`n=2,190`, `mean K=2.93`, `TEST` split `n=1,122`), default exec coverage drops to `0.6%`, single-score `AUROC` drops to `0.32–0.54`, and validation-fitted recalibration does not recover it (`p_exec@FPR≤5%`: `3.7%` coverage / `51.2%` risk; `AURC 0.57–0.62` vs. accept-all `0.61`), although ungated pointer top-1 retains `66.3%` vs. `42.1%` random. | Do not treat a `0.3B` templated checkpoint as a zero-shot general-purpose assistant. Stage-1 `NONE`/abstain saturates under distribution shift, so threshold tuning without retraining fails. Practical `0.3B` deployment requires domain-specific training data (as in Benchmark #1 smart-home control: `98.33%` / `98.4%` in text-only 4-bit MLX) using PSD's built-in LoRA (`r=32, alpha=64` on `q/k/v/o/gate/up/down`) + unfrozen FP32 Stage-1 heads (`2.04 MB`) recipe in Stage 3A/3B (keep heads unfrozen in Stage-3C QAT). Enforce destructive-action, path, and permission limits in an external policy layer. |
 
@@ -384,7 +384,7 @@ pointer-slot-decoding/
   author        = {Zhang, Cong},
   year          = {2026},
   month         = dec,
-  version       = {v1.2.3},
+  version       = {v1.2.4},
   publisher     = {Zenodo},
   doi           = {10.5281/zenodo.25436807},
   url           = {https://doi.org/10.5281/zenodo.25436807},

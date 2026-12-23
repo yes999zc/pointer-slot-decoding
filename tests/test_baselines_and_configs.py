@@ -1,4 +1,4 @@
-"""Config validation & tiny-model end-to-end 3-paradigm smoke tests for Phase 2A."""
+"""Config validation & tiny-model end-to-end 3-paradigm smoke tests."""
 
 from __future__ import annotations
 

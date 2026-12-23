@@ -10,7 +10,7 @@ Benchmark #1 and O(N)-vs-O(1) Prefix-Key transition summaries):
   - experiments/phase4b_clean/official_bfcl/official_bfcl_eval_parity.json
   - experiments/phase4b_clean_r2/batch1_03b/mnn_pocket_03b_{mcp,gui}_{psd,ar_qat}/results_summary.json
   - experiments/phase4b_clean_r2/batch1_03b/{a4_cf000_shuffle_on,a4_cf025_shuffle_off}/results_summary.json
-  - experiments/phase4b_clean/batch1_03b/mnn_pocket_03b_mcp_{psd,ar_qat}/results_summary.json  (pre-fix diagnostic)
+  - experiments/phase4b_clean/batch1_03b/mnn_pocket_03b_mcp_{psd,ar_qat}/results_summary.json  (unfloored diagnostic)
   - experiments/phase4b_clean/batch2_4b/qwen3_4b_{mcp,gui}_{psd,ar_qat}/results_summary.json
 
 Deterministically generates:
@@ -336,10 +336,10 @@ class LoadedSources:
     mcp_03b_prefix_psd: Dict[str, Any]
     mcp_03b_prefix_ar: Dict[str, Any]
     # Same-GPU ablation, 3-seed, XGrammar, BFCL, and calibration artifacts
-    t3_4b_mcp_ar_plana: Dict[str, Any]
+    mcp_4b_ar_floored: Dict[str, Any]
     t2_03b_bfcl_s2: Dict[str, Any]
-    b3a_03b_bfcl_ar8: Dict[str, Any]
-    b3b_4b_bfcl_s2: Dict[str, Any]
+    bfcl_03b_ar8: Dict[str, Any]
+    bfcl_4b_s2: Dict[str, Any]
     b2_s43_psd: Dict[str, Any]
     b2_s43_ar: Dict[str, Any]
     b2_s44_psd: Dict[str, Any]
@@ -406,16 +406,16 @@ def load_sources(repo_root: Path) -> LoadedSources:
         mcp_03b_prefix_ar=_load_json(
             exp / "phase4b_clean" / "batch1_03b" / "mnn_pocket_03b_mcp_ar_qat" / "results_summary.json"
         ),
-        t3_4b_mcp_ar_plana=_load_json(
+        mcp_4b_ar_floored=_load_json(
             p13 / "track3_4b_mcp_ar_qat_plana" / "qwen3_4b_mcp_ar_qat" / "results_summary.json"
         ),
         t2_03b_bfcl_s2=_load_json(
             p13 / "track2_03b_bfcl_s2_aligned" / "mnn_pocket_03b_bfcl_v12_s2_aligned" / "results_summary.json"
         ),
-        b3a_03b_bfcl_ar8=_load_json(
+        bfcl_03b_ar8=_load_json(
             p13 / "route_b3_a100_bfcl" / "mnn_pocket_03b_bfcl_v12_ar_8ep_ctrl" / "results_summary.json"
         ),
-        b3b_4b_bfcl_s2=_load_json(
+        bfcl_4b_s2=_load_json(
             p13 / "route_b3_a100_bfcl" / "qwen3_4b_bfcl_v12_s2_aligned" / "results_summary.json"
         ),
         b2_s43_psd=_load_json(p13 / "route_b2_a100_3seed" / "seed43_psd" / "results_summary.json"),
@@ -550,7 +550,7 @@ def build_generated_macros_tex(src: LoadedSources) -> str:
     a4_shuf0 = src.a4_cf025_shuf_off["paradigms"]["psd_bf16"]
 
     # Macros for the 4B control, BFCL budget alignment, 3-seed, XGrammar, ablation, calibration, and MLX results
-    t3_ar = src.t3_4b_mcp_ar_plana["paradigms"]
+    t3_ar = src.mcp_4b_ar_floored["paradigms"]
     t3_ar_q = t3_ar["ar_gbnf_qat_w4a16"]
     t3_ar_q_ne, _, _ = _compute_non_esc_pct(t3_ar_q["metrics"])
     t3_d_e2e, _, t3_p_e2e, _ = _two_prop_ztest(
@@ -591,14 +591,14 @@ def build_generated_macros_tex(src: LoadedSources) -> str:
 
     # Official BFCL v4 budget-aligned runs
     t2p = src.t2_03b_bfcl_s2["paradigms"]
-    b3ap = src.b3a_03b_bfcl_ar8["paradigms"]
-    b3bp = src.b3b_4b_bfcl_s2["paradigms"]
-    b3b_q_cal = b3bp["psd_qat_w4a16"]["calibration"]
-    b3b_cal_none = b3b_q_cal["e2e_after_valid_T"]
-    b3b_cal_gm = b3b_q_cal["e2e_after_valid_T_s2_geom_mean"]
-    b3b_cal_sp = b3b_q_cal["e2e_after_valid_T_s2_seq_prod"]
-    b3b_ar_cal = b3bp["ar_gbnf_qat_w4a16"]["calibration"]["e2e_after_valid_T"]
-    b3b_ece_drop = b3b_cal_none["ece"] / b3b_cal_sp["ece"]
+    bfcl03_p = src.bfcl_03b_ar8["paradigms"]
+    bfcl4b_p = src.bfcl_4b_s2["paradigms"]
+    bfcl4b_q_cal = bfcl4b_p["psd_qat_w4a16"]["calibration"]
+    bfcl4b_cal_none = bfcl4b_q_cal["e2e_after_valid_T"]
+    bfcl4b_cal_gm = bfcl4b_q_cal["e2e_after_valid_T_s2_geom_mean"]
+    bfcl4b_cal_sp = bfcl4b_q_cal["e2e_after_valid_T_s2_seq_prod"]
+    bfcl4b_ar_cal = bfcl4b_p["ar_gbnf_qat_w4a16"]["calibration"]["e2e_after_valid_T"]
+    bfcl4b_ece_drop = bfcl4b_cal_none["ece"] / bfcl4b_cal_sp["ece"]
     s2c_modes = src.s2_conf_03b_mcp["modes"]
 
     # A100 XGrammar token-matched projections
@@ -614,7 +614,7 @@ def build_generated_macros_tex(src: LoadedSources) -> str:
     mlx_sl = src.p14_mlx_m2ultra["slices"]
 
     macros: List[Tuple[str, str]] = [
-        # Round 2 diagnosis (Benchmark #1)
+        # Quantization diagnosis (Benchmark #1)
         ("RTwoArBfEtwoE", _fmt_pct(qa["ar_mnn03b_bf16_free"]["e2e_accuracy_pct"])),
         ("RTwoArBfHalluc", _fmt_pct(qa["ar_mnn03b_bf16_free"]["entity_hallucination_pct"])),
         ("RTwoArBfFlip", _fmt_pct(qa["ar_mnn03b_bf16_free"]["flip_3seed_pairwise_pct"], 1)),
@@ -634,7 +634,7 @@ def build_generated_macros_tex(src: LoadedSources) -> str:
         ("RTwoQwenSixBTrieNnCount", str(nn["qwen3_06b_4bit_trie"]["near_neighbor_count"])),
         ("RTwoQwenSixBTrieFlip", _fmt_pct(nn["qwen3_06b_4bit_trie"]["flip_3seed_pairwise_pct"], 1)),
         ("RTwoQwenSixBTrieAnyFlip", _fmt_pct(nn["qwen3_06b_4bit_trie"]["flip_3seed_any_pct"], 1)),
-        # Benchmark 1 Round 3 and provisional 17-tool suite (real 4-bit MLX)
+        # Benchmark 1 eval_120 and provisional 17-tool suite (real 4-bit MLX)
         ("HomeRThreeHeadsMb", f"{r3['protocol']['external_heads_fp32_mb']:.2f}~MB"),
         ("HomeRThreeBfRaw", _fmt_pct(r3v["bf16"]["e2e_raw"]["pct"])),
         ("HomeRThreeBfFixed", _fmt_pct(r3v["bf16"]["e2e_decoder_fixed"]["pct"])),
@@ -685,8 +685,8 @@ def build_generated_macros_tex(src: LoadedSources) -> str:
         # Unfloored vs. floor-protected QAT on 0.3B MCP
         ("McpPreFixArQatEtwoE", _fmt_pct(mcp03_pre_ar["ar_gbnf_qat_w4a16"]["metrics"]["e2e_exact_pct"])),
         ("McpPreFixPsdQatEtwoE", _fmt_pct(mcp03_pre_psd["psd_qat_w4a16"]["metrics"]["e2e_exact_pct"])),
-        ("McpPlanAArQatGain", _fmt_pp(mcp03["ar_gbnf_qat_w4a16"]["metrics"]["e2e_exact_pct"] - mcp03_pre_ar["ar_gbnf_qat_w4a16"]["metrics"]["e2e_exact_pct"])),
-        ("McpPlanAPsdQatGain", _fmt_pp(mcp03["psd_qat_w4a16"]["metrics"]["e2e_exact_pct"] - mcp03_pre_psd["psd_qat_w4a16"]["metrics"]["e2e_exact_pct"])),
+        ("McpFlooredArQatGain", _fmt_pp(mcp03["ar_gbnf_qat_w4a16"]["metrics"]["e2e_exact_pct"] - mcp03_pre_ar["ar_gbnf_qat_w4a16"]["metrics"]["e2e_exact_pct"])),
+        ("McpFlooredPsdQatGain", _fmt_pp(mcp03["psd_qat_w4a16"]["metrics"]["e2e_exact_pct"] - mcp03_pre_psd["psd_qat_w4a16"]["metrics"]["e2e_exact_pct"])),
         # 0.3B GUI (floor-protected)
         ("GuiZeroThreeArBfEtwoE", _fmt_pct(gui03["ar_gbnf"]["metrics"]["e2e_exact_pct"])),
         ("GuiZeroThreeArBfNonEsc", _fmt_pct(gui03_ar_bf_ne)),
@@ -707,17 +707,17 @@ def build_generated_macros_tex(src: LoadedSources) -> str:
         ("McpFourBArPtqEtwoE", _fmt_pct(mcp4["ar_gbnf_ptq_w4a16"]["metrics"]["e2e_exact_pct"])),
         ("McpFourBArQatEtwoE", _fmt_pct(mcp4["ar_gbnf_qat_w4a16"]["metrics"]["e2e_exact_pct"])),
         ("McpFourBArQatNonEsc", _fmt_pct(mcp4_ar_qat_ne)),
-        ("McpFourBArPlanAQatEtwoE", _fmt_pct(t3_ar_q["metrics"]["e2e_exact_pct"])),
-        ("McpFourBArPlanAQatNonEsc", _fmt_pct(t3_ar_q_ne)),
-        ("McpFourBArPlanAQatFlip", _fmt_pct(_p_flip(t3_ar_q))),
-        ("McpFourBArPlanAQatAbs", _fmt_pct(t3_ar_q["metrics"]["abstention_acc_pct"])),
-        ("McpFourBArPlanAQatArg", _fmt_pct(t3_ar_q["metrics"]["arg_exact_pct"])),
-        ("McpFourBArPlanAQatEce", _fmt_num(_p_ece(t3_ar_q), 4)),
-        ("McpFourBPsdQatVsPlanADiff", _fmt_pp(t3_d_e2e)),
-        ("McpFourBPsdQatVsPlanAP", _fmt_p_tex(t3_p_e2e)),
-        ("McpFourBPsdQatVsPlanAArgDiff", _fmt_pp(t3_d_arg)),
-        ("McpFourBPsdQatVsPlanAArgP", _fmt_p_tex(t3_p_arg)),
-        ("McpFourBPsdQatVsPlanAFlipRatio", f"{t3_flip_ratio:.2f}$\\times$"),
+        ("McpFourBArFlooredQatEtwoE", _fmt_pct(t3_ar_q["metrics"]["e2e_exact_pct"])),
+        ("McpFourBArFlooredQatNonEsc", _fmt_pct(t3_ar_q_ne)),
+        ("McpFourBArFlooredQatFlip", _fmt_pct(_p_flip(t3_ar_q))),
+        ("McpFourBArFlooredQatAbs", _fmt_pct(t3_ar_q["metrics"]["abstention_acc_pct"])),
+        ("McpFourBArFlooredQatArg", _fmt_pct(t3_ar_q["metrics"]["arg_exact_pct"])),
+        ("McpFourBArFlooredQatEce", _fmt_num(_p_ece(t3_ar_q), 4)),
+        ("McpFourBPsdQatVsFlooredDiff", _fmt_pp(t3_d_e2e)),
+        ("McpFourBPsdQatVsFlooredP", _fmt_p_tex(t3_p_e2e)),
+        ("McpFourBPsdQatVsFlooredArgDiff", _fmt_pp(t3_d_arg)),
+        ("McpFourBPsdQatVsFlooredArgP", _fmt_p_tex(t3_p_arg)),
+        ("McpFourBPsdQatVsFlooredFlipRatio", f"{t3_flip_ratio:.2f}$\\times$"),
         ("McpFourBPsdBfEtwoE", _fmt_pct(mcp4["psd_bf16"]["metrics"]["e2e_exact_pct"])),
         ("McpFourBPsdBfNonEsc", _fmt_pct(mcp4_psd_bf_ne)),
         ("McpFourBPsdPtqEtwoE", _fmt_pct(mcp4["psd_ptq_w4a16"]["metrics"]["e2e_exact_pct"])),
@@ -776,19 +776,19 @@ def build_generated_macros_tex(src: LoadedSources) -> str:
         # BFCL budget-aligned macros
         ("VTwelveBfclZeroThreePsdQat", _fmt_pct(t2p["psd_qat_w4a16"]["metrics"]["ast_acc_pct"])),
         ("VTwelveBfclZeroThreePsdPtq", _fmt_pct(t2p["psd_ptq_w4a16"]["metrics"]["ast_acc_pct"])),
-        ("VTwelveBfclZeroThreeArEightQat", _fmt_pct(b3ap["ar_gbnf_qat_w4a16"]["metrics"]["ast_acc_pct"])),
-        ("VTwelveBfclZeroThreeArEightBf", _fmt_pct(b3ap["ar_gbnf"]["metrics"]["ast_acc_pct"])),
-        ("VTwelveBfclFourBPsdQat", _fmt_pct(b3bp["psd_qat_w4a16"]["metrics"]["ast_acc_pct"])),
-        ("VTwelveBfclFourBPsdBf", _fmt_pct(b3bp["psd_bf16"]["metrics"]["ast_acc_pct"])),
-        ("VTwelveBfclFourBArSixQat", _fmt_pct(b3bp["ar_gbnf_qat_w4a16"]["metrics"]["ast_acc_pct"])),
-        ("VTwelveBfclFourBArSixBf", _fmt_pct(b3bp["ar_gbnf"]["metrics"]["ast_acc_pct"])),
-        ("VTwelveBfclFourBPsdQatParsedId", _fmt_pct(b3bp["psd_qat_w4a16"]["metrics"]["parsed_stage2_id_exact_pct"])),
-        ("VTwelveBfclFourBPsdQatRawId", _fmt_pct(b3bp["psd_qat_w4a16"]["metrics"]["raw_stage1_id_exact_pct"])),
-        ("VTwelveBfclFourBArSixQatParsedId", _fmt_pct(b3bp["ar_gbnf_qat_w4a16"]["metrics"]["parsed_stage2_id_exact_pct"])),
-        ("VTwelveBfclFourBVsFourEpBf", _fmt_pp(b3bp["psd_qat_w4a16"]["metrics"]["ast_acc_pct"] - bf4["ar_gbnf"]["metrics"]["ast_acc_pct"])),
-        ("VTwelveBfclFourBVsFourEpPtq", _fmt_pp(b3bp["psd_qat_w4a16"]["metrics"]["ast_acc_pct"] - bf4["ar_gbnf_ptq_w4a16"]["metrics"]["ast_acc_pct"])),
-        ("VTwelveBfclFourBGapFourEpBf", _fmt_pp(abs(b3bp["psd_qat_w4a16"]["metrics"]["ast_acc_pct"] - bf4["ar_gbnf"]["metrics"]["ast_acc_pct"]), signed=False)),
-        ("VTwelveBfclFourBGapFourEpPtq", _fmt_pp(abs(b3bp["psd_qat_w4a16"]["metrics"]["ast_acc_pct"] - bf4["ar_gbnf_ptq_w4a16"]["metrics"]["ast_acc_pct"]), signed=False)),
+        ("VTwelveBfclZeroThreeArEightQat", _fmt_pct(bfcl03_p["ar_gbnf_qat_w4a16"]["metrics"]["ast_acc_pct"])),
+        ("VTwelveBfclZeroThreeArEightBf", _fmt_pct(bfcl03_p["ar_gbnf"]["metrics"]["ast_acc_pct"])),
+        ("VTwelveBfclFourBPsdQat", _fmt_pct(bfcl4b_p["psd_qat_w4a16"]["metrics"]["ast_acc_pct"])),
+        ("VTwelveBfclFourBPsdBf", _fmt_pct(bfcl4b_p["psd_bf16"]["metrics"]["ast_acc_pct"])),
+        ("VTwelveBfclFourBArSixQat", _fmt_pct(bfcl4b_p["ar_gbnf_qat_w4a16"]["metrics"]["ast_acc_pct"])),
+        ("VTwelveBfclFourBArSixBf", _fmt_pct(bfcl4b_p["ar_gbnf"]["metrics"]["ast_acc_pct"])),
+        ("VTwelveBfclFourBPsdQatParsedId", _fmt_pct(bfcl4b_p["psd_qat_w4a16"]["metrics"]["parsed_stage2_id_exact_pct"])),
+        ("VTwelveBfclFourBPsdQatRawId", _fmt_pct(bfcl4b_p["psd_qat_w4a16"]["metrics"]["raw_stage1_id_exact_pct"])),
+        ("VTwelveBfclFourBArSixQatParsedId", _fmt_pct(bfcl4b_p["ar_gbnf_qat_w4a16"]["metrics"]["parsed_stage2_id_exact_pct"])),
+        ("VTwelveBfclFourBVsFourEpBf", _fmt_pp(bfcl4b_p["psd_qat_w4a16"]["metrics"]["ast_acc_pct"] - bf4["ar_gbnf"]["metrics"]["ast_acc_pct"])),
+        ("VTwelveBfclFourBVsFourEpPtq", _fmt_pp(bfcl4b_p["psd_qat_w4a16"]["metrics"]["ast_acc_pct"] - bf4["ar_gbnf_ptq_w4a16"]["metrics"]["ast_acc_pct"])),
+        ("VTwelveBfclFourBGapFourEpBf", _fmt_pp(abs(bfcl4b_p["psd_qat_w4a16"]["metrics"]["ast_acc_pct"] - bf4["ar_gbnf"]["metrics"]["ast_acc_pct"]), signed=False)),
+        ("VTwelveBfclFourBGapFourEpPtq", _fmt_pp(abs(bfcl4b_p["psd_qat_w4a16"]["metrics"]["ast_acc_pct"] - bf4["ar_gbnf_ptq_w4a16"]["metrics"]["ast_acc_pct"]), signed=False)),
         # 3-seed {42,43,44} macros
         ("SeedThreePsdQatEtwoE", f"{statistics.mean(s3_e2e_p):.2f}$\\pm${statistics.stdev(s3_e2e_p):.2f}\\%"),
         ("SeedThreeArQatEtwoE", f"{statistics.mean(s3_e2e_a):.2f}$\\pm${statistics.stdev(s3_e2e_a):.2f}\\%"),
@@ -812,16 +812,16 @@ def build_generated_macros_tex(src: LoadedSources) -> str:
         ("XgrBreakEvenMcp", f"{xgr_mcp_be['break_even_saved_tokens']:.2f}"),
         ("XgrBreakEvenGui", f"{xgr_gui_be['break_even_saved_tokens']:.2f}"),
         # Stage-2 joint confidence calibration
-        ("CalFourBNoneEce", _fmt_num(b3b_cal_none["ece"], 4)),
-        ("CalFourBSeqProdEce", _fmt_num(b3b_cal_sp["ece"], 4)),
-        ("CalFourBEceDrop", f"{b3b_ece_drop:.2f}$\\times$"),
-        ("CalFourBNoneErrZeroNine", _fmt_pct(b3b_cal_none["error_rate_within_09_pct"])),
-        ("CalFourBSeqProdErrZeroNine", _fmt_pct(b3b_cal_sp["error_rate_within_09_pct"])),
-        ("CalFourBNoneCovFive", _fmt_pct(b3b_cal_none["coverage_at_5pct_error_pct"])),
-        ("CalFourBSeqProdCovFive", _fmt_pct(b3b_cal_sp["coverage_at_5pct_error_pct"])),
-        ("CalFourBGeomCovOne", _fmt_pct(b3b_cal_gm["coverage_at_1pct_error_pct"])),
-        ("CalFourBSeqProdCovOne", _fmt_pct(b3b_cal_sp["coverage_at_1pct_error_pct"])),
-        ("CalFourBArHeaderEce", _fmt_num(b3b_ar_cal["ece"], 4)),
+        ("CalFourBNoneEce", _fmt_num(bfcl4b_cal_none["ece"], 4)),
+        ("CalFourBSeqProdEce", _fmt_num(bfcl4b_cal_sp["ece"], 4)),
+        ("CalFourBEceDrop", f"{bfcl4b_ece_drop:.2f}$\\times$"),
+        ("CalFourBNoneErrZeroNine", _fmt_pct(bfcl4b_cal_none["error_rate_within_09_pct"])),
+        ("CalFourBSeqProdErrZeroNine", _fmt_pct(bfcl4b_cal_sp["error_rate_within_09_pct"])),
+        ("CalFourBNoneCovFive", _fmt_pct(bfcl4b_cal_none["coverage_at_5pct_error_pct"])),
+        ("CalFourBSeqProdCovFive", _fmt_pct(bfcl4b_cal_sp["coverage_at_5pct_error_pct"])),
+        ("CalFourBGeomCovOne", _fmt_pct(bfcl4b_cal_gm["coverage_at_1pct_error_pct"])),
+        ("CalFourBSeqProdCovOne", _fmt_pct(bfcl4b_cal_sp["coverage_at_1pct_error_pct"])),
+        ("CalFourBArHeaderEce", _fmt_num(bfcl4b_ar_cal["ece"], 4)),
         ("CalZeroThreeGeomCovOne", _fmt_pct(s2c_modes["geom_mean"]["coverage_at_1pct_error_pct"])),
         ("CalZeroThreeSeqProdCovOne", _fmt_pct(s2c_modes["seq_prod"]["coverage_at_1pct_error_pct"])),
         # a3_no_kl_anchor Non-Esc comparison
@@ -1020,7 +1020,7 @@ def build_tab_main_cross_domain_tex(src: LoadedSources) -> str:
     def _rows_for_block(suite: Dict[str, Dict[str, Any]], is_gui: bool, best_e2e_key: str, best_ne_key: str) -> List[str]:
         return [_fmt_cross_row(disp, suite[pk], is_gui, pk == best_e2e_key, pk == best_ne_key) for pk, disp in labels]
 
-    t3p = src.t3_4b_mcp_ar_plana["paradigms"]
+    t3p = src.mcp_4b_ar_floored["paradigms"]
     mcp4_rows = [
         _fmt_cross_row(r"AR+GBNF (BF16, baseline)", mcp4["ar_gbnf"], False, True, False),
         _fmt_cross_row(r"AR+GBNF (W4A16 PTQ$^\dagger$, baseline)", mcp4["ar_gbnf_ptq_w4a16"], False, False, False),
@@ -1314,9 +1314,9 @@ def build_tab_official_bfcl_tex(src: LoadedSources) -> str:
 
     b03 = src.bfcl_03b["paradigms"]
     t2 = src.t2_03b_bfcl_s2["paradigms"]
-    b3a = src.b3a_03b_bfcl_ar8["paradigms"]
+    b3a = src.bfcl_03b_ar8["paradigms"]
     b4 = src.bfcl_4b["paradigms"]
-    b3b = src.b3b_4b_bfcl_s2["paradigms"]
+    b3b = src.bfcl_4b_s2["paradigms"]
 
     rows_03b = [
         _bfcl_row(r"AR+GBNF (BF16, 5 ep baseline)", b03["ar_gbnf"]),
@@ -1379,8 +1379,8 @@ def build_tab_official_bfcl_tex(src: LoadedSources) -> str:
 
 def build_tab_stage2_calibration_tex(src: LoadedSources) -> str:
     s2c = src.s2_conf_03b_mcp["modes"]
-    b3b_q = src.b3b_4b_bfcl_s2["paradigms"]["psd_qat_w4a16"]["calibration"]
-    b3b_ar = src.b3b_4b_bfcl_s2["paradigms"]["ar_gbnf_qat_w4a16"]["calibration"]["e2e_after_valid_T"]
+    bfcl4b_q = src.bfcl_4b_s2["paradigms"]["psd_qat_w4a16"]["calibration"]
+    bfcl4b_ar = src.bfcl_4b_s2["paradigms"]["ar_gbnf_qat_w4a16"]["calibration"]["e2e_after_valid_T"]
 
     def _cal_row(setting: str, mode_lbl: str, cm: Dict[str, Any], bold_ece: bool = False, bold_cov5: bool = False, bold_cov1: bool = False) -> str:
         return (
@@ -1411,10 +1411,10 @@ def build_tab_stage2_calibration_tex(src: LoadedSources) -> str:
             _cal_row(r"Frozen 0.3B MCP BF16 (MPS)", r"\texttt{geom\_mean} (edge default)", s2c["geom_mean"], bold_cov1=True),
             _cal_row(r"Frozen 0.3B MCP BF16 (MPS)", r"\texttt{seq\_prod} (exact product)", s2c["seq_prod"], bold_ece=True, bold_cov5=True),
             r"\midrule",
-            _cal_row(r"4B BFCL~v4 PSD QAT (A100)", r"\texttt{none} (Stage-1 only)", b3b_q["e2e_after_valid_T"]),
-            _cal_row(r"4B BFCL~v4 PSD QAT (A100)", r"\texttt{geom\_mean}", b3b_q["e2e_after_valid_T_s2_geom_mean"], bold_cov1=True),
-            _cal_row(r"4B BFCL~v4 PSD QAT (A100)", r"\texttt{seq\_prod} (\textbf{7.46$\times$ ECE drop})", b3b_q["e2e_after_valid_T_s2_seq_prod"], bold_ece=True, bold_cov5=True),
-            _cal_row(r"\textit{Ref: 4B BFCL~v4 AR QAT}$^*$", r"\textit{header tokens only (no ext.\ head)}", b3b_ar),
+            _cal_row(r"4B BFCL~v4 PSD QAT (A100)", r"\texttt{none} (Stage-1 only)", bfcl4b_q["e2e_after_valid_T"]),
+            _cal_row(r"4B BFCL~v4 PSD QAT (A100)", r"\texttt{geom\_mean}", bfcl4b_q["e2e_after_valid_T_s2_geom_mean"], bold_cov1=True),
+            _cal_row(r"4B BFCL~v4 PSD QAT (A100)", r"\texttt{seq\_prod} (\textbf{7.46$\times$ ECE drop})", bfcl4b_q["e2e_after_valid_T_s2_seq_prod"], bold_ece=True, bold_cov5=True),
+            _cal_row(r"\textit{Ref: 4B BFCL~v4 AR QAT}$^*$", r"\textit{header tokens only (no ext.\ head)}", bfcl4b_ar),
             r"\bottomrule",
             r"\end{tabular}%",
             r"}",
@@ -1830,12 +1830,12 @@ def plot_fig_diagnosis(src: LoadedSources, out_path: Path) -> None:
         rotation=7,
     )
 
-    # 4. AR (Free) Entity Hallucination (3.0x surge!)
+    # 4. AR (Free) Entity Hallucination (3.0x rise)
     ax1.plot(xs, ar_hal, "-D", color=PALETTE["ar_qat"], lw=2.4, ms=6.0, zorder=5)
     ax1.text(-0.04, ar_hal[0] + 0.5, f"{ar_hal[0]:.2f}%", ha="right", va="center", fontsize=7.0, fontweight="bold", color=PALETTE["ar_qat"])
     ax1.text(1.04, ar_hal[1], f"{ar_hal[1]:.2f}%", ha="left", va="center", fontsize=7.2, fontweight="bold", color=PALETTE["ar_qat"])
     ax1.annotate(
-        "AR Hallucination: 3.0\u00d7 surge",
+        "AR Hallucination: 3.0\u00d7 rise",
         xy=(0.66, 7.7),
         xytext=(0.48, 18.8),
         ha="center",
@@ -2069,7 +2069,7 @@ def plot_fig2_cross_domain_03b_4b(src: LoadedSources, out_path: Path) -> None:
     m03_ar_x = _p_slice(mcp03["ar_gbnf_qat_w4a16"], "exec_matched_catalog")["warm_e2e_p50_ms"]
     m03_ar_ne, _, _ = _compute_non_esc_pct(mcp03["ar_gbnf_qat_w4a16"]["metrics"])
 
-    t3_ar_q = src.t3_4b_mcp_ar_plana["paradigms"]["ar_gbnf_qat_w4a16"]
+    t3_ar_q = src.mcp_4b_ar_floored["paradigms"]["ar_gbnf_qat_w4a16"]
     t3_ar_x = _p_slice(t3_ar_q, "exec_matched_catalog")["warm_e2e_p50_ms"]
     t3_ar_ne, _, _ = _compute_non_esc_pct(t3_ar_q["metrics"])
     t3_ar_e2e = t3_ar_q["metrics"]["e2e_exact_pct"]
@@ -2094,7 +2094,7 @@ def plot_fig2_cross_domain_03b_4b(src: LoadedSources, out_path: Path) -> None:
         arrowprops=dict(arrowstyle="-|>", lw=0.85, color=PALETTE["psd_qat"], mutation_scale=8, connectionstyle="arc3,rad=-0.10"),
     )
     ax1.annotate(
-        f"4B AR QAT (Stabilized): {t3_ar_ne:.1f}%\n(E2E {t3_ar_e2e:.2f}%, {_p_flip(t3_ar_q):.2f}% flip)\n[unfloored: {m4_ar_e2e:.1f}%]",
+        f"4B AR QAT (Floor-Protected): {t3_ar_ne:.1f}%\n(E2E {t3_ar_e2e:.2f}%, {_p_flip(t3_ar_q):.2f}% flip)\n[unfloored: {m4_ar_e2e:.1f}%]",
         xy=(t3_ar_x, t3_ar_ne - 0.6),
         xytext=(1425, 76.2),
         ha="center",
@@ -2732,7 +2732,7 @@ def plot_fig6_ablations_stabilized(src: LoadedSources, out_path: Path) -> None:
         else:
             ax2.plot([xi, xi], [va_f, vf_f], color=col, lw=1.8, zorder=3)
 
-        # Pre-fix hollow slate dot
+        # Unfloored hollow slate dot
         ax2.scatter([xi], [va_f], s=66, facecolors="white", edgecolors=PALETTE["slate"], linewidths=1.8, zorder=4)
         # Floor-protected filled semantic dot
         ax2.scatter([xi], [vf_f], s=76, facecolors=col, edgecolors="white", linewidths=0.9, zorder=5)
@@ -2783,10 +2783,10 @@ def plot_fig7_calibration_and_breakeven(src: LoadedSources, out_path: Path) -> N
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.2, 3.65), gridspec_kw={"width_ratios": [1.05, 1.15]})
 
     # Panel (a): Within-PSD Stage-2 Joint Confidence Calibration on 4B BFCL v4 QAT
-    b3b_q = src.b3b_4b_bfcl_s2["paradigms"]["psd_qat_w4a16"]["calibration"]
-    c_none = b3b_q["e2e_after_valid_T"]
-    c_gm = b3b_q["e2e_after_valid_T_s2_geom_mean"]
-    c_sp = b3b_q["e2e_after_valid_T_s2_seq_prod"]
+    bfcl4b_q = src.bfcl_4b_s2["paradigms"]["psd_qat_w4a16"]["calibration"]
+    c_none = bfcl4b_q["e2e_after_valid_T"]
+    c_gm = bfcl4b_q["e2e_after_valid_T_s2_geom_mean"]
+    c_sp = bfcl4b_q["e2e_after_valid_T_s2_seq_prod"]
     ece_ratio = c_none["ece"] / c_sp["ece"]
 
     modes = ["none\n(Stage-1 only)", "geom_mean\n(tail-safe)", "seq_prod\n(exact joint)"]
@@ -2919,7 +2919,7 @@ def build_zh_tab_main_cross_domain_tex(src: LoadedSources) -> str:
     def _rows_for_block(suite: Dict[str, Dict[str, Any]], is_gui: bool, best_e2e_key: str, best_ne_key: str) -> List[str]:
         return [_fmt_cross_row(disp, suite[pk], is_gui, pk == best_e2e_key, pk == best_ne_key) for pk, disp in labels]
 
-    t3p = src.t3_4b_mcp_ar_plana["paradigms"]
+    t3p = src.mcp_4b_ar_floored["paradigms"]
     mcp4_rows = [
         _fmt_cross_row(r"AR+GBNF（BF16，基线）", mcp4["ar_gbnf"], False, True, False),
         _fmt_cross_row(r"AR+GBNF（W4A16 PTQ$^\dagger$，基线）", mcp4["ar_gbnf_ptq_w4a16"], False, False, False),
@@ -3214,9 +3214,9 @@ def build_zh_tab_official_bfcl_tex(src: LoadedSources) -> str:
 
     b03 = src.bfcl_03b["paradigms"]
     t2 = src.t2_03b_bfcl_s2["paradigms"]
-    b3a = src.b3a_03b_bfcl_ar8["paradigms"]
+    b3a = src.bfcl_03b_ar8["paradigms"]
     b4 = src.bfcl_4b["paradigms"]
-    b3b = src.b3b_4b_bfcl_s2["paradigms"]
+    b3b = src.bfcl_4b_s2["paradigms"]
 
     rows_03b = [
         _bfcl_row(r"AR+GBNF（BF16，5 轮基线）", b03["ar_gbnf"]),
@@ -3269,7 +3269,7 @@ def build_zh_tab_official_bfcl_tex(src: LoadedSources) -> str:
             r"}",
             r"\vspace{3pt}",
             r"\begin{minipage}{\textwidth}\footnotesize",
-            r"$^*$上游 Berkeley BFCL~v4 有两条样本（\texttt{live\_multiple\_862-181-3}、\texttt{live\_multiple\_964-207-0}）存在参数 schema 与标准答案自身矛盾，因此理论 AST 上限为 $1{,}891/1{,}893 = 99.89\%$。$^\dagger$BF16 计算下的 W4A16 group-64 仿射伪量化；预算对齐复测行省略了重复延迟计时（--）。在 4B 上，将 AR+GBNF 增至与 PSD 相同的 6 轮总训练量后，AR 在 $n_{\text{train}}=1{,}177$ 上出现过拟合（BF16 由 $64.92\%$ 降至 $61.76\%$，PTQ 由 $65.55\%$ 降至 $59.87\%$）；4B PSD QAT（60.08\%）与 6 轮 AR QAT 持平（$+0.21$~pp，$p=1.00$），解析后阶段~2 标识高 $+4.83$~pp 且较 BF16 提升 $+0.84$~pp，但相对 4 轮最优 AR 基线仍低 $-4.84$~pp（BF16）与 $-5.47$~pp（PTQ）。",
+            r"$^*$上游 Berkeley BFCL~v4 有两条样本（\texttt{live\_multiple\_862-181-3}、\texttt{live\_multiple\_964-207-0}）存在参数 schema 与标准答案自身矛盾，因此理论 AST 上限为 $1{,}891/1{,}893 = 99.89\%$。$^\dagger$BF16 计算下的 W4A16 group-64 仿射伪量化；预算对齐复测行省略了重复延迟计时（--）。在 4B 上，将 AR+GBNF 增至与 PSD 相同的 6 轮总训练量后，AR 在 $n_{\text{train}}=1{,}177$ 上出现过拟合（BF16 由 $64.92\%$ 降至 $61.76\%$，PTQ 由 $65.55\%$ 降至 $59.87\%$）；4B PSD QAT（60.08\%）与 6 轮 AR QAT 持平（$+0.21$~pp，$p=1.00$），解析后阶段~2 标识高 $4.83$~pp 且较 BF16 提升 $0.84$~pp，但相对 4 轮最优 AR 基线仍低 $4.84$~pp（BF16）与 $5.47$~pp（PTQ）。",
             r"\end{minipage}",
             r"\end{table*}",
             "",
@@ -3279,8 +3279,8 @@ def build_zh_tab_official_bfcl_tex(src: LoadedSources) -> str:
 
 def build_zh_tab_stage2_calibration_tex(src: LoadedSources) -> str:
     s2c = src.s2_conf_03b_mcp["modes"]
-    b3b_q = src.b3b_4b_bfcl_s2["paradigms"]["psd_qat_w4a16"]["calibration"]
-    b3b_ar = src.b3b_4b_bfcl_s2["paradigms"]["ar_gbnf_qat_w4a16"]["calibration"]["e2e_after_valid_T"]
+    bfcl4b_q = src.bfcl_4b_s2["paradigms"]["psd_qat_w4a16"]["calibration"]
+    bfcl4b_ar = src.bfcl_4b_s2["paradigms"]["ar_gbnf_qat_w4a16"]["calibration"]["e2e_after_valid_T"]
 
     def _cal_row(setting: str, mode_lbl: str, cm: Dict[str, Any], bold_ece: bool = False, bold_cov5: bool = False, bold_cov1: bool = False) -> str:
         return (
@@ -3299,7 +3299,7 @@ def build_zh_tab_stage2_calibration_tex(src: LoadedSources) -> str:
         [
             r"\begin{table*}[!htbp]",
             r"\centering",
-            r"\caption{无需重训的阶段~2 联合置信度校准：将阶段~1 指针与路由概率同阶段~2 受限生成词元似然结合（对比仅阶段~1 的 \texttt{none}、长度归一化几何均值 \texttt{geom\_mean} 与精确序列乘积 \texttt{seq\_prod}）。在 4B BFCL~v4 QAT 上，\texttt{seq\_prod} 使 PSD 内部 ECE 降低 7.46$\times$（$0.3431 \to 0.0460$），高置信内错率由 $37.24\%$ 降至 $5.63\%$，覆盖率@$\le$5\% 由 $0.00\%$ 升至 $27.10\%$。在更严格的 $\le 1\%$ 风险尾部（覆盖率@$\le$1\%），\texttt{geom\_mean} 在两个参数规模上均优于 \texttt{seq\_prod}（4B 为 $7.77\% > 4.41\%$；0.3B 为 $11.00\% > 2.83\%$）。}",
+            r"\caption{无需重训的阶段~2 联合置信度校准：将阶段~1 指针与路由概率同阶段~2 受限生成词元似然结合（对比仅阶段~1 的 \texttt{none}、长度归一化几何均值 \texttt{geom\_mean} 与精确序列乘积 \texttt{seq\_prod}）。在 4B BFCL~v4 QAT 上，\texttt{seq\_prod} 使 PSD 内部 ECE 降为原来的 $1/7.46$（$0.3431 \to 0.0460$），高置信内错率由 $37.24\%$ 降至 $5.63\%$，覆盖率@$\le$5\% 由 $0.00\%$ 升至 $27.10\%$。在更严格的 $\le 1\%$ 风险尾部（覆盖率@$\le$1\%），\texttt{geom\_mean} 在两个参数规模上均优于 \texttt{seq\_prod}（4B 为 $7.77\% > 4.41\%$；0.3B 为 $11.00\% > 2.83\%$）。}",
             r"\label{tab:stage2-calibration}",
             r"\vspace{4pt}",
             r"\resizebox{\textwidth}{!}{%",
@@ -3311,10 +3311,10 @@ def build_zh_tab_stage2_calibration_tex(src: LoadedSources) -> str:
             _cal_row(r"冻结 0.3B MCP BF16（MPS）", r"\texttt{geom\_mean}（端侧默认）", s2c["geom_mean"], bold_cov1=True),
             _cal_row(r"冻结 0.3B MCP BF16（MPS）", r"\texttt{seq\_prod}（精确序列乘积）", s2c["seq_prod"], bold_ece=True, bold_cov5=True),
             r"\midrule",
-            _cal_row(r"4B BFCL~v4 PSD QAT（A100）", r"\texttt{none}（仅阶段~1）", b3b_q["e2e_after_valid_T"]),
-            _cal_row(r"4B BFCL~v4 PSD QAT（A100）", r"\texttt{geom\_mean}（几何均值）", b3b_q["e2e_after_valid_T_s2_geom_mean"], bold_cov1=True),
-            _cal_row(r"4B BFCL~v4 PSD QAT（A100）", r"\texttt{seq\_prod}（ECE 降低 7.46$\times$）", b3b_q["e2e_after_valid_T_s2_seq_prod"], bold_ece=True, bold_cov5=True),
-            _cal_row(r"\textit{对照：4B BFCL~v4 AR QAT}$^*$", r"\textit{仅首部词元（无外部头）}", b3b_ar),
+            _cal_row(r"4B BFCL~v4 PSD QAT（A100）", r"\texttt{none}（仅阶段~1）", bfcl4b_q["e2e_after_valid_T"]),
+            _cal_row(r"4B BFCL~v4 PSD QAT（A100）", r"\texttt{geom\_mean}（几何均值）", bfcl4b_q["e2e_after_valid_T_s2_geom_mean"], bold_cov1=True),
+            _cal_row(r"4B BFCL~v4 PSD QAT（A100）", r"\texttt{seq\_prod}（ECE 降为 $1/7.46$）", bfcl4b_q["e2e_after_valid_T_s2_seq_prod"], bold_ece=True, bold_cov5=True),
+            _cal_row(r"\textit{对照：4B BFCL~v4 AR QAT}$^*$", r"\textit{仅首部词元（无外部头）}", bfcl4b_ar),
             r"\bottomrule",
             r"\end{tabular}%",
             r"}",

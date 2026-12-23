@@ -1,6 +1,6 @@
 \begin{table*}[!htbp]
 \centering
-\caption{无需重训的阶段~2 联合置信度校准：将阶段~1 指针与路由概率同阶段~2 受限生成词元似然结合（对比仅阶段~1 的 \texttt{none}、长度归一化几何均值 \texttt{geom\_mean} 与精确序列乘积 \texttt{seq\_prod}）。在 4B BFCL~v4 QAT 上，\texttt{seq\_prod} 使 PSD 内部 ECE 降低 7.46$\times$（$0.3431 \to 0.0460$），高置信内错率由 $37.24\%$ 降至 $5.63\%$，覆盖率@$\le$5\% 由 $0.00\%$ 升至 $27.10\%$。在更严格的 $\le 1\%$ 风险尾部（覆盖率@$\le$1\%），\texttt{geom\_mean} 在两个参数规模上均优于 \texttt{seq\_prod}（4B 为 $7.77\% > 4.41\%$；0.3B 为 $11.00\% > 2.83\%$）。}
+\caption{无需重训的阶段~2 联合置信度校准：将阶段~1 指针与路由概率同阶段~2 受限生成词元似然结合（对比仅阶段~1 的 \texttt{none}、长度归一化几何均值 \texttt{geom\_mean} 与精确序列乘积 \texttt{seq\_prod}）。在 4B BFCL~v4 QAT 上，\texttt{seq\_prod} 使 PSD 内部 ECE 降为原来的 $1/7.46$（$0.3431 \to 0.0460$），高置信内错率由 $37.24\%$ 降至 $5.63\%$，覆盖率@$\le$5\% 由 $0.00\%$ 升至 $27.10\%$。在更严格的 $\le 1\%$ 风险尾部（覆盖率@$\le$1\%），\texttt{geom\_mean} 在两个参数规模上均优于 \texttt{seq\_prod}（4B 为 $7.77\% > 4.41\%$；0.3B 为 $11.00\% > 2.83\%$）。}
 \label{tab:stage2-calibration}
 \vspace{4pt}
 \resizebox{\textwidth}{!}{%
@@ -14,7 +14,7 @@
 \midrule
 4B BFCL~v4 PSD QAT（A100） & \texttt{none}（仅阶段~1） & 60.08\% & 0.3431 & 0.3525 & 1.5186 & 0.00\% & 0.00\% & 34.03\% & 37.24\% \\
 4B BFCL~v4 PSD QAT（A100） & \texttt{geom\_mean}（几何均值） & 60.08\% & 0.3113 & 0.3064 & 0.9903 & 9.03\% & \textbf{7.77\%} & 24.37\% & 30.45\% \\
-4B BFCL~v4 PSD QAT（A100） & \texttt{seq\_prod}（ECE 降低 7.46$\times$） & 60.08\% & \textbf{0.0460} & 0.1382 & 0.4268 & \textbf{27.10\%} & 4.41\% & 1.68\% & 5.63\% \\
+4B BFCL~v4 PSD QAT（A100） & \texttt{seq\_prod}（ECE 降为 $1/7.46$） & 60.08\% & \textbf{0.0460} & 0.1382 & 0.4268 & \textbf{27.10\%} & 4.41\% & 1.68\% & 5.63\% \\
 \textit{对照：4B BFCL~v4 AR QAT}$^*$ & \textit{仅首部词元（无外部头）} & 59.87\% & 0.3900 & 0.3840 & 2.2295 & 13.87\% & 7.56\% & 38.03\% & 38.84\% \\
 \bottomrule
 \end{tabular}%

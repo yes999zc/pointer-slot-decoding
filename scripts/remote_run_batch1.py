@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reusable CUDA training & evaluation runner for Pointer-Slot Decoding (PSD) Phase 2B.
+"""Reusable CUDA training & evaluation runner for Pointer-Slot Decoding (PSD) 0.3B experiments.
 
 Supports:
   - Batch 1 (`MNN-Pocket-0.3B`) full Main Table (MCP + GUI) and Ablations A1-A4 with
@@ -1554,12 +1554,11 @@ def run_l4_probe(
         torch.cuda.synchronize()
     ar_eval_s_per_sample = (time.perf_counter() - t_ar0) / 12.0
 
-    # Project total Batch 1 wall time & CU at L4 2.73 CU/hr:
+    # Project total 0.3B batch wall time:
     # ~57 LoRA epochs of ~2850 samples + 8 QAT epochs of ~2850 samples + evals (~28k PSD samples + ~9.6k AR samples)
     est_train_sec = (57 * 2850 / max(s3b_rec_s, 1.0)) + (8 * 2850 / max(s3c_rec_s, 1.0))
     est_eval_sec = (16 * 2400 * psd_eval_s_per_sample) + (4 * 2400 * ar_eval_s_per_sample)
     est_total_hr = (est_train_sec + est_eval_sec) / 3600.0
-    est_cu_l4 = est_total_hr * 2.73
 
     report = {
         "mode": "probe",
@@ -1576,7 +1575,6 @@ def run_l4_probe(
             "est_train_min": round(est_train_sec / 60.0, 1),
             "est_eval_min": round(est_eval_sec / 60.0, 1),
             "est_total_hr": round(est_total_hr, 2),
-            "est_cu_at_2_73_per_hr": round(est_cu_l4, 2),
         },
     }
     _save_json(out_path, report)

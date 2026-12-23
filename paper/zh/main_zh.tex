@@ -10,6 +10,9 @@
 \usepackage{flafter}
 \usepackage{xeCJK}
 \usepackage{titlesec}
+\usepackage{caption}
+\DeclareCaptionLabelSeparator{zhcolon}{：}
+\captionsetup{labelsep=zhcolon}
 \usepackage[colorlinks=true,linkcolor=teal!75!black,citecolor=teal!70!black,urlcolor=blue!65!black]{hyperref}
 \providecommand{\citep}[1]{\cite{#1}}
 
@@ -46,7 +49,7 @@
 
 \title{\sffamily\bfseries Pointer-Then-Slot：通过单 KV 因果执行桥接决策模型与受限解码\\[0.4em]
 \normalsize\normalfont\color{black!65} Pointer-Then-Slot: Bridging Decision Models and Constrained Decoding via Single-KV Causal Execution\\[0.2em]
-\small 中文精读版 v1.2.3（完整收录 8 幅矢量图与全部 11 张中文实验表）}
+\small 中文版 v1.2.4（全部 11 张实验表已汉化，插图标注保留英文原文）}
 
 \author{
   CONG ZHANG \\
@@ -55,17 +58,17 @@
   \small\texttt{https://github.com/yes999zc/pointer-slot-decoding} \quad|\quad \texttt{https://psd.bakeyzhang.dev}
 }
 
-\date{2026 年 12 月（v1.2.3）}
+\date{2026 年 12 月（v1.2.4）}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-\noindent 大语言模型智能体需要把用户请求落到不断变化的目录中的某个具体工具、设备或界面控件，并生成合法参数。仅预填充的决策模型（如 Gemini Decision~2、Kev、Clef、GUI-JEV）在一次前向中为选项打分，不生成词元，但无法写出自由形式的 JSON 参数或多目标调用链。自回归受限解码（如 XGrammar）能保证语法合法，但在小模型上存在近邻混淆和目录顺序不稳定，4-bit 量化还会使无约束幻觉增至 $3\times$（0.3B 上由 \RTwoArBfHalluc{} 升至 \RTwoArFourBitHalluc{}）。
+\noindent 大语言模型智能体需要把用户请求落到不断变化的目录中的某个具体工具、设备或界面控件，并生成合法参数。仅预填充的决策模型（如 Gemini Decision~2、Kev、Clef、GUI-JEV）在一次前向中为选项打分，不生成词元，但无法写出自由形式的 JSON 参数或多目标调用链。自回归受限解码（如 XGrammar）能保证语法合法，但在小模型上存在近邻混淆和目录顺序不稳定，4-bit 量化还会使无约束幻觉增至 3 倍（0.3B 上由 \RTwoArBfHalluc{} 升至 \RTwoArFourBitHalluc{}）。
 
 本文提出指针-槽位解码（PSD）：两个阶段共用同一个标准因果骨干和同一个 KV 缓存，不需要自定义注意力掩码，也不扩展词表。一个小型 FP32 指针头（0.3B 上为 \HomeRThreeHeadsMb{}）在缓存的前缀上选择目录槽位，并在请求应当拒答或升级时以零生成词元退出；否则选中的槽位标识被固定在同一缓存内，只对简短的、受语法约束的参数进行解码。
 
-我们在 0.3B 与 4B 上评测四个基准，包括真实的 4-bit Apple MLX 与 C++ MNN 运行时。在 0.3B MCP 上，PSD 的三随机种子平均端到端准确率与 AR+GBNF 基线相当（\SeedThreePsdQatEtwoE{} 对 \SeedThreeArQatEtwoE{}），但在对种子 43 和 44 合并的配对 McNemar 检验中 AR 占优（$p=\SeedThreeMcNemarP{}$）；PSD 的拒答率更高（\SeedThreePsdQatAbs{} 对 \SeedThreeArQatAbs{}），目录排列翻转减少 \SeedThreeFlipRatio{}。在 4B 上，PSD 端到端准确率为 \McpFourBPsdQatEtwoE{}，最强 AR 基线为 \McpFourBArPlanAQatEtwoE{}（差异不显著，$p=\McpFourBPsdQatVsPlanAP{}$），翻转减少 \McpFourBPsdQatVsPlanAFlipRatio{}，但参数精确匹配较低。在官方 BFCL~v4 的 4B 实验中，PSD 比 BF16 与 PTQ 的 AR+GBNF 基线低 \VTwelveBfclFourBGapFourEpBf{} 与 \VTwelveBfclFourBGapFourEpPtq{}，主要源于小目录与紧凑数组槽位语法。方法有两项主要边界：使用 $O(1)$ 前缀键时，多设备命令会因笛卡尔积交叉激活而退化；已发布的 0.3B 参考权重仅用模板化英文请求训练。
+我们在 0.3B 与 4B 上评测四个基准，包括真实的 4-bit Apple MLX 与 C++ MNN 运行时。在 0.3B MCP 上，PSD 的三随机种子平均端到端准确率与 AR+GBNF 基线相当（\SeedThreePsdQatEtwoE{} 对 \SeedThreeArQatEtwoE{}），但在对种子 43 和 44 合并的配对 McNemar 检验中 AR 占优（$p=\SeedThreeMcNemarP{}$）；PSD 的拒答率更高（\SeedThreePsdQatAbs{} 对 \SeedThreeArQatAbs{}），目录排列翻转率降为 AR 的 $1/1.49$。在 4B 上，PSD 端到端准确率为 \McpFourBPsdQatEtwoE{}，最强 AR 基线为 \McpFourBArFlooredQatEtwoE{}（差异不显著，$p=\McpFourBPsdQatVsFlooredP{}$），翻转率降为 AR 的 $1/3.18$，但参数精确匹配较低。在官方 BFCL~v4 的 4B 实验中，PSD 比 BF16 与 PTQ 的 AR+GBNF 基线低 \VTwelveBfclFourBGapFourEpBf{} 与 \VTwelveBfclFourBGapFourEpPtq{}，主要源于小目录与紧凑数组槽位语法。方法有两项主要边界：使用 $O(1)$ 前缀键时，多设备命令会因笛卡尔积交叉激活而退化；已发布的 0.3B 参考权重仅用模板化英文请求训练。
 \end{abstract}
 
 \section{引言}
@@ -73,16 +76,16 @@
 
 大语言模型智能体常需在每次调用时将用户请求对应到动态目录中的具体条目，包括 Model Context Protocol（MCP）工具目录~\cite{mcpbench2025,mcpatlas2026}、含有重复标签的 DOM 可访问性树~\cite{guijev2026}、多房间智能家居设备表以及公开函数调用接口~\cite{patil2025bfcl}。可靠的执行系统需要同时满足四项条件：（i）无目录外幻觉的候选定位；（ii）自由形态参数生成，包含并行与同工具重复调用；（iii）目标缺失或存在歧义时的校准拒答与升级；（iv）面对目录顺序重排与 4-bit 量化时的稳定性与低延迟。
 
-现有路线通常难以同时兼顾上述要求。第一类是仅预填充的决策模型，例如工业界发布的 Gemini Decision~2~\cite{geminidecision2026}、开源权重 Kev~\cite{jaredpalmer2026kev}、Cloudflare Clef 系列~\cite{clef2026}，以及学术界的 GUI-JEV~\cite{guijev2026} 与系统评测研究~\cite{decisionmodels2026}。它们在一次预填充内为有限选项打分且不输出词元。同期工作 System~X~\cite{systemx2026} 允许单选决策模型从决策 KV 缓存继续生成自由文本回复，但不支持多槽位并行绑定，也不约束输出载荷的语法。第二类是自回归受限解码，包括 XGrammar~\cite{dong2024xgrammar}、PTC-Decoder~\cite{ptcdecoder2026}、FACT~\cite{fact2026} 与 DCCD~\cite{dccd2026}。这类方法通过语法或前缀树掩码保证输出合法，但近期研究指出硬语法约束会在小模型与开源权重模型上带来约束税~\cite{constrainttax2026slm,constrainttax2026tool}。第~\ref{sec:diagnosis}~节在 0.3B 至 0.6B 规模上的受控诊断观察到三种具体现象：（1）近邻前缀混淆在 Trie 约束下的 Qwen3-0.6B 上仍占残余错误的 \RTwoQwenSixBTrieNnShare{}；（2）目录重排下的成对翻转率达 \RTwoQwenSixBTrieFlip{}；（3）4-bit 训练后量化（PTQ）使无约束 0.3B 模型的实体幻觉增至 $3\times$（\RTwoArBfHalluc{} $\to$ \RTwoArFourBitHalluc{}）。
+现有路线通常难以同时兼顾上述要求。第一类是仅预填充的决策模型，例如工业界发布的 Gemini Decision~2~\cite{geminidecision2026}、开源权重 Kev~\cite{jaredpalmer2026kev}、Cloudflare Clef 系列~\cite{clef2026}，以及学术界的 GUI-JEV~\cite{guijev2026} 与系统评测研究~\cite{decisionmodels2026}。它们在一次预填充内为有限选项打分且不输出词元。同期工作 System~X~\cite{systemx2026} 允许单选决策模型从决策 KV 缓存继续生成自由文本回复，但不支持多槽位并行绑定，也不约束输出载荷的语法。第二类是自回归受限解码，包括 XGrammar~\cite{dong2024xgrammar}、PTC-Decoder~\cite{ptcdecoder2026}、FACT~\cite{fact2026} 与 DCCD~\cite{dccd2026}。这类方法通过语法或前缀树掩码保证输出合法，但近期研究指出硬语法约束会在小模型与开源权重模型上带来约束税~\cite{constrainttax2026slm,constrainttax2026tool}。第~\ref{sec:diagnosis}~节在 0.3B 至 0.6B 规模上的受控诊断观察到三种具体现象：（1）近邻前缀混淆在 Trie 约束下的 Qwen3-0.6B 上仍占残余错误的 \RTwoQwenSixBTrieNnShare{}；（2）目录重排下的成对翻转率达 \RTwoQwenSixBTrieFlip{}；（3）4-bit 训练后量化（PTQ）使无约束 0.3B 模型的实体幻觉增至 3 倍（\RTwoArBfHalluc{} $\to$ \RTwoArFourBitHalluc{}）。
 
 量化对两类机制的影响并不对称。在超小规模（0.3B）或无约束自回归模型上，4-bit PTQ 容易干扰长子词标识符的逐词元拼接，而双线性隐空间指针打分基本不受影响（阶段~1 实体准确率为 \RTwoPtrBfAcc{} $\to$ \RTwoPtrFourBitAcc{}）。相比之下，受强 Trie 约束的 4B 自回归基线在 W4A16 PTQ 下掉点很小，因此在指针-槽位架构中，阶段~3C 的量化感知训练（Self-OPD QAT）主要用于让外部 FP32 读出头与量化后的骨干隐状态协同适配。
 
 我们在指针-槽位解码（PSD，图~\ref{fig:architecture}）中结合了这两类机制。本文主要工作如下：
 \begin{enumerate}
   \item 提出在单一因果 KV 缓存内连接多标签预填充指针定位与槽位绑定受限解码的执行架构，并通过无需重训的联合置信度把阶段~2 的词元似然融合到阶段~1 的指针置信度中（第~\ref{sec:method}~节）。
-  \item 在同一张 A100 显卡上，将 PSD 与获得相同 QAT 保护的全参数 \texttt{AR+GBNF} 基线在 0.3B 与 4B 规模上进行对照（第~\ref{sec:setup}--\ref{sec:res-cross}~节）。0.3B MCP 上两者的三随机种子平均端到端准确率相当（\SeedThreePsdQatEtwoE{} 对 \SeedThreeArQatEtwoE{}），但 AR 在种子 43 与 44 合并的配对 McNemar 检验中占优（$p=\SeedThreeMcNemarP{}$），而 PSD 的目录排列翻转少 \SeedThreeFlipRatio{}。4B 上 PSD 在拒答率与翻转稳定性上占优，在自由参数精确匹配上较低。
+  \item 在同一张 A100 显卡上，将 PSD 与获得相同 QAT 保护的全参数 \texttt{AR+GBNF} 基线在 0.3B 与 4B 规模上进行对照（第~\ref{sec:setup}--\ref{sec:res-cross}~节）。0.3B MCP 上两者的三随机种子平均端到端准确率相当（\SeedThreePsdQatEtwoE{} 对 \SeedThreeArQatEtwoE{}），但 AR 在种子 43 与 44 合并的配对 McNemar 检验中占优（$p=\SeedThreeMcNemarP{}$），而 PSD 的目录排列翻转率仅为 AR 的 $1/1.49$。4B 上 PSD 在拒答率与翻转稳定性上占优，在自由参数精确匹配上较低。
   \item 给出编译型语法掩码、真实打包 4-bit Apple MLX 与官方 BFCL~v4 上的延迟和部署评测（第~\ref{sec:res-latency}--\ref{sec:res-bfcl}~节）。在 BFCL~v4 上，4B PSD 比 4 轮 AR+GBNF 模型低 \VTwelveBfclFourBGapFourEpBf{}（BF16）与 \VTwelveBfclFourBGapFourEpPtq{}（PTQ），原因在于小目录场景与紧凑数组槽位语法。
-  \item 报告将候选键移入缓存前缀的负面实验结果：虽然阶段~1 延迟降低 \PkVThreeElevenBSpd{}，但多设备异构指令因笛卡尔积交叉激活而失效（第~\ref{sec:res-prefix-key}~节）；同时提供完整消融实验与从实验 JSON 自动生成全部中英文表格和数值宏的校验流程（第~\ref{sec:ablations}~节）。
+  \item 报告将候选键移入缓存前缀的负面实验结果：虽然阶段~1 延迟加快 \PkVThreeElevenBSpd{}，但多设备异构指令因笛卡尔积交叉激活而失效（第~\ref{sec:res-prefix-key}~节）；同时提供完整消融实验与从实验 JSON 自动生成全部中英文表格和数值宏的校验流程（第~\ref{sec:ablations}~节）。
 \end{enumerate}
 
 \section{相关工作}
@@ -125,7 +128,7 @@ ToolGen~\cite{toolgen2025} 为每个工具分配专用词表虚拟词元，而 T
 
 \begin{table}[!htbp]
 \centering
-\caption{基准~\#1（\texttt{eval\_120}，无训练/测试重叠，打包 4-bit Apple MLX）实证诊断。4-bit PTQ 使无约束 AR 的实体幻觉增至 $3\times$ 并显著抬高排列翻转率，而双线性指针头基本不变；动态 Trie 掩码虽消除目录外幻觉，仍留下较高比例的近邻前缀混淆与排列翻转。}
+\caption{基准~\#1（\texttt{eval\_120}，无训练/测试重叠，打包 4-bit Apple MLX）实证诊断。4-bit PTQ 使无约束 AR 的实体幻觉增至 3 倍 并显著抬高排列翻转率，而双线性指针头基本不变；动态 Trie 掩码虽消除目录外幻觉，仍留下较高比例的近邻前缀混淆与排列翻转。}
 \label{tab:diagnosis-r2}
 \resizebox{0.92\columnwidth}{!}{%
 \begin{tabular}{@{}llcccc@{}}
@@ -150,7 +153,7 @@ MNN-0.3B 指针头$^*$ & 4-bit PTQ & \textbf{96.7\%} & 0.00\% & 1 错 & \textbf{
 \begin{figure}[!htbp]
   \centering
   \includegraphics[width=\linewidth]{../figures/fig_diagnosis.pdf}
-  \caption{基准~\#1（\texttt{eval\_120}，打包 4-bit Apple MLX，数值对应表~\ref{tab:diagnosis-r2}）实证诊断图。（a）\texttt{MNN-Pocket-0.3B} 由 BF16 至 4-bit PTQ 的变化：无约束 AR 实体幻觉增至 $3\times$（\RTwoArBfHalluc{} $\to$ \RTwoArFourBitHalluc{}），三随机种子翻转率上升 $15.8$~pp，而双线性指针头保持 \RTwoPtrFourBitAcc{} 的阶段~1 实体准确率与 $0.00\%$ 幻觉；（b）4-bit PTQ 下残余设备控制错误构成：动态 Trie 掩码消除幻觉（$0.0\%$），但在 \texttt{Qwen3-0.6B + Trie} 上仍有 \RTwoQwenSixBTrieNnShare{}（\RTwoQwenSixBTrieNnCount{}/13）的残余错误属于近邻兄弟实体混淆，成对翻转率为 \RTwoQwenSixBTrieFlip{}。}
+  \caption{基准~\#1（\texttt{eval\_120}，打包 4-bit Apple MLX，数值对应表~\ref{tab:diagnosis-r2}）实证诊断图。（a）\texttt{MNN-Pocket-0.3B} 由 BF16 至 4-bit PTQ 的变化：无约束 AR 实体幻觉增至 3 倍（\RTwoArBfHalluc{} $\to$ \RTwoArFourBitHalluc{}），三随机种子翻转率上升 $15.8$~pp，而双线性指针头保持 \RTwoPtrFourBitAcc{} 的阶段~1 实体准确率与 $0.00\%$ 幻觉；（b）4-bit PTQ 下残余设备控制错误构成：动态 Trie 掩码消除幻觉（$0.0\%$），但在 \texttt{Qwen3-0.6B + Trie} 上仍有 \RTwoQwenSixBTrieNnShare{}（\RTwoQwenSixBTrieNnCount{}/13）的残余错误属于近邻兄弟实体混淆，成对翻转率为 \RTwoQwenSixBTrieFlip{}。}
   \label{fig:diagnosis}
 \end{figure}
 
@@ -243,7 +246,7 @@ PSD 直接复用因果骨干词表中已有的保留控制词元（Qwen3 与 MNN
   \item 基准~\#1 为智能家居多实体控制（只读导入的匿名汇总数据），包含已定稿 10 工具 \texttt{eval\_120}、启用拼音通道的临时版 17 工具 \texttt{eval\_500}，以及真实 4-bit C++ MNN 下 $O(N)$ 后缀与 $O(1)$ 前缀键的延迟与精度轨迹。
   \item 基准~\#2（多服务器近邻 MCP，$K=32$）与基准~\#3（跨应用未见 GUI，$K=36$）分别采用服务名互斥与应用隔离划分（训练 2,400 / 验证 480 / 测试 600；基准~\#2 各划分服务名互斥但共享同构工具族模板，跨 schema 泛化由基准~\#4 独立考察）。测试集包含单工具与并行双工具调用（MCP $n=97$）、GUI 两步链式动作（仅基准~\#3，$n=97$）、25\% 等长反事实拒答（$n=150$）以及 10\% 两模板合成升级（$n=60$），因此文中同时报告总体准确率（$N=600$）与非升级准确率（$N=540$）。
   \item 基准~\#4 为未修改的上游官方 BFCL~v4~\cite{patil2025bfcl} 五类 AST 子集，不做干扰项填充（原生 $K \in [2, 37+]$），按 \texttt{schema\_disjoint} 模式互斥划分（训练 \BfclTrainCount{} / 验证 \BfclValidCount{} / 测试 \BfclTestCount{}），渲染提示词中无 \texttt{bfcl\_category=} 类别标签泄露；离线对比官方 \texttt{bfcl-eval==2026.3.23} 在全部 \BfclParityN{} 条样本上保持 $100.00\%$ 一致（因上游两条样本存在 schema 与标准答案矛盾，理论上限为 \BfclOraclePct{}）。
-  \item 量化后端、训练协议与延迟校准规范方面：基准~\#1（Apple MLX 与 C++ MNN）及 0.3B MCP Apple Silicon 端侧对照（第~\ref{sec:res-latency}~节）运行真实打包 4-bit 硬件核（\texttt{real\_int4\_mlx}，无 PyTorch 依赖）；基准~\#2--\#4 的 CUDA W4A16 条目采用 BF16 计算下的 group-64 仿射伪量化（\texttt{simulated\_bf16\_fake\_quant}），用于衡量量化精度与校准而非 INT4 算子吞吐。主实验中的 4B MCP/GUI 与基线 BFCL 采用无保底协议（\texttt{lr=1.5e-5}，$T=1.0$）；0.3B MCP 三随机种子、0.3B GUI、0.3B 消融与 4B MCP AR QAT 对照采用保底保护协议（\texttt{epochs\_3c=1}，\texttt{lr=5e-6}，$T=2.0$，半轮检查点与 \texttt{ptq\_valid\_floor}）；BFCL~v4 预算对齐实验在 PSD 与 AR QAT 之间对称匹配阶段~3B 参数训练预算与保底保护设置。所有 CUDA 延迟均在外层调用 \texttt{torch.cuda.synchronize()} 并满足 \texttt{e2e == s1 + s2}。
+  \item 量化与训练设置：基准~\#1（Apple MLX 与 C++ MNN）及 0.3B MCP Apple Silicon 端侧对照（第~\ref{sec:res-latency}~节）运行真实打包 4-bit 硬件核（\texttt{real\_int4\_mlx}，无 PyTorch 依赖）；基准~\#2--\#4 的 CUDA W4A16 条目采用 BF16 计算下的 group-64 仿射伪量化（\texttt{simulated\_bf16\_fake\_quant}），用于衡量量化精度与校准而非 INT4 算子吞吐。主实验中的 4B MCP/GUI 与基线 BFCL 采用无保底协议（\texttt{lr=1.5e-5}，$T=1.0$）；0.3B MCP 三随机种子、0.3B GUI、0.3B 消融与 4B MCP AR QAT 对照采用保底保护协议（\texttt{epochs\_3c=1}，\texttt{lr=5e-6}，$T=2.0$，半轮检查点与 \texttt{ptq\_valid\_floor}）；BFCL~v4 预算对齐实验在 PSD 与 AR QAT 之间对称匹配阶段~3B 参数训练预算与保底保护设置。所有 CUDA 延迟均在外层调用 \texttt{torch.cuda.synchronize()} 并满足 \texttt{e2e == s1 + s2}。
 \end{itemize}
 
 \section{主要实验结果}
@@ -282,9 +285,9 @@ PSD 4-bit QAT + 策略 & -- & \textbf{98.4\%} & \textbf{98.75\%} & 0.00\% & \tex
 \subsection{基准~\#2 与~\#3：同机单卡 0.3B + 4B 跨领域对比与三随机种子稳定性}
 \label{sec:res-cross}
 
-表~\ref{tab:main-cross-domain}、表~\ref{tab:3seed-mcp} 与图~\ref{fig:cross-domain-03b-4b} 展示了同机 \texttt{A100-40GB} 上的跨领域评测结果。在 0.3B MCP 上，同卡三随机种子（\texttt{\{42,43,44\}}，对称保底保护，表~\ref{tab:3seed-mcp}）反映出 0.3B 模型存在较大的单种子训练波动（标准差 $6.0$--$7.6$~pp）：W4A16 QAT 下 PSD（\SeedThreePsdQatEtwoE{}）与 AR+GBNF（\SeedThreeArQatEtwoE{}）的三随机种子端到端宏均值基本持平；在种子 43 与 44 合并（$N=1{,}200$）的精确配对 McNemar 检验中 AR+GBNF 占优（总体端到端 $75.50\%$ 对 $69.92\%$，$p=\SeedThreeMcNemarP{}$；非升级子集上为 $77.69\%$ 对 $77.41\%$，$p=0.9073$）。跨全部三个随机种子与三种精度，PSD 在非升级准确率（QAT \SeedThreePsdQatNonEsc{} 对 \SeedThreeArQatNonEsc{}）、工具标识准确率（QAT \SeedThreePsdQatId{} 对 \SeedThreeArQatId{}）、反事实拒答率（\SeedThreePsdQatAbs{} 对 \SeedThreeArQatAbs{}）与目录排列稳定性（翻转率低 \SeedThreeFlipRatio{}，\SeedThreePsdQatFlip{} 对 \SeedThreeArQatFlip{}，降幅 \SeedThreeFlipRedPct{}）上均高于 AR+GBNF。\texttt{seed=43} 上 AR 的 77 例差值中，40 例（51.9\%）来自 0.3B 合成升级向两路路由退化，37 例（48.1\%）来自非升级查询的阶段~2 参数精确匹配波动（61.79\% 对 80.00\%）。在 0.3B 未见 GUI（$K=36$，\texttt{seed=42}）上，PSD 在各精度下均优于 AR+GBNF（QAT 端到端 \GuiZeroThreePsdQatEtwoE{} 对 \GuiZeroThreeArQatEtwoE{}，差值 \GuiZeroThreePsdQatVsAr{}，非升级 \GuiZeroThreePsdQatNonEsc{} 对 \GuiZeroThreeArQatNonEsc{}）。
+表~\ref{tab:main-cross-domain}、表~\ref{tab:3seed-mcp} 与图~\ref{fig:cross-domain-03b-4b} 展示了同机 \texttt{A100-40GB} 上的跨领域评测结果。在 0.3B MCP 上，同卡三随机种子（\texttt{\{42,43,44\}}，对称保底保护，表~\ref{tab:3seed-mcp}）反映出 0.3B 模型存在较大的单种子训练波动（标准差 $6.0$--$7.6$~pp）：W4A16 QAT 下 PSD（\SeedThreePsdQatEtwoE{}）与 AR+GBNF（\SeedThreeArQatEtwoE{}）的三随机种子端到端宏均值基本持平；在种子 43 与 44 合并（$N=1{,}200$）的精确配对 McNemar 检验中 AR+GBNF 占优（总体端到端 $75.50\%$ 对 $69.92\%$，$p=\SeedThreeMcNemarP{}$；非升级子集上为 $77.69\%$ 对 $77.41\%$，$p=0.9073$）。跨全部三个随机种子与三种精度，PSD 在非升级准确率（QAT \SeedThreePsdQatNonEsc{} 对 \SeedThreeArQatNonEsc{}）、工具标识准确率（QAT \SeedThreePsdQatId{} 对 \SeedThreeArQatId{}）、反事实拒答率（\SeedThreePsdQatAbs{} 对 \SeedThreeArQatAbs{}）与目录排列稳定性（翻转率为 \SeedThreePsdQatFlip{} 对 \SeedThreeArQatFlip{}，降幅 \SeedThreeFlipRedPct{}）上均高于 AR+GBNF。\texttt{seed=43} 上 AR 的 77 例差值中，40 例（51.9\%）来自 0.3B 合成升级向两路路由退化，37 例（48.1\%）来自非升级查询的阶段~2 参数精确匹配波动（61.79\% 对 80.00\%）。在 0.3B 未见 GUI（$K=36$，\texttt{seed=42}）上，PSD 在各精度下均优于 AR+GBNF（QAT 端到端 \GuiZeroThreePsdQatEtwoE{} 对 \GuiZeroThreeArQatEtwoE{}，差值 \GuiZeroThreePsdQatVsAr{}，非升级 \GuiZeroThreePsdQatNonEsc{} 对 \GuiZeroThreeArQatNonEsc{}）。
 
-扩展到 4B 规模后，0.3B 在 MCP 上的升级退化消失（4B PSD QAT 升级率达 $100.00\%$）。在 4B MCP 上，即使为 AR+GBNF QAT 施加比 4B PSD QAT 更强的保底保护（由 \McpFourBArQatEtwoE{} 提升至 \McpFourBArPlanAQatEtwoE{}），4B PSD QAT（\McpFourBPsdQatEtwoE{}，非升级 \McpFourBPsdQatNonEsc{}）在端到端（\McpFourBPsdQatVsPlanADiff{}，$p=$\McpFourBPsdQatVsPlanAP{}，在 $\alpha=0.05$ 下不显著）与非升级（$+2.22$~pp，$p=0.0706$）上仍略高，并在拒答率（$+16.00$~pp，$p<10^{-6}$）、工具标识（$+2.50$~pp，$p=0.0101$）与成对翻转率（低 \McpFourBPsdQatVsPlanAFlipRatio{}）上显著占优；另一方面，保底保护 AR QAT 在自由参数精确匹配（低 \McpFourBPsdQatVsPlanAArgDiff{}，$95.64\%$ 对 \McpFourBArPlanAQatArg{}，$p=$\McpFourBPsdQatVsPlanAArgP{}）与仅阶段~1 ECE（\McpFourBArPlanAQatEce{} 对 $0.0283$）上表现更好。在 4B GUI 上，PSD QAT 达到 \GuiFourBPsdQatNonEsc{}（$540/540$）的非升级准确率、\GuiFourBPsdQatFlip{} 的排列翻转率、\GuiFourBPsdQatEce{} 的折外 ECE 与 \GuiFourBExecWarmSpd{} 的热执行加速；AR+GBNF QAT 在总体 $N=600$ 上略高（\GuiFourBArQatEtwoE{} 对 \GuiFourBPsdQatEtwoE{}）仅源于两模板合成升级切片得分更高，而在真实执行与拒答样本（$N=540$）上为 \GuiFourBArQatNonEsc{}（$531/540$）。
+扩展到 4B 规模后，0.3B 在 MCP 上的升级退化消失（4B PSD QAT 升级率达 $100.00\%$）。在 4B MCP 上，即使为 AR+GBNF QAT 施加比 4B PSD QAT 更强的保底保护（由 \McpFourBArQatEtwoE{} 提升至 \McpFourBArFlooredQatEtwoE{}），4B PSD QAT（\McpFourBPsdQatEtwoE{}，非升级 \McpFourBPsdQatNonEsc{}）在端到端（\McpFourBPsdQatVsFlooredDiff{}，$p=$\McpFourBPsdQatVsFlooredP{}，在 $\alpha=0.05$ 下不显著）与非升级（$+2.22$~pp，$p=0.0706$）上仍略高，并在拒答率（$+16.00$~pp，$p<10^{-6}$）、工具标识（$+2.50$~pp，$p=0.0101$）与成对翻转率（仅为 AR 的 $1/3.18$）上显著占优。另一方面，保底保护 AR QAT 在自由参数精确匹配（PSD 低于 AR $3.08$~pp，$95.64\%$ 对 \McpFourBArFlooredQatArg{}，$p=$\McpFourBPsdQatVsFlooredArgP{}）与仅阶段~1 ECE（\McpFourBArFlooredQatEce{} 对 $0.0283$）上表现更好。在 4B GUI 上，PSD QAT 达到 \GuiFourBPsdQatNonEsc{}（$540/540$）的非升级准确率、\GuiFourBPsdQatFlip{} 的排列翻转率、\GuiFourBPsdQatEce{} 的折外 ECE 与 \GuiFourBExecWarmSpd{} 的热执行加速；AR+GBNF QAT 在总体 $N=600$ 上略高（\GuiFourBArQatEtwoE{} 对 \GuiFourBPsdQatEtwoE{}）仅源于两模板合成升级切片得分更高，而在真实执行与拒答样本（$N=540$）上为 \GuiFourBArQatNonEsc{}（$531/540$）。
 
 \input{tables/tab_main_cross_domain}
 \input{tables/tab_3seed_mcp}
@@ -292,7 +295,7 @@ PSD 4-bit QAT + 策略 & -- & \textbf{98.4\%} & \textbf{98.75\%} & 0.00\% & \tex
 \begin{figure}[!htbp]
   \centering
   \includegraphics[width=\linewidth]{../figures/fig2_cross_domain_03b_4b.pdf}
-  \caption{同机 \texttt{A100-40GB} 上的二维帕累托轨迹图（空心标记为 0.3B \texttt{seed=42}，实心标记为 4B），横轴为匹配目录执行切片的热端到端 p50 延迟，纵轴为非升级准确率（$N=540$）。（a）服务名互斥 MCP（$K=32$，同构工具族）：4B PSD QAT（\McpFourBPsdQatEtwoE{} 端到端）高于无保底 AR QAT（\McpFourBArQatEtwoE{}），相对保底保护 AR QAT（\McpFourBArPlanAQatEtwoE{}）略高（$p=0.0712$）且翻转率低 $3.18\times$；0.3B 三随机种子宏均值持平（表~\ref{tab:3seed-mcp}）；（b）未见 GUI（$K=36$）：4B PSD QAT 达到 \GuiFourBPsdQatNonEsc{}（$540/540$）、\GuiFourBPsdQatFlip{} 翻转与 \GuiFourBExecWarmSpd{} 热执行加速。}
+  \caption{同机 \texttt{A100-40GB} 上的二维帕累托轨迹图（空心标记为 0.3B \texttt{seed=42}，实心标记为 4B），横轴为匹配目录执行切片的热端到端 p50 延迟，纵轴为非升级准确率（$N=540$）。（a）服务名互斥 MCP（$K=32$，同构工具族）：4B PSD QAT（\McpFourBPsdQatEtwoE{} 端到端）高于无保底 AR QAT（\McpFourBArQatEtwoE{}），相对保底保护 AR QAT（\McpFourBArFlooredQatEtwoE{}）略高（$p=0.0712$）且翻转率仅为 AR 的 $1/3.18$；0.3B 三随机种子宏均值持平（表~\ref{tab:3seed-mcp}）；（b）未见 GUI（$K=36$）：4B PSD QAT 达到 \GuiFourBPsdQatNonEsc{}（$540/540$）、\GuiFourBPsdQatFlip{} 翻转与 \GuiFourBExecWarmSpd{} 热执行加速。}
   \label{fig:cross-domain-03b-4b}
 \end{figure}
 \FloatBarrier
@@ -316,9 +319,9 @@ PSD 4-bit QAT + 策略 & -- & \textbf{98.4\%} & \textbf{98.75\%} & 0.00\% & \tex
 \subsection{基准~\#4：官方 BFCL~v4、阶段~2 预算对齐与联合置信度校准}
 \label{sec:res-bfcl}
 
-表~\ref{tab:official-bfcl}、表~\ref{tab:stage2-calibration}、图~\ref{fig:official-bfcl} 与图~\ref{fig:cal-be}(a) 汇总了官方 BFCL~v4 的评测结果，分别报告解析后阶段~2 标识精确率与阶段~1 原始标识精确率，并同时保留 4 轮 4B AR+GBNF BF16（64.92\%）与 PTQ（65.55\%）基线。在 0.3B 上，将 PSD 的阶段~3B 参数训练预算对齐（\texttt{epochs\_3b=5}，$\lambda_{\text{ar}}=1.0$）并启用阶段~3C 保底保护后，PSD QAT 升至 \VTwelveBfclZeroThreePsdQat{}（相对 BF16 零掉点，相对 PTQ 提升 $+5.68$~pp，配对 McNemar $p=0.0003$），与 5 轮 AR（37.18\%）及 8 轮同轮数对照 AR QAT（\VTwelveBfclZeroThreeArEightQat{}，$p=0.6353$）统计持平，且解析后阶段~2 标识高 $+9.24$~pp。在 4B 对称 6 轮保底保护实验中，4B PSD QAT 达到 \VTwelveBfclFourBPsdQat{}（较 BF16 高 $+0.84$~pp），与 6 轮 AR QAT（\VTwelveBfclFourBArSixQat{}）持平并在解析后阶段~2 标识上高 $+4.83$~pp；与此同时，将 AR 增至 6 轮使其在 $n_{\text{train}}=1{,}177$ 上相对 4 轮最佳点出现过拟合，因此与 4 轮 AR+GBNF 上限（\BfclFourBArBfAst{} / \BfclFourBArPtqAst{}）相比，4B PSD QAT 仍低 \VTwelveBfclFourBGapFourEpBf{}（BF16）与 \VTwelveBfclFourBGapFourEpPtq{}（PTQ），反映出未填充小目录（中位数 $K=2$--$4$）场景更有利于预训练已熟悉的自由 JSON 格式。
+表~\ref{tab:official-bfcl}、表~\ref{tab:stage2-calibration}、图~\ref{fig:official-bfcl} 与图~\ref{fig:cal-be}(a) 汇总了官方 BFCL~v4 的评测结果，分别报告解析后阶段~2 标识精确率与阶段~1 原始标识精确率，并同时保留 4 轮 4B AR+GBNF BF16（64.92\%）与 PTQ（65.55\%）基线。在 0.3B 上，将 PSD 的阶段~3B 参数训练预算对齐（\texttt{epochs\_3b=5}，$\lambda_{\text{ar}}=1.0$）并启用阶段~3C 保底保护后，PSD QAT 升至 \VTwelveBfclZeroThreePsdQat{}（相对 BF16 零掉点，相对 PTQ 提升 $5.68$~pp，配对 McNemar $p=0.0003$），与 5 轮 AR（37.18\%）及 8 轮同轮数对照 AR QAT（\VTwelveBfclZeroThreeArEightQat{}，$p=0.6353$）统计持平，解析后阶段~2 标识高 $9.24$~pp。在 4B 对称 6 轮保底保护实验中，4B PSD QAT 达到 \VTwelveBfclFourBPsdQat{}（较 BF16 高 $0.84$~pp），与 6 轮 AR QAT（\VTwelveBfclFourBArSixQat{}）持平，解析后阶段~2 标识高 $4.83$~pp。不过，将 AR 增至 6 轮使其在 $n_{\text{train}}=1{,}177$ 上相对 4 轮最佳点过拟合；与 4 轮 AR+GBNF 上限（\BfclFourBArBfAst{} / \BfclFourBArPtqAst{}）相比，4B PSD QAT 仍低 $4.84$~pp（BF16）与 $5.47$~pp（PTQ），反映出未填充小目录（中位数 $K=2$--$4$）场景更有利于预训练已熟悉的自由 JSON 格式。
 
-在阶段~2 联合置信度校准（表~\ref{tab:stage2-calibration}）中，无需重训引入 \texttt{seq\_prod} 使 4B BFCL~v4 PSD QAT 的内部 ECE 降低 \CalFourBEceDrop{}（由 \CalFourBNoneEce{} 降至 \CalFourBSeqProdEce{}），高置信内错率由 \CalFourBNoneErrZeroNine{} 降至 \CalFourBSeqProdErrZeroNine{}，覆盖率@$\le$5\% 由 \CalFourBNoneCovFive{} 升至 \CalFourBSeqProdCovFive{}（AR 的 \CalFourBArHeaderEce{} 仅基于首部词元且不含外部校准头）。这一现象与函数调用不确定性量化研究中单样本语义词元似然优于多样本采样熵的观察一致~\cite{ye2026fcuq}，同时反事实删减训练也有效抑制了 SABEval~\cite{sabeval2026} 指出的结构对齐拒答偏置。在更严格的 $\le 1\%$ 风险尾部（覆盖率@$\le$1\%），由于 \texttt{seq\_prod} 的未归一化连乘在极高阈值下会惩罚较长的合法参数，长度归一化的 \texttt{geom\_mean} 在两个规模上均优于 \texttt{seq\_prod}（4B 为 \CalFourBGeomCovOne{} 对 \CalFourBSeqProdCovOne{}；0.3B 为 \CalZeroThreeGeomCovOne{} 对 \CalZeroThreeSeqProdCovOne{}）。
+在阶段~2 联合置信度校准（表~\ref{tab:stage2-calibration}）中，无需重训引入 \texttt{seq\_prod} 使 4B BFCL~v4 PSD QAT 的内部 ECE 降为原来的 $1/7.46$（由 \CalFourBNoneEce{} 降至 \CalFourBSeqProdEce{}），高置信内错率由 \CalFourBNoneErrZeroNine{} 降至 \CalFourBSeqProdErrZeroNine{}，覆盖率@$\le$5\% 由 \CalFourBNoneCovFive{} 升至 \CalFourBSeqProdCovFive{}（AR 的 \CalFourBArHeaderEce{} 仅基于首部词元且不含外部校准头）。这一现象与函数调用不确定性量化研究中单样本语义词元似然优于多样本采样熵的观察一致~\cite{ye2026fcuq}，同时反事实删减训练也有效抑制了 SABEval~\cite{sabeval2026} 指出的结构对齐拒答偏置。在更严格的 $\le 1\%$ 风险尾部（覆盖率@$\le$1\%），由于 \texttt{seq\_prod} 的未归一化连乘在极高阈值下会惩罚较长的合法参数，长度归一化的 \texttt{geom\_mean} 在两个规模上均优于 \texttt{seq\_prod}（4B 为 \CalFourBGeomCovOne{} 对 \CalFourBSeqProdCovOne{}；0.3B 为 \CalZeroThreeGeomCovOne{} 对 \CalZeroThreeSeqProdCovOne{}）。
 
 \input{tables/tab_official_bfcl}
 \input{tables/tab_stage2_calibration}
@@ -333,7 +336,7 @@ PSD 4-bit QAT + 策略 & -- & \textbf{98.4\%} & \textbf{98.75\%} & 0.00\% & \tex
 \begin{figure}[!htbp]
   \centering
   \includegraphics[width=\linewidth]{../figures/fig7_calibration_and_breakeven.pdf}
-  \caption{阶段~2 联合置信度校准与跨硬件延迟盈亏平衡。（a）4B BFCL~v4 PSD QAT 在无需重训下取得 \CalFourBEceDrop{} 的内部 ECE 降幅，且 \texttt{geom\_mean} 在覆盖率@$\le$1\% 尾部更优；（b）A100 4B（\texttt{xgrammar 0.2.9} 平衡点约 2.3 个节省词元）与 Apple M2 Ultra 0.3B 4-bit MLX（平衡点约 5--6 个节省词元）的加速比分布。}
+  \caption{阶段~2 联合置信度校准与跨硬件延迟盈亏平衡。（a）4B BFCL~v4 PSD QAT 在无需重训下使内部 ECE 降为原来的 $1/7.46$，且 \texttt{geom\_mean} 在覆盖率@$\le$1\% 尾部更优；（b）A100 4B（\texttt{xgrammar 0.2.9} 平衡点约 2.3 个节省词元）与 Apple M2 Ultra 0.3B 4-bit MLX（平衡点约 5--6 个节省词元）的加速比分布。}
   \label{fig:cal-be}
 \end{figure}
 \FloatBarrier
@@ -341,7 +344,7 @@ PSD 4-bit QAT + 策略 & -- & \textbf{98.4\%} & \textbf{98.75\%} & 0.00\% & \tex
 \subsection{分析：真实 4-bit C++ MNN 上 $O(N)$ 后缀键与 $O(1)$ 前缀键的权衡}
 \label{sec:res-prefix-key}
 
-表~\ref{tab:prefix-key-transition} 与图~\ref{fig:prefix-key-transition} 给出了将候选指针键从 $O(N)$ 后缀前移至缓存静态前缀（使热阶段~1 前向固定为 30 个词元）后的负面实验结果。在 $N=60$ 时，虽然阶段~1 延迟从 \PkVThreeNineSOneSixty{} 降至 \PkVThreeElevenBSOneSixty{}（加速 \PkVThreeElevenBSpd{}，端到端加速 \PkVThreeElevenBEtwoESpd{}）且单槽位验证精度保持在 $99.0\%$--$99.2\%$，但 3--4 设备异构指令（\texttt{M2/multi\_hetero}）的准确率由 $100\%$ 下降至 $36\%$（MLX 为 $28\%$）至 $56\%$，残余假阳性（$9/9$，占 $100\%$）全部是同房间笛卡尔积交叉误绑定。这一结果符合两项理论约束：Weller 等人（LIMIT）~\cite{limit2026} 证明固定维单向量点积检索无法表征任意组合 top-$k$ 子集，Feng 与 Steinhardt~\cite{feng2024binding} 表明 Transformer 的实体与属性绑定依赖上下文因果绑定标识；$O(N)$ 查询条件化后缀哨兵通过自注意力保留了这种依赖，而静态 $O(1)$ 前缀键由于早于查询编码而失去了查询条件化能力。诊断分析还表明，在冻结骨干上仅叠加轻量交叉注意力头无法修复该退化：未做 QK 归一化时注意力点积增长至 \PkDeadGeluMaxScore{}，使 64 个 GELU 单元落入负半轴死区；加入 QK-RMSNorm 后虽将点积控制在 \PkNormMaxScore{}，但热启动双线性头的基线逻辑值幅度（$9.16$）已能解决 $97.1\%$ 的槽位，进而抑制了交叉注意力残差分支（\texttt{pre\_gelu\_pos} 为 \PkVThreeElevenBPreGeluPos{}）。若要弥合该差距，需要将骨干 LoRA 与非死区交叉注意力联合解冻训练。此外，在低功耗 4 核 x86\_64 端侧节点（Intel N100）上的多服务实测显示，启用 CPUID 门控的 256-bit VEX AVX-VNNI 可使纯 CPU 矩阵乘延迟较 AVX2+FMA 降低约 27--30\%，而将共驻的 \texttt{sherpa-onnx} 语音识别限制为单线程（\texttt{EDGE\_ASR\_THREADS=1}）可消除默认线程池自旋造成的 \PkEdgeOrtSlowdown{} 尾部延迟放大（$974.8 \to 2{,}304.6$~ms）。
+表~\ref{tab:prefix-key-transition} 与图~\ref{fig:prefix-key-transition} 给出了将候选指针键从 $O(N)$ 后缀前移至缓存静态前缀（使热阶段~1 前向固定为 30 个词元）后的负面实验结果。在 $N=60$ 时，虽然阶段~1 延迟从 \PkVThreeNineSOneSixty{} 降至 \PkVThreeElevenBSOneSixty{}（加速 \PkVThreeElevenBSpd{}，端到端加速 \PkVThreeElevenBEtwoESpd{}）且单槽位验证精度保持在 $99.0\%$--$99.2\%$，但 3--4 设备异构指令（\texttt{M2/multi\_hetero}）的准确率由 $100\%$ 下降至 $36\%$（MLX 为 $28\%$）至 $56\%$，残余假阳性（$9/9$，占 $100\%$）全部是同房间笛卡尔积交叉误绑定。这一结果符合两项理论约束：Weller 等人（LIMIT）~\cite{limit2026} 证明固定维单向量点积检索无法表征任意组合 top-$k$ 子集，Feng 与 Steinhardt~\cite{feng2024binding} 表明 Transformer 的实体与属性绑定依赖上下文因果绑定标识；$O(N)$ 查询条件化后缀哨兵通过自注意力保留了这种依赖，而静态 $O(1)$ 前缀键由于早于查询编码而失去了查询条件化能力。诊断分析还表明，在冻结骨干上仅叠加轻量交叉注意力头无法修复该退化：未做 QK 归一化时注意力点积增长至 \PkDeadGeluMaxScore{}，使 64 个 GELU 单元落入负半轴死区；加入 QK-RMSNorm 后虽将点积控制在 \PkNormMaxScore{}，但热启动双线性头的基线逻辑值幅度（$9.16$）已能解决 $97.1\%$ 的槽位，进而抑制了交叉注意力残差分支（\texttt{pre\_gelu\_pos} 为 \PkVThreeElevenBPreGeluPos{}）。若要弥合该差距，需要将骨干 LoRA 与非死区交叉注意力联合解冻训练。（低功耗 x86\_64 端侧节点上的多服务实测补充记录见文末附录。）
 
 \begin{table*}[!htbp]
 \centering
@@ -374,14 +377,14 @@ $O(1)$ 前缀交叉注意力（QK-RMSNorm） & \textbf{30} & \textbf{24.56~ms} &
 
 表~\ref{tab:ablations} 与图~\ref{fig:ablations-stabilized} 报告了统一采用 \texttt{margin\_mode=boundary} 下的 0.3B 消融结果，包括 $2\times 2$ 反事实与打乱矩阵、同卡 A100 与跨卡 L4 的组件及阶段~3 训练消融，以及保底保护 QAT 协议的前后对比。在 0.3B GUI（$K=36$，BF16）的 $2\times 2$ 矩阵中，去掉 25\% 反事实删减对（\texttt{cf=0.0}）无论是否开启每轮打乱，均会使反事实拒答率降至 \AblAFourCfOffAbstain{}（开启打乱时端到端变化为 \AblAFourCfDrop{}）；由于合成 GUI 生成器在构造屏幕时已做过一次随机排列，保留反事实并关闭每轮重排（\texttt{cf=0.25, shuf=Off}）达到 \AblAFourShufOffEtwoE{}（翻转率 \AblAFourShufOffFlip{}），但对于固定顺序的真实生产注册表（如基准~\#1 的 60 实体表），每轮动态打乱仍是维持 $0.0\%$ 翻转率的必要步骤。
 
-在组件与训练消融中，阶段~3C 冻结阶段~1 外部头（\texttt{freeze\_stage1}）在 A100（65.67\% QAT）与 L4（69.17\% QAT）上均明显退化，说明低比特骨干扰动下必须保持阶段~1 读出头协同更新。另一方面，0.3B 单种子波动较大（L4 上相同阶段~3A/3B 配置的差值为 $5.66$~pp，A100 三随机种子标准差为 $\pm 7.56$~pp），因此我们不将单种子的单位 RMSNorm、边界间隔或阶段~3B 指针 KL 锚定差值解读为单调增益；例如 A100 上 \texttt{no\_kl\_anchor} QAT 的总体端到端准确率（77.00\%）高于完整 QAT（75.50\%）仅来自合成升级切片波动，而在非升级样本（$N=540$）上实际低于完整 QAT（\AblNoKlQatNonEsc{} 对 \McpZeroThreePsdQatNonEsc{}，$-1.29$~pp）。在 0.3B MCP 的保底保护诊断中，无保底两轮阶段~3C QAT 在两个范式上均出现过拟合（PSD QAT 由 PTQ 的 $70.33\%$ 降至 \McpPreFixPsdQatEtwoE{}，AR+GBNF QAT 由 $70.50\%$ 降至 \McpPreFixArQatEtwoE{}）；改用保底保护协议后，PSD QAT 提升 \McpPlanAPsdQatGain{} 至 \McpZeroThreePsdQatEtwoE{}（在 \texttt{epoch\_1\_mid} 取得更高验证分，未触发回退），AR+GBNF QAT 提升 \McpPlanAArQatGain{} 至 \McpZeroThreeArQatEtwoE{}。
+在组件与训练消融中，阶段~3C 冻结阶段~1 外部头（\texttt{freeze\_stage1}）在 A100（65.67\% QAT）与 L4（69.17\% QAT）上均明显退化，说明低比特骨干扰动下必须保持阶段~1 读出头协同更新。另一方面，0.3B 单种子波动较大（L4 上相同阶段~3A/3B 配置的差值为 $5.66$~pp，A100 三随机种子标准差为 $\pm 7.56$~pp），因此我们不将单种子的单位 RMSNorm、边界间隔或阶段~3B 指针 KL 锚定差值解读为单调增益；例如 A100 上 \texttt{no\_kl\_anchor} QAT 的总体端到端准确率（77.00\%）高于完整 QAT（75.50\%）仅来自合成升级切片波动，而在非升级样本（$N=540$）上实际低于完整 QAT（\AblNoKlQatNonEsc{} 对 \McpZeroThreePsdQatNonEsc{}，$-1.29$~pp）。在 0.3B MCP 的保底保护诊断中，无保底两轮阶段~3C QAT 在两个范式上均出现过拟合（PSD QAT 由 PTQ 的 $70.33\%$ 降至 \McpPreFixPsdQatEtwoE{}，AR+GBNF QAT 由 $70.50\%$ 降至 \McpPreFixArQatEtwoE{}）；改用保底保护协议后，PSD QAT 升至 \McpZeroThreePsdQatEtwoE{}（变化 \McpFlooredPsdQatGain{}，在 \texttt{epoch\_1\_mid} 取得更高验证分，未触发回退），AR+GBNF QAT 升至 \McpZeroThreeArQatEtwoE{}（变化 \McpFlooredArQatGain{}）。
 
 \input{tables/tab_ablations}
 
 \begin{figure}[!htbp]
   \centering
   \includegraphics[width=\linewidth]{../figures/fig6_ablations_stabilized.pdf}
-  \caption{（a）0.3B GUI 反事实删减与动态打乱消融：移除 25\% 反事实删减使拒答率降至 \AblAFourCfOffAbstain{}（端到端 \AblAFourCfDrop{}），保留反事实并关闭每轮重排在预随机化合成目录上达到 \AblAFourShufOffEtwoE{}（翻转率 \AblAFourShufOffFlip{}）；（b）0.3B MCP 无保底 QAT 基线与保底保护 QAT 协议对比：阶段~3C 防过拟合设置分别使 AR+GBNF QAT 提升 \McpPlanAArQatGain{}、PSD QAT 提升 \McpPlanAPsdQatGain{}。}
+  \caption{（a）0.3B GUI 反事实删减与动态打乱消融：移除 25\% 反事实删减使拒答率降至 \AblAFourCfOffAbstain{}（端到端 \AblAFourCfDrop{}），保留反事实并关闭每轮重排在预随机化合成目录上达到 \AblAFourShufOffEtwoE{}（翻转率 \AblAFourShufOffFlip{}）；（b）0.3B MCP 无保底 QAT 基线与保底保护 QAT 协议对比：阶段~3C 防过拟合设置使 AR+GBNF QAT 变化 \McpFlooredArQatGain{}、PSD QAT 变化 \McpFlooredPsdQatGain{}。}
   \label{fig:ablations-stabilized}
 \end{figure}
 \FloatBarrier
@@ -393,15 +396,18 @@ $O(1)$ 前缀交叉注意力（QK-RMSNorm） & \textbf{30} & \textbf{24.56~ms} &
 \begin{enumerate}
   \item 训练语料范围。已发布的 0.3B 参考权重仅在 2,400 条合成英文模板查询上训练，未包含中文或自然口语语料，本文不宣称该参考权重可直接迁移至开放口语请求或非英文目录；实际垂直部署需使用领域数据对 LoRA 与未冻结 FP32 双头做联合微调，涉及破坏性操作、路径及权限边界的硬安全规则应交由外部策略层执行。
   \item 单一骨干家族与有限随机种子。全部实验基于同一架构家族（Qwen3 与 MNN-Pocket）的 0.3B 与 4B 两个规模；0.3B MCP 包含三个随机种子（\texttt{seed} $\in \{42,43,44\}$），而 4B 与 GUI 实验为单种子（\texttt{seed=42}），Llama-3、Gemma-3 等其他骨干家族与多种子组件消融留待后续验证。
-  \item 基准~\#2--\#4 的模拟量化。基准~\#1 与 Apple Silicon 0.3B MCP 对照运行真实打包 4-bit 核（Apple MLX 与 C++ MNN），但基准~\#2--\#4 的 CUDA W4A16 PTQ/QAT 采用 BF16 矩阵乘上的仿射伪量化；结合真实打包 INT4 CUDA Marlin 或 AWQ 核及微调后 4B 检查点的编译型语法吞吐实测属于直接的系统后续工作。
+  \item 基准~\#2--\#4 的模拟量化。基准~\#1 与 Apple Silicon 0.3B MCP 对照运行真实打包 4-bit 核（Apple MLX 与 C++ MNN），但基准~\#2--\#4 的 CUDA W4A16 PTQ/QAT 采用 BF16 矩阵乘上的仿射伪量化；结合真实打包 INT4 CUDA Marlin 或 AWQ 核及微调后 4B 检查点的编译型语法吞吐实测是下一步的系统工作。
   \item 合成升级切片与 AR 置信度口径。基准~\#2 与~\#3 的升级样本（600 例中占 60 例）来自两类合成模板，0.3B 模型常将三路路由退化为两路（4B 下消除），因此全文并列报告非升级（$N=540$）指标；此外，\texttt{ARConstrainedBaseline} 仅由首部词元计算置信度而无外部校准头，跨范式 ECE 对比应结合 PSD 内部的校准消融（\CalFourBEceDrop{}）一并解读。
-  \item 官方 BFCL~v4 小目录差距。阶段~2 预算对齐使 0.3B PSD 在 BFCL~v4 上与 AR 基线持平（\VTwelveBfclZeroThreePsdQat{} 对 $37.18\%$ 与 \VTwelveBfclZeroThreeArEightQat{}），并使 4B PSD 与 6 轮 AR QAT 相当（\VTwelveBfclFourBPsdQat{} 对 \VTwelveBfclFourBArSixQat{}），但在未填充小目录（常见 $K=2$--$4$）嵌套 JSON 上仍比 4 轮 4B AR+GBNF 基线（BF16 \BfclFourBArBfAst{}、PTQ \BfclFourBArPtqAst{}）低 \VTwelveBfclFourBGapFourEpBf{} 与 \VTwelveBfclFourBGapFourEpPtq{}，主要源于 $n_{\text{train}}=1{,}177$ 下紧凑数组槽位语法 \texttt{\#05=[\{...\}]} 与预训练自然 JSON 分布的差异。
+  \item 官方 BFCL~v4 小目录差距。阶段~2 预算对齐使 0.3B PSD 在 BFCL~v4 上与 AR 基线持平（\VTwelveBfclZeroThreePsdQat{} 对 $37.18\%$ 与 \VTwelveBfclZeroThreeArEightQat{}），并使 4B PSD 与 6 轮 AR QAT 相当（\VTwelveBfclFourBPsdQat{} 对 \VTwelveBfclFourBArSixQat{}），但在未填充小目录（常见 $K=2$--$4$）嵌套 JSON 上仍比 4 轮 4B AR+GBNF 基线（BF16 \BfclFourBArBfAst{}、PTQ \BfclFourBArPtqAst{}）低 $4.84$~pp 与 $5.47$~pp，主要源于 $n_{\text{train}}=1{,}177$ 下紧凑数组槽位语法 \texttt{\#05=[\{...\}]} 与预训练自然 JSON 分布的差异。
   \item $O(1)$ 前缀键多设备退化与基准~\#1 内部阈值。在 $O(1)$ 前缀键下，多设备异构指令因笛卡尔积交叉激活而退化（第~\ref{sec:res-prefix-key}~节），在冻结骨干上仅训练交叉注意力头无法修复，需将骨干 LoRA 与非死区交叉注意力联合训练；同时，基准~\#1 临时版 17 工具测试集仍未达到两项内部发布阈值（安全拒答精确措辞率为 \HomeVThreeQatSafetyAcc{}，高置信度错误率为 $0.6\%$ 而限值为 $0.5\%$）。
   \item 文本 DOM 与单轮评测范围。GUI 基准使用文本 DOM 树，基准~\#2--\#4 评测单轮、并行与同工具重复调用（两步链式调用仅在 GUI 基准~\#3 上评测，$n=97$，未覆盖 MCP），原生视觉截图输入与有状态多轮 MCP 工具反馈循环尚未测试。
 \end{enumerate}
 
 \paragraph{结论与复现说明。}
-指针-槽位解码在单一因果骨干和单一 KV 缓存上完成了结构化执行的两个阶段：阶段~1 将请求定位到目录槽位，并在应当拒答或升级时以零解码词元退出；阶段~2 仅解码绑定到所选槽位的简短受限参数。在 0.3B MCP 上，PSD 与保底保护 AR+GBNF 基线的三随机种子平均端到端准确率相当（但 AR 在种子 43 与 44 合并的配对 McNemar 检验中占优，$p=\SeedThreeMcNemarP{}$），同时 PSD 具有更高的拒答率与更低的目录排列翻转率（翻转减少 \SeedThreeFlipRatio{}）；4B MCP 上延续了相同的稳定性与拒答特征，但自由参数精确匹配较低；在小目录 BFCL~v4 上，4 轮最优 AR 模型仍然更高。延迟收益取决于节省的自回归词元数与硬件带宽特性：在 A100 编译型 \texttt{xgrammar==0.2.9} 下保持 \XgrMcpSpd{}--\XgrAbsSpd{} 加速，在 M2 Ultra 纯 MLX 4-bit 下盈亏平衡点位于约 5--6 个节省词元（并行双工具调用快 \MlxFourBitParSpd{}）；阶段~2 联合置信度在不重训条件下使 4B BFCL~v4 PSD QAT 的内部 ECE 降低 \CalFourBEceDrop{}。公开代码仓库（\url{https://github.com/yes999zc/pointer-slot-decoding}；项目主页 \url{https://psd.bakeyzhang.dev}；Zenodo 概念 DOI \texttt{10.5281/zenodo.25436807}）包含完整 Python 实现、YAML 配置、$132$ 项自动化单元测试、实验 JSON 日志以及 \texttt{python experiments/scripts/generate\_paper\_assets.py -\/-verify} 校验脚本；0.3B MCP+PSD 参考权重与 169.15~MiB 打包 4-bit MLX 导出脚本同步托管于 Hugging Face（\url{https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp}）与 ModelScope（\url{https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp}）。
+指针-槽位解码在单一因果骨干和单一 KV 缓存上完成了结构化执行的两个阶段：阶段~1 将请求定位到目录槽位，并在应当拒答或升级时以零解码词元退出；阶段~2 仅解码绑定到所选槽位的简短受限参数。在 0.3B MCP 上，PSD 与保底保护 AR+GBNF 基线的三随机种子平均端到端准确率相当（但 AR 在种子 43 与 44 合并的配对 McNemar 检验中占优，$p=\SeedThreeMcNemarP{}$），同时 PSD 具有更高的拒答率与更低的目录排列翻转率（翻转率降为 AR 的 $1/1.49$）；4B MCP 上延续了相同的稳定性与拒答特征，但自由参数精确匹配较低；在小目录 BFCL~v4 上，4 轮最优 AR 模型仍然更高。延迟收益取决于节省的自回归词元数与硬件带宽特性：在 A100 编译型 \texttt{xgrammar==0.2.9} 下保持 \XgrMcpSpd{}--\XgrAbsSpd{} 加速，在 M2 Ultra 纯 MLX 4-bit 下盈亏平衡点位于约 5--6 个节省词元（并行双工具调用快 \MlxFourBitParSpd{}）；阶段~2 联合置信度在不重训条件下使 4B BFCL~v4 PSD QAT 的内部 ECE 降为原来的 $1/7.46$。公开代码仓库（\url{https://github.com/yes999zc/pointer-slot-decoding}；项目主页 \url{https://psd.bakeyzhang.dev}；Zenodo 概念 DOI \texttt{10.5281/zenodo.25436807}）包含完整 Python 实现、YAML 配置、$132$ 项自动化单元测试、实验 JSON 日志以及 \texttt{python experiments/scripts/generate\_paper\_assets.py -\/-verify} 校验脚本；0.3B MCP+PSD 参考权重与 169.15~MiB 打包 4-bit MLX 导出脚本同步托管于 Hugging Face（\url{https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp}）与 ModelScope（\url{https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp}）。
+
+\section*{附录：低功耗端侧系统部署补充说明}
+在低功耗 4 核 x86\_64 端侧节点（Intel N100）上的多服务实测中，启用 CPUID 门控的 256-bit VEX AVX-VNNI 可使纯 CPU 矩阵乘延迟较 AVX2+FMA 降低约 27--30\%。将共驻的 \texttt{sherpa-onnx} 语音识别限制为单线程（\texttt{EDGE\_ASR\_THREADS=1}）可消除默认线程池自旋造成的 \PkEdgeOrtSlowdown{} 尾部延迟放大（$974.8 \to 2{,}304.6$~ms）。
 
 \clearpage
 \bibliographystyle{plain}

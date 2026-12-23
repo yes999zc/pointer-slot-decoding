@@ -3,7 +3,7 @@
 **Date:** 2026-12-22  
 **Hardware:** Apple M2 Ultra (64 GB unified memory, macOS arm64, Metal GPU)  
 **Runtime Stack:** Pure Apple MLX (`mlx 0.33.0` / `0.31.2`, `mlx-lm 0.32.2` / `0.31.3`, `safetensors`, `numpy`, **zero PyTorch at inference**)  
-**Source Checkpoint:** Verified `0.3B MCP + PSD` release (`Bask2021/pointer-slot-decoding-0.3b-mcp`, `SHA256SUMS.txt` 30/30 OK), labeled **`psd_w4a16 (PTQ-floor)`** because Stage-3C's `ptq_valid_floor` guard retained the stronger Stage-3B backbone (`fused_model` and `qat_fused_model` have `max_abs_diff = 0.0`; `fused_heads` and `qat_fused_heads` tensors have `max_abs_diff = 0.0`, paired with `qat_fused_heads/heads_meta.json` W4A16 calibration & selection policy).
+**Source Checkpoint:** Verified `0.3B MCP + PSD` release (`Bask2021/pointer-slot-decoding-0.3b-mcp`, `SHA256SUMS.txt` 33/33 OK), labeled **`psd_w4a16 (PTQ-floor)`** because Stage-3C's `ptq_valid_floor` guard retained the stronger Stage-3B backbone (`fused_model` and `qat_fused_model` have `max_abs_diff = 0.0`; `fused_heads` and `qat_fused_heads` tensors have `max_abs_diff = 0.0`, paired with `qat_fused_heads/heads_meta.json` W4A16 calibration & selection policy).
 
 ---
 

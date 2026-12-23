@@ -100,7 +100,7 @@ def _extract_fraction(text: str) -> Optional[Tuple[int, int]]:
 
 
 def parse_round2_report(report_path: Path) -> Dict[str, Any]:
-    """Parse aggregate quantization-asymmetry and near-neighbor metrics from the Round 2 report."""
+    """Parse aggregate quantization-asymmetry and near-neighbor metrics from the eval_120 diagnosis report."""
     text = report_path.read_text(encoding="utf-8")
     tables = _parse_md_tables(text)
 
@@ -292,7 +292,7 @@ def _parse_calib_quad(segment: str) -> Dict[str, Optional[float]]:
 
 
 def parse_round3_report(report_path: Path) -> Dict[str, Any]:
-    """Parse Round 3 (eval_120, 10-tool) BF16 vs PTQ 4-bit vs Self-OPD QAT 4-bit aggregates."""
+    """Parse eval_120 (10-tool) BF16 vs PTQ 4-bit vs Self-OPD QAT 4-bit aggregates."""
     text = report_path.read_text(encoding="utf-8")
     tables = _parse_md_tables(text)
 
@@ -566,9 +566,9 @@ def build_benchmark1_summary(
     r3_path = vesta_root / "docs" / "reports" / "round3-colab-cuda-2026-12-14.md"
 
     if not r2_path.exists():
-        raise FileNotFoundError(f"Round 2 report not found: {r2_path}")
+        raise FileNotFoundError(f"Diagnosis report not found: {r2_path}")
     if not r3_path.exists():
-        raise FileNotFoundError(f"Round 3 report not found: {r3_path}")
+        raise FileNotFoundError(f"eval_120 report not found: {r3_path}")
 
     resolved_eval_dir = v3_eval_dir
     resolved_prefix = v3_prefix
