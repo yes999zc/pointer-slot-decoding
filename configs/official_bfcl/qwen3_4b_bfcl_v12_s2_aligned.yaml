@@ -1,14 +1,14 @@
-# Phase 13 Route B-3b: Official BFCL v4 (4B) — Stage-2 Aligned PSD + Plan-A AR+GBNF QAT
-# Exact zero-leak schema_disjoint v4 split (seed=42, 1177/240/476, pad_distractors=false).
+# Official BFCL v4 (4B) — Stage-2 Aligned PSD + Floor-Protected AR+GBNF QAT
+# Schema-disjoint v4 split (seed=42, 1177/240/476, pad_distractors=false).
 experiment_name: qwen3_4b_bfcl_v12_s2_aligned
 benchmark: bfcl_official
 model_name_or_path: Qwen/Qwen3-4B
 scale_tag: "4B"
 description: >-
-  Route B-3b official BFCL v4 A100 fair control on Qwen3-4B: Stage-2 gradient-budget aligned
+  Official BFCL v4 A100 fair control on Qwen3-4B: Stage-2 gradient-budget aligned
   PSD (epochs_3b=4, lambda_ar=1.0, lr_3b_lora=1.5e-4, lambda_kl=0.50) paired with symmetric
-  Plan-A W4A16 Self-OPD QAT (lr_3c_backbone=5e-6, opd_temperature=2.0, epochs_3c=1, ar_gt_weight=0.50)
-  for both AR+GBNF and PSD on the identical zero-leak seed=42 split.
+  floor-protected W4A16 Self-OPD QAT (lr_3c_backbone=5e-6, opd_temperature=2.0, epochs_3c=1, ar_gt_weight=0.50)
+  for both AR+GBNF and PSD on the identical schema-disjoint seed=42 split.
 paradigms:
   - ar_gbnf
   - pointer_only

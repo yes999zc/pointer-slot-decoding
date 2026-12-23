@@ -1,0 +1,26 @@
+\begin{table*}[!htbp]
+\centering
+\caption{无需重训的阶段~2 联合置信度校准：将阶段~1 指针与路由概率同阶段~2 受限生成词元似然结合（对比仅阶段~1 的 \texttt{none}、长度归一化几何均值 \texttt{geom\_mean} 与精确序列乘积 \texttt{seq\_prod}）。在 4B BFCL~v4 QAT 上，\texttt{seq\_prod} 使 PSD 内部 ECE 降低 7.46$\times$（$0.3431 \to 0.0460$），高置信内错率由 $37.24\%$ 降至 $5.63\%$，覆盖率@$\le$5\% 由 $0.00\%$ 升至 $27.10\%$。在更严格的 $\le 1\%$ 风险尾部（覆盖率@$\le$1\%），\texttt{geom\_mean} 在两个参数规模上均优于 \texttt{seq\_prod}（4B 为 $7.77\% > 4.41\%$；0.3B 为 $11.00\% > 2.83\%$）。}
+\label{tab:stage2-calibration}
+\vspace{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llcccccccc@{}}
+\toprule
+\textbf{评测设定} & \textbf{置信度模式} & \textbf{端到端准确率} & \textbf{ECE（$\downarrow$）} & \textbf{Brier（$\downarrow$）} & \textbf{NLL（$\downarrow$）} & \textbf{覆盖率@$\le$5\%} & \textbf{覆盖率@$\le$1\%} & \textbf{高置信总错率} & \textbf{高置信内错率} \\
+\midrule
+冻结 0.3B MCP BF16（MPS） & \texttt{none}（仅阶段~1） & 74.83\% & 0.1376 & 0.1818 & 0.5677 & 13.83\% & 8.00\% & 11.33\% & 16.31\% \\
+冻结 0.3B MCP BF16（MPS） & \texttt{geom\_mean}（端侧默认） & 74.83\% & 0.1288 & 0.1760 & 0.5431 & 15.33\% & \textbf{11.00\%} & 7.67\% & 12.53\% \\
+冻结 0.3B MCP BF16（MPS） & \texttt{seq\_prod}（精确序列乘积） & 74.83\% & \textbf{0.0948} & 0.1781 & 0.5444 & \textbf{20.33\%} & 2.83\% & 6.00\% & 14.52\% \\
+\midrule
+4B BFCL~v4 PSD QAT（A100） & \texttt{none}（仅阶段~1） & 60.08\% & 0.3431 & 0.3525 & 1.5186 & 0.00\% & 0.00\% & 34.03\% & 37.24\% \\
+4B BFCL~v4 PSD QAT（A100） & \texttt{geom\_mean}（几何均值） & 60.08\% & 0.3113 & 0.3064 & 0.9903 & 9.03\% & \textbf{7.77\%} & 24.37\% & 30.45\% \\
+4B BFCL~v4 PSD QAT（A100） & \texttt{seq\_prod}（ECE 降低 7.46$\times$） & 60.08\% & \textbf{0.0460} & 0.1382 & 0.4268 & \textbf{27.10\%} & 4.41\% & 1.68\% & 5.63\% \\
+\textit{对照：4B BFCL~v4 AR QAT}$^*$ & \textit{仅首部词元（无外部头）} & 59.87\% & 0.3900 & 0.3840 & 2.2295 & 13.87\% & 7.56\% & 38.03\% & 38.84\% \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{3pt}
+\begin{minipage}{\textwidth}\footnotesize
+$^*$\texttt{ARConstrainedBaseline} 仅由首部词元对数概率计算置信度，不含外部校准头，因此本表衡量的是 PSD 内部的 7.46$\times$ ECE 降幅（\texttt{none} $0.3431 \to$ \texttt{seq\_prod} $0.0460$）。高置信总错率与高置信内错率分别对应置信度 $\ge 0.9$ 时的全体错误占比与子集内错误率。
+\end{minipage}
+\end{table*}

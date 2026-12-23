@@ -90,7 +90,7 @@ def test_gui_dataset_builder_slices_siblings_counterfactuals_and_zero_leakage() 
             cf_ids = {c.item_id for c in cf.candidates}
             assert parent_tgt_ids.isdisjoint(cf_ids)
 
-    # Zero-leakage audit across (train + valid) vs test AND train vs valid
+    # Split-leakage audit across (train + valid) vs test AND train vs valid
     rep_test = audit_split_leakage(ds["train"], ds["test"], valid_samples=ds["valid"])
     assert rep_test["passed"] is True, f"GUI leakage vs test: {rep_test}"
     assert all(v == 0 for v in rep_test["checks"].values())

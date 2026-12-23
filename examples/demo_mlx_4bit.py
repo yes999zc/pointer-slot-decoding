@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """Standalone one-command Apple Silicon MLX 4-bit demo for Pointer-Slot Decoding (0.3B MCP).
 
-Runs the true packed 4-bit MLX Qwen3 backbone (bits=4, group_size=64, mode="affine")
-paired with the exact unquantized FP32 external dual heads (`dual_heads.safetensors`,
-2.04 MB) natively on Apple Silicon Metal GPU — **zero PyTorch and zero repo install required**.
+Runs the packed 4-bit MLX Qwen3 backbone (bits=4, group_size=64, mode="affine")
+paired with the unquantized FP32 external dual heads (`dual_heads.safetensors`,
+2.04 MB) natively on Apple Silicon Metal GPU with no PyTorch or package installation required.
 
 Requirements (Apple Silicon macOS):
   pip install mlx mlx-lm safetensors numpy
 
 Usage:
   python3 demo_mlx_4bit.py
-  python3 demo_mlx_4bit.py --bench-runs 10
+  python3 demo_mlx_4bit.py --model-dir ./psd-0.3b-mcp-mlx4 --bench-runs 10
   python3 demo_mlx_4bit.py --query "Ops request: invoke gcs -> presign url [bucket=audit-archives-ap, key=nightly-9.parquet]."
 """
 
@@ -31,12 +31,23 @@ from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 os.environ.setdefault("USE_TORCH", "0")
 os.environ.setdefault("TRANSFORMERS_NO_TORCH", "1")
 
-import mlx.core as mx
-import mlx.nn as mx_nn
-import mlx_lm
 import numpy as np
-from mlx_lm.models.cache import KVCache, make_prompt_cache
 from safetensors import safe_open
+
+try:
+    import mlx.core as mx
+    import mlx.nn as mx_nn
+    import mlx_lm
+    from mlx_lm.models.cache import KVCache, make_prompt_cache
+
+    _MLX_AVAILABLE = True
+except ImportError:  # pragma: no cover - allows CLI parsing and pure-NumPy unit tests without MLX
+    mx = None  # type: ignore[assignment]
+    mx_nn = None  # type: ignore[assignment]
+    mlx_lm = None  # type: ignore[assignment]
+    KVCache = None  # type: ignore[assignment]
+    make_prompt_cache = None  # type: ignore[assignment]
+    _MLX_AVAILABLE = False
 
 MCP_ROUTE_LABELS: Tuple[str, ...] = ("exec", "abstain", "escalate")
 MCP_ACTION_LABELS: Tuple[str, ...] = (
@@ -310,6 +321,8 @@ class StandaloneMLXPSD:
     """Self-contained pure-MLX 4-bit PSD runner (backbone + FP32 dual heads, zero PyTorch)."""
 
     def __init__(self, model_dir: Path, *, max_stage2_steps: int = 64) -> None:
+        if not _MLX_AVAILABLE:
+            raise RuntimeError("Apple MLX (mlx and mlx-lm) is required to run StandaloneMLXPSD.")
         self.model_dir = Path(model_dir)
         self.max_stage2_steps = int(max_stage2_steps)
 
@@ -490,20 +503,48 @@ class StandaloneMLXPSD:
         )
 
     def _select_slots(self, real_probs: np.ndarray, action: str, groups: Sequence[Optional[str]]) -> List[int]:
-        offsets = self.policy.get("action_tau_offset") or {}
-        eff_tau = self.tau + float(offsets.get(action, 0.0))
-        sel = [i for i, p in enumerate(real_probs) if float(p) >= eff_tau]
+        probs = np.asarray(real_probs, dtype=np.float64).reshape(-1)
+        cand = list(range(len(probs)))
+        if not cand:
+            return []
+
+        offsets = self.policy.get("action_tau_offset") or self.policy.get("tool_tau_offset") or {}
+        eff_tau = float(self.tau) + float(offsets.get(str(action), 0.0))
+        for min_slots, delta in self.policy.get("count_tau_deltas") or []:
+            if len(probs) >= int(min_slots):
+                eff_tau += float(delta)
+
+        sel = [i for i in cand if float(probs[i]) >= eff_tau]
+
         gap = float(self.policy.get("probability_gap", 0.0))
+        protect = self.policy.get("protect_distinct_groups")
+        if protect is None:
+            protect = self.policy.get("protect_distinct_room_groups", True)
         if gap > 0.0 and sel:
-            by_g: Dict[str, List[int]] = {}
-            for i in sel:
-                g = str(groups[i]) if groups[i] else f"__u_{i}"
-                by_g.setdefault(g, []).append(i)
-            kept: List[int] = []
-            for idxs in by_g.values():
-                top = max(float(real_probs[i]) for i in idxs)
-                kept.extend(i for i in idxs if float(real_probs[i]) >= top - gap)
-            sel = sorted(kept)
+            if bool(protect) and groups is not None and len(groups) >= len(probs):
+                by_g: Dict[str, List[int]] = {}
+                for i in sel:
+                    g = str(groups[i]) if groups[i] is not None else f"__ungrouped_{i}"
+                    by_g.setdefault(g, []).append(i)
+                kept: List[int] = []
+                for idxs in by_g.values():
+                    top = max(float(probs[i]) for i in idxs)
+                    kept.extend(i for i in idxs if float(probs[i]) >= top - gap)
+                sel = sorted(kept)
+            else:
+                top = max(float(probs[i]) for i in sel)
+                sel = [i for i in sel if float(probs[i]) >= top - gap]
+
+        cap = (self.policy.get("max_slots") or {}).get(str(action))
+        if cap is not None and len(sel) > int(cap):
+            sel = sorted(sorted(sel, key=lambda i: (-float(probs[i]), i))[: int(cap)])
+
+        fill_floor = float(self.policy.get("fill_floor", 0.0))
+        if not sel and fill_floor > 0.0:
+            best = max(cand, key=lambda i: (float(probs[i]), -i))
+            if float(probs[best]) >= fill_floor:
+                sel = [best]
+
         return sorted(sel)
 
     def _advance_last_logits(self, cache: List[Any], token_ids: Sequence[int]) -> Any:
@@ -699,11 +740,23 @@ def _disk_footprint_mb(model_dir: Path) -> Tuple[float, float]:
     return round(total_bytes / (1024 * 1024), 2), round(total_bytes / 1e6, 2)
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def _build_arg_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description="One-command Apple MLX 4-bit demo for PSD 0.3B (MCP K=32).")
-    ap.add_argument("--model-dir", type=Path, default=Path(__file__).resolve().parent)
+    ap.add_argument(
+        "--model-dir",
+        "--bundle-dir",
+        dest="model_dir",
+        type=Path,
+        default=Path(__file__).resolve().parent,
+        help="Path to exported MLX 4-bit model directory.",
+    )
     ap.add_argument("--query", type=str, default=None, help="Run a custom query against the K=32 MCP catalog.")
     ap.add_argument("--bench-runs", type=int, default=10, help="Warm benchmark iterations (0 to skip).")
+    return ap
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    ap = _build_arg_parser()
     args = ap.parse_args(argv)
 
     disk_mib, disk_mb = _disk_footprint_mb(args.model_dir)

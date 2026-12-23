@@ -1,7 +1,7 @@
 \section{Empirical Diagnosis: Quantization Asymmetry and Prefix Collapse}
 \label{sec:diagnosis}
 
-To motivate the two-stage design, we first summarize a controlled diagnosis on Benchmark~\#1 (\texttt{eval\_120}: 60 unseen virtual homes, 40 anonymized real-home test cases, and 20 adversarial cases across 10 tools, with no train/test overlap). All models run on real packed 4-bit Apple MLX weights (real packed 4-bit MLX). Table~\ref{tab:diagnosis-r2} gives the measurements, and Figure~\ref{fig:diagnosis} (Appendix~\ref{app:results}) plots them.
+To motivate the two-stage design, we first summarize a controlled diagnosis on Benchmark~\#1 (\texttt{eval\_120}: 60 unseen virtual homes, 40 anonymized real-home test cases, and 20 adversarial cases across 10 tools, with no train/test overlap). All models run on packed 4-bit Apple MLX weights. Table~\ref{tab:diagnosis-r2} gives the measurements, and Figure~\ref{fig:diagnosis} (Appendix~\ref{app:results}) plots them.
 
 \input{tables/tab_diagnosis_r2}
 

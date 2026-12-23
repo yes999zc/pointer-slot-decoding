@@ -639,7 +639,7 @@ def train_ar_gbnf_lora_4b(
             )
             for s in ep_samples
         ]
-        # Batch shuffle is strictly decoupled from dynamic_shuffle (P1-1 fix)
+        # Batch shuffle is strictly decoupled from dynamic_shuffle
         rng_shuf.shuffle(encoded)
         encoded.sort(key=lambda x: x["seq_len"])
         batches = [

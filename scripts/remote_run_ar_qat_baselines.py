@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Unified Phase 4B Remediation Runner for Pointer-Slot Decoding (PSD).
+"""AR+GBNF W4A16 QAT Baseline and Synchronized Latency Runner for Pointer-Slot Decoding (PSD).
 
-Implements all three P0 GPU remediation campaigns with full ``--resume`` support,
+Implements three evaluation and baseline training workflows with ``--resume`` support,
 immediate per-task JSON flushing, explicit ``quantization_backend`` provenance,
-synchronized 3-slice latency profiling, and fair full-parameter ``ar_gbnf_qat_w4a16``:
+synchronized 3-slice latency profiling, and full-parameter ``ar_gbnf_qat_w4a16``:
 
   1. ``--mode bfcl_clean``:
        Leak-free Official BFCL v4 (``bfcl_category=`` purged + rendered-prompt audit passed)
@@ -13,10 +13,10 @@ synchronized 3-slice latency profiling, and fair full-parameter ``ar_gbnf_qat_w4
        Inference-only synchronized 3-slice latency re-benchmark (``exec_matched_catalog``,
        ``abstain_early_exit``, ``overall_natural``) with zero retraining.
   3. ``--mode fair_ar_qat_mcp_gui``:
-       Apples-to-apples full-parameter W4A16 Self-OPD QAT baseline (``ar_gbnf_qat_w4a16``)
-       for 4B & 8B on MCP (`K=32`) and GUI (`K=36`), matching PSD Stage-3C optimizer & budget.
+       Full-parameter W4A16 Self-OPD QAT baseline (``ar_gbnf_qat_w4a16``)
+       for 0.3B, 4B, and 8B on MCP (`K=32`) and GUI (`K=36`), matching PSD Stage-3C optimizer & budget.
   4. ``--mode dry_run``:
-       Zero-GPU local CPU smoke test verifying all remediation paths end-to-end.
+       Zero-GPU local CPU smoke test verifying all baseline paths end-to-end.
 """
 
 from __future__ import annotations
@@ -118,7 +118,7 @@ def _pull_file(src: Path, local_pull_dir: Optional[Path], rel_name: str) -> None
     dst = Path(local_pull_dir) / rel_name
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(src, dst)
-    _log(f"Pulled remediation artifact -> {dst}")
+    _log(f"Pulled result artifact -> {dst}")
 
 
 def _benchmark_num_labels(benchmark: BenchmarkName) -> Tuple[int, int]:
@@ -130,7 +130,7 @@ def _benchmark_num_labels(benchmark: BenchmarkName) -> Tuple[int, int]:
 
 
 def apply_8b_convergence_safeguard(cfg: ExperimentConfig) -> ExperimentConfig:
-    """Optional safeguard addressing forensic finding 3.3 (8B LR under-convergence on MCP/GUI)."""
+    """Optional learning-rate floor safeguard for 8B convergence on MCP and GUI."""
     out = copy.deepcopy(cfg)
     if out.scale_tag.lower() == "8b":
         out.train.lr_3a_lora = max(float(out.train.lr_3a_lora), 1.5e-4)
@@ -420,11 +420,11 @@ def run_fair_ar_qat_mcp_gui_task(
         wall_sec=wall_sec,
         device=device,
         extra_meta={
-            "remediation_mode": "fair_ar_qat_mcp_gui",
+            "runner_mode": "fair_ar_qat_mcp_gui",
             "qat_mode": resolved_mode,
             "ar_qat_oom_fallback": bool(ar_qat_oom_fallback),
             "lr_8b_safeguard": bool(lr_8b_safeguard),
-            "plan_a_overrides": {
+            "qat_overrides": {
                 "lr_3c_backbone": lr_3c_backbone_override,
                 "opd_temperature": opd_temperature_override,
                 "epochs_3c": epochs_3c_override,
@@ -750,7 +750,7 @@ def run_dry_run_smoke(out_dir: Path) -> Dict[str, Any]:
 
     from ptrslot.benchmarks.bfcl_mcp import build_near_neighbor_mcp_dataset
 
-    _log("=== PHASE 4 REMEDIATION DRY-RUN SMOKE (ZERO GPU) ===")
+    _log("=== AR QAT BASELINE DRY-RUN SMOKE (ZERO GPU) ===")
     tok = SyntheticByteTokenizer(include_qwen_sentinels=True)
     tiny = make_tiny_qwen3(vocab_size=len(tok), hidden_size=64)
     splits = build_near_neighbor_mcp_dataset(n_train=6, n_valid=4, n_test=6, catalog_size=8, seed=42)
@@ -783,18 +783,18 @@ def run_dry_run_smoke(out_dir: Path) -> Dict[str, Any]:
         "standard_ar_qat": std_stats,
         "bf16_sr_full_ar_qat": sr_stats,
     }
-    _save_json(out_dir / "remediation_dry_run.json", res)
-    _log("[REMEDIATION DRY-RUN PASS]")
+    _save_json(out_dir / "ar_qat_baseline_dry_run.json", res)
+    _log("[AR QAT BASELINE DRY-RUN PASS]")
     return res
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    ap = argparse.ArgumentParser(description="Phase 4B Remediation Runner for Pointer-Slot Decoding (PSD).")
+    ap = argparse.ArgumentParser(description="AR+GBNF W4A16 QAT Baseline and Latency Runner for Pointer-Slot Decoding (PSD).")
     ap.add_argument(
         "--mode",
         choices=("bfcl_clean", "latency_rebench", "fair_ar_qat_mcp_gui", "dry_run"),
         required=True,
-        help="Remediation campaign mode.",
+        help="Execution workflow mode.",
     )
     ap.add_argument(
         "--scales",
@@ -809,7 +809,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument(
         "--out-dir",
         type=Path,
-        default=Path("/content/psd_phase4b_remediation"),
+        default=Path("/content/psd_ar_qat_baselines"),
         help="Isolated output directory for results JSONs.",
     )
     ap.add_argument("--ckpt-dir", type=Path, default=None, help="Checkpoint directory (read/write).")
@@ -846,19 +846,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         "--lr-3c-backbone",
         type=float,
         default=None,
-        help="Optional Plan-A Stage-3C backbone LR override (e.g. 5e-6) for fair_ar_qat_mcp_gui.",
+        help="Optional Stage-3C backbone LR override (e.g. 5e-6) for fair_ar_qat_mcp_gui.",
     )
     ap.add_argument(
         "--opd-temperature",
         type=float,
         default=None,
-        help="Optional Plan-A Stage-3C OPD distillation temperature override (e.g. 2.0).",
+        help="Optional Stage-3C OPD distillation temperature override (e.g. 2.0).",
     )
     ap.add_argument(
         "--epochs-3c",
         type=int,
         default=None,
-        help="Optional Plan-A Stage-3C epochs override (e.g. 1).",
+        help="Optional Stage-3C epochs override (e.g. 1).",
     )
     ap.add_argument(
         "--train-seed",
@@ -882,8 +882,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.mode == "dry_run":
         dry_out = (
             args.out_dir
-            if str(args.out_dir) != "/content/psd_phase4b_remediation"
-            else Path("/tmp/psd_remediation_dryrun")
+            if str(args.out_dir) != "/content/psd_ar_qat_baselines"
+            else Path("/tmp/psd_ar_qat_baselines_dryrun")
         )
         run_dry_run_smoke(dry_out)
         return 0

@@ -1,7 +1,7 @@
 """Unified 3-paradigm benchmark runner and validated experiment config loader for PSD.
 
 Evaluates ``ar_gbnf``, ``pointer_only``, and ``psd`` (BF16 / W4A16 PTQ / W4A16 Self-OPD QAT)
-under identical splits, metrics, calibration, 3-seed permutation invariance, zero-leakage
+under identical splits, metrics, calibration, 3-seed permutation invariance, split-leakage
 audit, and cold-vs-warm latency profiling on both ``bfcl_mcp`` and ``gui_control``.
 
 CLI examples:
@@ -434,7 +434,7 @@ def _semantic_prediction_signature(benchmark: BenchmarkName, pred: Mapping[str, 
         )
         return canonical_prediction_signature({"route": route, "item_ids": item_ids, "calls": calls})
 
-    # Preserve exact action execution order for GUI chained 2-step actions (P2-10: never sort away order flips!)
+    # Preserve exact action execution order for GUI chained 2-step actions (never sort away order flips)
     actions = [
         (str(a.get("item_id", "")), str(a.get("op", "")), None if a.get("arg") is None else str(a.get("arg")))
         for a in (pred.get("actions") or [])
@@ -993,7 +993,7 @@ def run_experiment(
     valid_samples = splits["valid"]
     test_samples = splits["test"]
 
-    # Mandatory zero-leakage audit across train/valid vs test (and train vs valid)
+    # Mandatory split-leakage audit across train/valid vs test (and train vs valid)
     if config.benchmark == "bfcl_official":
         leakage_report = audit_bfcl_schema_leakage(train_samples, valid_samples, test_samples)
     else:

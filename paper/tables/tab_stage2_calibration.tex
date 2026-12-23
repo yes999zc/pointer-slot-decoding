@@ -1,4 +1,4 @@
-\begin{table}[t]
+\begin{table}[!htbp]
 \centering
 \caption{Stage-2 joint confidence calibration (no retraining) combining Stage-1 pointer/route probability with Stage-2 constrained token likelihood (\texttt{none} vs.\ length-normalized \texttt{geom\_mean} vs.\ exact sequence product \texttt{seq\_prod}). On 4B BFCL~v4 QAT, \texttt{seq\_prod} reduces the within-PSD ECE by 7.46$\times$ ($0.3431 \to 0.0460$), cuts \texttt{Err@0.9} ($37.24\% \to 5.63\%$), and lifts \texttt{Cov@$\le$5\%} ($0.00\% \to 27.10\%$). At the stricter $\le 1\%$ risk tail (\texttt{Cov@$\le$1\%}), \texttt{geom\_mean} beats \texttt{seq\_prod} at both scales ($7.77\% > 4.41\%$ at 4B; $11.00\% > 2.83\%$ at 0.3B).}
 \label{tab:stage2-calibration}

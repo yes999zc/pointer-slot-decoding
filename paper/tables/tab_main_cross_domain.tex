@@ -1,4 +1,4 @@
-\begin{table}[t]
+\begin{table}[!htbp]
 \centering
 \caption{Single-GPU (NVIDIA A100-SXM4-40GB) cross-domain evaluation on Benchmark~\#2 (Server-Disjoint MCP, $K=32$; isomorphic tool families) and Benchmark~\#3 (Unseen GUI Apps, $K=36$) across 0.3B (Floor-Protected QAT protocol, \texttt{seed=42}; see Table~\ref{tab:3seed-mcp} for 3-seed \texttt{\{42,43,44\}} macro statistics) and 4B (\texttt{bf16\_sr\_full}). For 4B MCP, we include both unfloored AR+GBNF QAT (91.00\%) and the floor-protected stabilized AR+GBNF QAT fairness control (95.17\%, \texttt{lr=5e-6}, $T=2.0$, \texttt{ptq\_valid\_floor}). Both overall ($N=600$) and non-escalation ($N=540$) accuracy are reported alongside synchronized warm \texttt{exec} and \texttt{abstain} p50 latency. Out-of-catalog hallucination is $0.00\%$ for all rows.}
 \label{tab:main-cross-domain}

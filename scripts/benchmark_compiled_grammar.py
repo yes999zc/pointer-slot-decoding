@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Track 4: CUDA Compiled Grammar Mask Micro-Benchmark (XGrammar vs. Pure-Python _IndexedTokenPool).
+"""CUDA Compiled Grammar Mask Micro-Benchmark (XGrammar vs. Pure-Python _IndexedTokenPool).
 
-Closes Red-Team Gap #2 by measuring real warm-prefix Stage-1 + Stage-2 GPU latency on identical
+Measures warm-prefix Stage-1 + Stage-2 GPU latency on identical
 samples across two grammar-masking backends:
   1. ``python_pool``: existing pure-Python ``_IndexedTokenPool`` + ``ExactStringTrie`` /
      ``BalancedJsonGrammar`` / ``GuiActionSlotGrammar``.
@@ -26,7 +26,7 @@ Usage:
   # Colab A100-40GB 4B micro-benchmark (32 warm samples/workload)
   python scripts/benchmark_compiled_grammar.py --mode cuda --model-path Qwen/Qwen3-4B \
       --mcp-model-path /content/psd_v12_a100/ckpts/fair_ar_qat_mcp_gui/qwen3_4b_mcp_ar_qat/ar_fused_model \
-      --samples 32 --out-dir /content/psd_v12_a100/track4
+      --samples 32 --out-dir /content/psd_v12_a100/xgrammar_bench
 """
 
 from __future__ import annotations
@@ -94,7 +94,7 @@ from ptrslot.core.trainer import PSDTrainer  # noqa: E402
 
 BackendName = Literal["python_pool", "xgrammar_compiled"]
 
-# Canonical Phase-4B trained 4B A100-40GB Stage-2 token counts for analytical break-even projection
+# Trained 4B A100-40GB Stage-2 token counts for analytical break-even projection
 CANONICAL_4B_STAGE2_TOKENS: Dict[str, Dict[str, float]] = {
     "4b_mcp_exec": {"psd_tokens": 18.34, "ar_tokens": 25.56},
     "4b_gui_exec": {"psd_tokens": 2.97, "ar_tokens": 11.88},
@@ -1185,7 +1185,7 @@ def run_dry_run_smoke(out_dir: Path) -> Dict[str, Any]:
     from ptrslot.benchmarks.bfcl_mcp import build_near_neighbor_mcp_dataset
     from ptrslot.benchmarks.gui_control import build_gui_control_dataset
 
-    _log("=== TRACK 4 COMPILED GRAMMAR MICRO-BENCHMARK DRY-RUN (ZERO GPU) ===")
+    _log("=== COMPILED GRAMMAR MICRO-BENCHMARK DRY-RUN (ZERO GPU) ===")
     set_deterministic_seed(42)
     tok = SyntheticByteTokenizer(include_qwen_sentinels=True)
     tiny = make_tiny_qwen3(vocab_size=len(tok), hidden_size=64)
@@ -1242,7 +1242,7 @@ def run_dry_run_smoke(out_dir: Path) -> Dict[str, Any]:
     }
     out_path = out_dir / "compiled_grammar_benchmark.json"
     _save_json(out_path, payload)
-    _log(f"=== TRACK 4 DRY-RUN PASS -> {out_path} ===")
+    _log(f"=== COMPILED GRAMMAR DRY-RUN PASS -> {out_path} ===")
     return payload
 
 
@@ -1259,7 +1259,7 @@ def run_cuda_benchmark(
     t0 = time.perf_counter()
     set_deterministic_seed(42)
     xgr_probe = probe_xgrammar_backend()
-    _log(f"=== TRACK 4 CUDA MICRO-BENCHMARK START | xgrammar={xgr_probe} ===")
+    _log(f"=== CUDA GRAMMAR MICRO-BENCHMARK START | xgrammar={xgr_probe} ===")
 
     mcp_cfg = load_config_yaml(REPO_ROOT / "configs" / "scales" / "qwen3_4b_mcp.yaml")
     gui_cfg = load_config_yaml(REPO_ROOT / "configs" / "scales" / "qwen3_4b_gui.yaml")
@@ -1348,12 +1348,12 @@ def run_cuda_benchmark(
     }
     out_path = out_dir / "compiled_grammar_benchmark.json"
     _save_json(out_path, payload)
-    _log(f"=== TRACK 4 CUDA MICRO-BENCHMARK DONE in {payload['wall_sec']}s -> {out_path} ===")
+    _log(f"=== CUDA GRAMMAR MICRO-BENCHMARK DONE in {payload['wall_sec']}s -> {out_path} ===")
     return payload
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    ap = argparse.ArgumentParser(description="Track 4: Compiled Grammar Mask Micro-Benchmark (XGrammar vs Python Pool).")
+    ap = argparse.ArgumentParser(description="Compiled Grammar Mask Micro-Benchmark (XGrammar vs Python Pool).")
     ap.add_argument("--mode", choices=("dry_run", "cuda"), default="dry_run")
     ap.add_argument("--model-path", default="Qwen/Qwen3-4B", help="Base 4B HF model path or repo ID.")
     ap.add_argument(
@@ -1363,7 +1363,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
     ap.add_argument("--samples", type=int, default=32, help="Warm samples per workload (default: 32).")
     ap.add_argument("--max-arg-steps", type=int, default=128, help="Max argument decode steps (default: 128).")
-    ap.add_argument("--out-dir", type=Path, default=Path("/content/psd_v12_a100/track4"))
+    ap.add_argument("--out-dir", type=Path, default=Path("/content/psd_v12_a100/xgrammar_bench"))
     ap.add_argument("--device", default="auto")
     args = ap.parse_args(list(argv) if argv is not None else None)
 

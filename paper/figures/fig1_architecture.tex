@@ -6,7 +6,7 @@
 
 \renewcommand{\familydefault}{\sfdefault}
 
-% Unified Okabe-Ito / Nature-NeurIPS Palette
+% Colorblind-safe semantic palette
 \definecolor{psdBlue}{HTML}{0072B2}
 \definecolor{psdBlueTint}{HTML}{EFF6FF}
 \definecolor{psdTeal}{HTML}{0F766E}
@@ -72,7 +72,7 @@
   {Stage 1A: Query + Sentinels};
 \node[font=\sffamily\scriptsize, text=psdInk, align=center, anchor=center] at ($(s1a.center)+(0,-0.22)$)
   {Escaped Query + Context\\[1.5pt]
-   \texttt{<|box\_start|>\#i id [label]<|box\_end|>}\\[1.5pt]
+   \texttt{<|box\_start|>\#i id label<|box\_end|>}\\[1.5pt]
    + \texttt{DEC\_cand} ($O(N)$ / $O(1)$ keys)};
 
 % Col 3: Stage 1B: Route [10.30 .. 13.85] (width 3.55)
@@ -150,7 +150,7 @@
   {Multi-Label Pointer Head (FP32)};
 \node[font=\sffamily\scriptsize, text=psdInk, align=center, anchor=center] at ($(ptrhead.center)+(0,-0.22)$)
   {Unit-RMSNorm bilinear scoring\\[2pt]
-   $p_j = \sigma(z_j / T_{\mathrm{ptr}})$\\[2pt]
+   $p_j^{\mathrm{raw}} = \sigma(z_j),\; p_j = \sigma(z_j / T_{\mathrm{ptr}})$\\[2pt]
    0, 1, or parallel multi-slots};
 
 % Cascade Gate [8.35 .. 14.20] (width 5.85; gap=1.65cm for clean {p_j}, H label!)
@@ -176,7 +176,7 @@
 \node[font=\sffamily\scriptsize, text=psdAmber, anchor=west] at (12.17, 5.62) {$h_{\mathrm{rt}}$};
 
 % Clean Horizontal Arrow: Pointer Head -> Cascade Gate (generous 1.65cm clearance!)
-\draw[dataarrow, draw=psdSlate] (ptrhead.east) -- node[above=3pt, font=\sffamily\scriptsize, text=psdMuted] {$\{p_j\},\, \mathcal{H}$} (gate.west);
+\draw[dataarrow, draw=psdSlate] (ptrhead.east) -- node[above=3pt, font=\sffamily\scriptsize, text=psdMuted] {$\{p_j^{\mathrm{raw}}\},\, \mathcal{H}$} (gate.west);
 
 % =============================================================================
 % Tier 3 (Bottom Row): Clean Two-Branch Orthogonal Exit
@@ -185,7 +185,7 @@
 \node[box=psdVermilion, fill=psdVermilionTint, minimum width=8.05cm, minimum height=1.58cm, anchor=south west]
   (earlyexit) at (0.00, 0.25) {};
 \node[font=\sffamily\footnotesize\bfseries, text=psdVermilion, anchor=north] at ($(earlyexit.north)+(0,-0.14)$)
-  {Early Exit --- 0 Decoded Tokens};
+  {Early Exit (0 Decoded Tokens)};
 \node[font=\sffamily\scriptsize, text=psdInk, align=center, anchor=center] at ($(earlyexit.center)+(0,-0.22)$)
   {0 decoded Stage-2 tokens \enskip$\cdot$\enskip $3.05\times$--$3.42\times$ faster warm abstain\\[2pt]
    0.00\% out-of-catalog hallucination};

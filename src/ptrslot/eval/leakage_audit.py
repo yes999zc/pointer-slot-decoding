@@ -1,4 +1,4 @@
-"""Domain-agnostic zero-leakage split auditor for Pointer-Slot Decoding (PSD).
+"""Domain-agnostic split-leakage auditor for Pointer-Slot Decoding (PSD).
 
 Audits train/valid vs evaluation splits for:
   1. Disjoint candidate ``item_id`` sets (zero candidate ID leakage).
@@ -79,7 +79,7 @@ def audit_split_leakage(
     }
     template_overlap = sorted(tv_templates & eval_templates)
 
-    # Audit sample.context for split/category/oracle metadata leaks across ALL splits (P0-1 / P1-6 / P2-12)
+    # Audit sample.context for split/category/oracle metadata leaks across ALL splits
     context_leaks: List[Dict[str, str]] = []
     for sp_lbl, s in [*tv_samples, *[("eval", es) for es in eval_samples]]:
         if not s.context:
@@ -90,7 +90,7 @@ def audit_split_leakage(
                 context_leaks.append({"split": sp_lbl, "sample_id": s.sample_id, "rule": rule, "match": m.group(0)})
                 break
 
-    # Audit train vs valid overlap when valid_samples is supplied (P2-12 OOF independence check)
+    # Audit train vs valid overlap when valid_samples is supplied (OOF independence check)
     tr_vs_va_item_overlap: List[str] = []
     tr_vs_va_template_overlap: List[str] = []
     tr_vs_va_query_overlap: List[Dict[str, str]] = []

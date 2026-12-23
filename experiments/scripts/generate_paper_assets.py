@@ -14,17 +14,21 @@ Benchmark #1 and O(N)-vs-O(1) Prefix-Key transition summaries):
   - experiments/phase4b_clean/batch2_4b/qwen3_4b_{mcp,gui}_{psd,ar_qat}/results_summary.json
 
 Deterministically generates:
-  - LaTeX tables & numeric macros under paper/tables/ (9 files):
+  - LaTeX tables & numeric macros under paper/tables/ (12 files):
       * generated_macros.tex
       * tab_systemx_comparison.tex
       * tab_diagnosis_r2.tex
       * tab_main_home.tex
       * tab_main_cross_domain.tex
+      * tab_3seed_mcp.tex
       * tab_latency_3slice.tex
+      * tab_xgrammar_and_mlx_latency.tex
       * tab_official_bfcl.tex
+      * tab_stage2_calibration.tex
       * tab_prefix_key_transition.tex
       * tab_ablations.tex
-  - Publication-grade vector PDF figures under paper/figures/ (7 files, < 200 KB each):
+  - Localized Simplified Chinese LaTeX tables under paper/zh/tables/ (7 files, when paper/zh/ exists)
+  - Vector PDF figures under paper/figures/ (8 files, < 200 KB each):
       * fig1_architecture.pdf
       * fig_diagnosis.pdf
       * fig2_cross_domain_03b_4b.pdf
@@ -32,8 +36,9 @@ Deterministically generates:
       * fig4_official_bfcl.pdf
       * fig5_prefix_key_transition.pdf
       * fig6_ablations_stabilized.pdf
+      * fig7_calibration_and_breakeven.pdf
 
-Passing ``--verify`` checks every generated ``.tex`` file byte-for-byte against the
+Passing ``--verify`` checks every generated ``.tex`` file against the
 source JSONs and validates all ``.pdf`` figures (existence, PDF header, size < 200 KB).
 """
 
@@ -62,7 +67,7 @@ import matplotlib.patches as mpatches  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
-# Unified Nature / NeurIPS colorblind-safe semantic palette (Okabe-Ito inspired)
+# Colorblind-safe semantic palette
 PALETTE = {
     "psd_qat": "#0F766E",  # Deep Teal — Hero (PSD QAT)
     "psd_bf16": "#0072B2",  # Ocean Blue — PSD BF16
@@ -97,6 +102,16 @@ EXPECTED_TABLES: Tuple[str, ...] = (
     "tab_official_bfcl.tex",
     "tab_stage2_calibration.tex",
     "tab_prefix_key_transition.tex",
+    "tab_ablations.tex",
+)
+
+EXPECTED_ZH_TABLES: Tuple[str, ...] = (
+    "tab_main_cross_domain.tex",
+    "tab_3seed_mcp.tex",
+    "tab_latency_3slice.tex",
+    "tab_xgrammar_and_mlx_latency.tex",
+    "tab_official_bfcl.tex",
+    "tab_stage2_calibration.tex",
     "tab_ablations.tex",
 )
 
@@ -425,6 +440,14 @@ def load_sources(repo_root: Path) -> LoadedSources:
     )
 
 
+def _pk_acc_dict(prefix_key: Dict[str, Any]) -> Dict[str, Any]:
+    return prefix_key.get("accuracy_and_diagnostics") or prefix_key["accuracy_and_forensics"]
+
+
+def _pk_diag_dict(entry: Dict[str, Any]) -> Dict[str, Any]:
+    return entry.get("diagnostics") or entry["forensics"]
+
+
 def _merge_pair(ar_doc: Dict[str, Any], psd_doc: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
     out: Dict[str, Dict[str, Any]] = {}
     for k in ("ar_gbnf", "ar_gbnf_ptq_w4a16", "ar_gbnf_qat_w4a16"):
@@ -519,7 +542,7 @@ def build_generated_macros_tex(src: LoadedSources) -> str:
     )
 
     pk_lat = src.prefix_key["latency_scaling_cpp_mnn_4bit"]
-    pk_acc = src.prefix_key["accuracy_and_forensics"]
+    pk_acc = _pk_acc_dict(src.prefix_key)
     pk_edge = src.prefix_key["edge_deployment_notes"]
 
     a4_full = gui03["psd_bf16"]
@@ -584,7 +607,7 @@ def build_generated_macros_tex(src: LoadedSources) -> str:
     xgr_gui_be = xgr_be["4b_gui_exec"]["xgrammar_compiled"]
     xgr_abs_be = xgr_be["4b_abstain"]["xgrammar_compiled"]
 
-    # B-1 A100 a3_no_kl_anchor QAT Non-Esc vs Full QAT Non-Esc
+    # Same-GPU A100 a3_no_kl_anchor QAT Non-Esc vs Full QAT Non-Esc
     b1_nokl_q_ne, _, _ = _compute_non_esc_pct(src.b1_a100_a3_nokl["paradigms"]["psd_qat_w4a16"]["metrics"])
 
     # M2 Ultra pure-MLX 4-bit
@@ -824,9 +847,9 @@ def build_generated_macros_tex(src: LoadedSources) -> str:
         ("PkVThreeElevenBEvalPct", _fmt_pct(pk_acc["v3_11b"]["eval_500_cpp_frozen_pct"], 1)),
         ("PkVThreeElevenBSpd", f"{pk_lat['v3_11b_prefix_ca_norm']['s1_speedup_vs_v39_at_60']:.2f}$\\times$"),
         ("PkVThreeElevenBEtwoESpd", f"{pk_lat['v3_11b_prefix_ca_norm']['e2e_speedup_vs_v39_at_60']:.2f}$\\times$"),
-        ("PkDeadGeluMaxScore", f"+{pk_acc['v3_11']['forensics']['scores_max']:.2f}"),
-        ("PkNormMaxScore", f"{pk_acc['v3_11b']['forensics']['scores_max']:.2f}"),
-        ("PkVThreeElevenBPreGeluPos", _fmt_pct(pk_acc["v3_11b"]["forensics"]["pre_gelu_pos_valid_pct"], 1)),
+        ("PkDeadGeluMaxScore", f"+{_pk_diag_dict(pk_acc['v3_11'])['scores_max']:.2f}"),
+        ("PkNormMaxScore", f"{_pk_diag_dict(pk_acc['v3_11b'])['scores_max']:.2f}"),
+        ("PkVThreeElevenBPreGeluPos", _fmt_pct(_pk_diag_dict(pk_acc["v3_11b"])["pre_gelu_pos_valid_pct"], 1)),
         ("PkEdgeOrtSlowdown", f"{pk_edge['x86_ort_spin_slowdown_factor']:.2f}$\\times$"),
         # 0.3B A4 ablation (floor-protected, boundary margin)
         ("AblAFourFullEtwoE", _fmt_pct(a4_full["metrics"]["e2e_exact_pct"])),
@@ -923,7 +946,7 @@ def build_tab_main_home_tex(src: LoadedSources) -> str:
 
     return "\n".join(
         [
-            r"\begin{table}[t]",
+            r"\begin{table}[!htbp]",
             r"\centering",
             r"\caption{Benchmark~\#1 (Smart-Home Multi-Entity Control, MNN-Pocket-0.3B, 2.04~MB FP32 heads, real packed 4-bit Apple MLX, anonymized aggregates from an edge home-automation runtime). Panel~A reports the finalized \texttt{eval\_120} set with both raw Stage-2 output (\texttt{e2e\_raw}) and post-decoder-fix (\texttt{e2e\_fixed}) accuracy. Panel~B reports the provisional 17-tool \texttt{eval\_500} suite with a domain-specific pinyin channel. This suite misses two internal release thresholds: safety-refusal phrasing reaches 85.0\% exact wording with no prompt-injection penetration, and the high-confidence error rate is $0.6\%$ against a limit of $0.5\%$.}",
             r"\label{tab:main-home}",
@@ -1012,7 +1035,7 @@ def build_tab_main_cross_domain_tex(src: LoadedSources) -> str:
     ]
 
     lines = [
-        r"\begin{table}[t]",
+        r"\begin{table}[!htbp]",
         r"\centering",
         r"\caption{Single-GPU (NVIDIA A100-SXM4-40GB) cross-domain evaluation on Benchmark~\#2 (Server-Disjoint MCP, $K=32$; isomorphic tool families) and Benchmark~\#3 (Unseen GUI Apps, $K=36$) across 0.3B (Floor-Protected QAT protocol, \texttt{seed=42}; see Table~\ref{tab:3seed-mcp} for 3-seed \texttt{\{42,43,44\}} macro statistics) and 4B (\texttt{bf16\_sr\_full}). For 4B MCP, we include both unfloored AR+GBNF QAT (91.00\%) and the floor-protected stabilized AR+GBNF QAT fairness control (95.17\%, \texttt{lr=5e-6}, $T=2.0$, \texttt{ptq\_valid\_floor}). Both overall ($N=600$) and non-escalation ($N=540$) accuracy are reported alongside synchronized warm \texttt{exec} and \texttt{abstain} p50 latency. Out-of-catalog hallucination is $0.00\%$ for all rows.}",
         r"\label{tab:main-cross-domain}",
@@ -1099,7 +1122,7 @@ def build_tab_3seed_mcp_tex(src: LoadedSources) -> str:
             r"\resizebox{\textwidth}{!}{%",
             r"\begin{tabular}{@{}lcccccccccc@{}}",
             r"\toprule",
-            r"\textbf{Precision} & \textbf{PSD E2E} & \textbf{AR E2E} & \textbf{PSD Non-Esc} & \textbf{AR Non-Esc} & \textbf{PSD Tool-ID} & \textbf{AR Tool-ID} & \textbf{Abs (PSD/AR)} & \textbf{Esc (PSD/AR)} & \textbf{Flip (PSD/AR)} & \textbf{\{43,44\} McNemar ($N=1{,}200$)} \\",
+            r"\textbf{Precision} & \textbf{PSD E2E} & \textbf{AR E2E} & \textbf{PSD Non-Esc} & \textbf{AR Non-Esc} & \textbf{PSD ID} & \textbf{AR ID} & \textbf{Abs (P/A)} & \textbf{Esc (P/A)} & \textbf{Flip (P/A)} & \textbf{McNemar $p$} \\",
             r"\midrule",
             *rows,
             r"\bottomrule",
@@ -1157,7 +1180,7 @@ def build_tab_latency_3slice_tex(src: LoadedSources) -> str:
 
     return "\n".join(
         [
-            r"\begin{table}[t]",
+            r"\begin{table}[!htbp]",
             r"\centering",
             r"\caption{Synchronized 3-slice latency breakdown (ms) on identical NVIDIA A100-SXM4-40GB (\texttt{torch.cuda.synchronize()}, pure-Python grammar masking reference; simulated BF16 fake quantization). The slices separate (a)~\texttt{exec\_matched\_catalog} (100\% execution, Stage-2 $>0$~ms), (b)~\texttt{abstain\_early\_exit} (PSD 0-token exit vs.\ AR decoding \texttt{ABSTAIN}), and (c)~\texttt{overall\_natural}.}",
             r"\label{tab:latency-3slice}",
@@ -1234,7 +1257,7 @@ def build_tab_xgrammar_and_mlx_latency_tex(src: LoadedSources) -> str:
 
     return "\n".join(
         [
-            r"\begin{table}[t]",
+            r"\begin{table}[!htbp]",
             r"\centering",
             r"\caption{Cross-hardware latency break-even analysis: compiled C++ FSM masking on A100-40GB (HuggingFace PyTorch eager single-step dispatch + \texttt{xgrammar==0.2.9}) vs.\ bandwidth-bound real packed 4-bit edge inference on Apple M2 Ultra. \textbf{Panel~A}: Compiled-grammar micro-benchmark (\texttt{xgrammar==0.2.9} vs.\ pure-Python pool, base Qwen3-4B, \texttt{additivity\_err=0.0~ms}); the 4B projections use the measured Table~\ref{tab:latency-3slice} token counts (MCP 18.34/25.56, GUI 2.97/11.88, Abstain 0.0/3.0) and separate the fixed \texttt{stage2\_inject} cost from the decode slope, so the base-model empty-\texttt{\{\}} early-termination artifact is excluded. \textbf{Panel~B}: Same-hardware Apple M2 Ultra pure-MLX 4-bit edge control (no PyTorch, interleaved per-sample on the identical 162.60~MiB packed \texttt{uint32} 4-bit backbone; total core edge bundle 169.15~MiB, 428.4~MiB RSS + 1,166.6~MiB Metal GPU peak, 68.83\% E2E / 80.50\% Tool-ID / 100.00\% Abs / 0.00\% Esc; the weights are the PTQ-floor fallback).}",
             r"\label{tab:xgrammar-mlx-latency}",
@@ -1326,7 +1349,7 @@ def build_tab_official_bfcl_tex(src: LoadedSources) -> str:
 
     return "\n".join(
         [
-            r"\begin{table}[t]",
+            r"\begin{table}[!htbp]",
             r"\centering",
             r"\caption{Leak-free Official BFCL~v4 evaluation ($N_{\text{test}}=476$, \texttt{schema\_disjoint}, zero \texttt{bfcl\_category=} prompt leakage; 100.00\% parity / 0 disagreements against official Berkeley \texttt{bfcl-eval==2026.3.23} across all 1,893 samples$^*$). We report both \textbf{Parsed S2 ID} (\texttt{parsed\_stage2\_id\_exact\_pct}) and \textbf{S1 Raw ID} (\texttt{raw\_stage1\_id\_exact\_pct}), and retain baseline 4-epoch 4B AR+GBNF BF16 (64.92\%) and PTQ (65.55\%) rows alongside Stage-2 budget-aligned and symmetric floor-protected runs. All rows achieve 0.00\% hallucination.}",
             r"\label{tab:official-bfcl}",
@@ -1346,7 +1369,7 @@ def build_tab_official_bfcl_tex(src: LoadedSources) -> str:
             r"}",
             r"\vspace{3pt}",
             r"\begin{minipage}{\textwidth}\footnotesize",
-            r"$^*$Two upstream Berkeley BFCL~v4 samples (\texttt{live\_multiple\_862-181-3}, \texttt{live\_multiple\_964-207-0}) contain internal schema-vs.-ground-truth contradictions (oracle AST ceiling $1{,}891/1{,}893 = 99.89\%$). $^\dagger$Simulated W4A16 fake quantization in BF16 compute (simulated BF16 fake quantization). Budget-aligned evaluation runs omitted duplicate latency timing (--). At 4B, matching PSD's 6 total epochs caused AR+GBNF to overfit on $n_{\text{train}}=1{,}177$ ($64.92\%\to 61.76\%$ BF16; $65.55\%\to 59.87\%$ PTQ); 4B PSD QAT (60.08\%) matches/edges 6-ep AR QAT ($+0.21$~pp, $p=1.00$) with $+4.83$~pp Parsed S2 ID and $+0.84$~pp negative 4-bit drop, while retaining a $-4.84$~pp (BF16) / $-5.47$~pp (PTQ) small-$K$ slot-syntax gap vs.\ baseline 4-ep optimal AR.",
+            r"$^*$Two upstream Berkeley BFCL~v4 samples (\texttt{live\_multiple\_862-181-3}, \texttt{live\_multiple\_964-207-0}) contain internal schema-vs.-ground-truth contradictions (oracle AST ceiling $1{,}891/1{,}893 = 99.89\%$). $^\dagger$Simulated W4A16 group-64 fake quantization in BF16 compute. Budget-aligned evaluation runs omitted duplicate latency timing (--). At 4B, matching PSD's 6 total epochs caused AR+GBNF to overfit on $n_{\text{train}}=1{,}177$ ($64.92\%\to 61.76\%$ BF16; $65.55\%\to 59.87\%$ PTQ); 4B PSD QAT (60.08\%) matches/edges 6-ep AR QAT ($+0.21$~pp, $p=1.00$) with $+4.83$~pp Parsed S2 ID and $+0.84$~pp negative 4-bit drop, while retaining a $-4.84$~pp (BF16) / $-5.47$~pp (PTQ) small-$K$ slot-syntax gap vs.\ baseline 4-ep optimal AR.",
             r"\end{minipage}",
             r"\end{table}",
             "",
@@ -1374,7 +1397,7 @@ def build_tab_stage2_calibration_tex(src: LoadedSources) -> str:
 
     return "\n".join(
         [
-            r"\begin{table}[t]",
+            r"\begin{table}[!htbp]",
             r"\centering",
             r"\caption{Stage-2 joint confidence calibration (no retraining) combining Stage-1 pointer/route probability with Stage-2 constrained token likelihood (\texttt{none} vs.\ length-normalized \texttt{geom\_mean} vs.\ exact sequence product \texttt{seq\_prod}). On 4B BFCL~v4 QAT, \texttt{seq\_prod} reduces the within-PSD ECE by 7.46$\times$ ($0.3431 \to 0.0460$), cuts \texttt{Err@0.9} ($37.24\% \to 5.63\%$), and lifts \texttt{Cov@$\le$5\%} ($0.00\% \to 27.10\%$). At the stricter $\le 1\%$ risk tail (\texttt{Cov@$\le$1\%}), \texttt{geom\_mean} beats \texttt{seq\_prod} at both scales ($7.77\% > 4.41\%$ at 4B; $11.00\% > 2.83\%$ at 0.3B).}",
             r"\label{tab:stage2-calibration}",
@@ -1407,10 +1430,10 @@ def build_tab_stage2_calibration_tex(src: LoadedSources) -> str:
 
 def build_tab_prefix_key_transition_tex(src: LoadedSources) -> str:
     lat = src.prefix_key["latency_scaling_cpp_mnn_4bit"]
-    acc = src.prefix_key["accuracy_and_forensics"]
+    acc = _pk_acc_dict(src.prefix_key)
     return "\n".join(
         [
-            r"\begin{table}[t]",
+            r"\begin{table}[!htbp]",
             r"\centering",
             r"\caption{$O(N)$ Suffix vs.\ $O(1)$ Prefix-Key phase transition on real 4-bit C++ MNN (MNN-Pocket-0.3B, Apple Silicon CPU, \texttt{-\/-threads 8 -\/-warm-prefix}, read-only anonymized aggregates from an edge home-automation runtime). Moving pointer keys from the $O(N)$ suffix to the cached prefix cuts warm Stage-1 tokens to a constant 30 and yields up to $9.74\times$ Stage-1 / $6.38\times$ E2E speedup at $N=60$, yet induces a multi-device Cartesian-product superposition phase transition on heterogeneous 3--4 device commands (\texttt{M2/multi\_hetero}).}",
             r"\label{tab:prefix-key-transition}",
@@ -1418,7 +1441,7 @@ def build_tab_prefix_key_transition_tex(src: LoadedSources) -> str:
             r"\resizebox{\textwidth}{!}{%",
             r"\begin{tabular}{@{}lccccccccc@{}}",
             r"\toprule",
-            r"\textbf{Architecture (4-bit C++ MNN)} & \textbf{Fwd Tok ($N=60$)} & \textbf{S1 p50 ($N=60$)} & \textbf{E2E p50 ($N=60$)} & \textbf{S1 Spd.} & \textbf{\texttt{eval\_500}} & \textbf{\texttt{M2/multi}} & \textbf{Same-Rm FP} & \textbf{Halluc./Flip} & \textbf{Forensic Probe} \\",
+            r"\textbf{Architecture (4-bit C++ MNN)} & \textbf{Fwd Tok ($N=60$)} & \textbf{S1 p50 ($N=60$)} & \textbf{E2E p50 ($N=60$)} & \textbf{S1 Spd.} & \textbf{\texttt{eval\_500}} & \textbf{\texttt{M2/multi}} & \textbf{Same-Rm FP} & \textbf{Halluc./Flip} & \textbf{Diagnostic Probe} \\",
             r"\midrule",
             f"$O(N)$ Suffix (Baseline) & {lat['v3_9_clean_suffix_on']['warm_forward_tokens'][-1]} & {_fmt_ms_unit(lat['v3_9_clean_suffix_on']['warm_s1_p50_ms'][-1])} & {_fmt_ms_unit(lat['v3_9_clean_suffix_on']['warm_e2e_p50_ms'][-1])} & 1.00$\\times$ & \\textbf{{{acc['v3_9_clean']['eval_500_frozen_pct']:.1f}\\%}} & \\textbf{{25/25 (100\\%)}} & 0\\% & 0.0\\% / 0.0\\% & Query-conditioned $h_k$ \\\\",
             f"$O(1)$ Prefix Bilinear & \\textbf{{30}} & {_fmt_ms_unit(lat['v3_10_prefix_bilinear']['warm_s1_p50_ms'][-1])} & {_fmt_ms_unit(lat['v3_10_prefix_bilinear']['warm_e2e_p50_ms'][-1])} & {lat['v3_10_prefix_bilinear']['s1_speedup_vs_v39_at_60']:.2f}$\\times$ & {acc['v3_10']['eval_500_cpp_frozen_pct']:.1f}\\% & 9/25 (36\\%) & 100\\% & 0.0\\% / 0.0\\% & 1-query superposition \\\\",
@@ -1470,7 +1493,7 @@ def build_tab_ablations_tex(src: LoadedSources) -> str:
 
     return "\n".join(
         [
-            r"\begin{table}[t]",
+            r"\begin{table}[!htbp]",
             r"\centering",
             r"\caption{0.3B ablations (counterfactual/shuffle $2\times 2$ matrix, same-GPU A100 vs.\ L4 component/training ablations) and floor-protected QAT diagnostic (unified \texttt{margin\_mode=boundary}). \textbf{Panel~A}: $2\times 2$ counterfactual/shuffle matrix on GUI ($K=36$, BF16). \textbf{Panel~B}: Architecture and Stage-3 training ablations on 0.3B MCP ($K=32$) across A100 (\texttt{sm\_80}) and L4 (\texttt{sm\_89}); \texttt{freeze\_stage1} degrades consistently on both GPUs, whereas single-seed 0.3B BF16 variance ($\pm 7.5$~pp, Table~\ref{tab:3seed-mcp}) makes single-seed \texttt{margin}/\texttt{RMSNorm}/\texttt{KL} E2E deltas inconclusive without multi-seed averaging. \textbf{Panel~C}: Before/after Stage-3C anti-overfit diagnostic on 0.3B MCP.}",
             r"\label{tab:ablations}",
@@ -1597,7 +1620,7 @@ def plot_fig1_architecture(out_path: Path) -> None:
             linespacing=1.28,
         )
 
-    # Top Stage 1 Sequence Strip (proven layout & metric anchors, harmonized Nature/Okabe-Ito palette)
+    # Top Stage 1 Sequence Strip
     box(
         1.0,
         32.5,
@@ -1615,7 +1638,7 @@ def plot_fig1_architecture(out_path: Path) -> None:
         30.5,
         11.8,
         "Stage 1A: Query + Sentinels",
-        "Escaped Query + Context\n<|box_start|>#i id [label]<|box_end|>\n+ DEC_cand  (O(N) / O(1) keys)",
+        "Escaped Query + Context\n<|box_start|>#i id label<|box_end|>\n+ DEC_cand  (O(N) / O(1) keys)",
         PALETTE["teal_tint"],
         PALETTE["psd_qat"],
         PALETTE["psd_qat"],
@@ -1658,7 +1681,7 @@ def plot_fig1_architecture(out_path: Path) -> None:
         35.0,
         11.8,
         "FP32 Multi-Label Pointer Head",
-        "Unit-RMSNorm Bilinear Scoring\np_j = sigmoid(z_j / T_ptr)\n0, 1, or parallel multi-slots",
+        "Unit-RMSNorm Bilinear Scoring\np_j^raw = sigmoid(z_j), p_j = sigmoid(z_j / T_ptr)\n0, 1, or parallel multi-slots",
         PALETTE["blue_tint"],
         PALETTE["psd_bf16"],
         PALETTE["psd_bf16"],
@@ -1669,7 +1692,7 @@ def plot_fig1_architecture(out_path: Path) -> None:
         36.0,
         11.8,
         "Boundary-Margin Cascade Gate",
-        "Inputs: RMS(h_rt), ptr stats, weighted H\nDelta_bnd = min(H) - max(M)\nRoutes: exec / abstain / escalate",
+        "Inputs: RMS(h_rt), p_j^raw stats, weighted H\nDelta_bnd = min(H) - max(M)\nRoutes: exec / abstain / escalate",
         PALETTE["amber_tint"],
         PALETTE["ar_ptq"],
         PALETTE["ar_bf16"],
@@ -1700,7 +1723,7 @@ def plot_fig1_architecture(out_path: Path) -> None:
         1.2,
         31.5,
         11.0,
-        "Early Exit (abstain / escalate)",
+        "Early Exit (0 Decoded Tokens)",
         "0 decoded Stage-2 tokens\n3.05\u00d7\u20133.42\u00d7 faster warm abstain\n0.00% out-of-catalog hallucination",
         PALETTE["vermilion_tint"],
         PALETTE["ar_qat"],
@@ -2259,7 +2282,7 @@ def plot_fig3_latency_3slice(src: LoadedSources, out_path: Path) -> None:
                     color=PALETTE["psd_qat"],
                 )
         else:
-            # Honest 0.3B MCP slight exec overhead (AR 1268 vs PSD 1313 ms)
+            # 0.3B MCP slight exec overhead (AR 1268 vs PSD 1313 ms)
             ax1.text(va - 28, yi, f"{va:.0f}", ha="right", va="center", fontsize=6.7, color=PALETTE["ar_qat"])
             ax1.text(vp + 28, yi, f"{vp:.0f}", ha="left", va="center", fontsize=6.8, fontweight="bold", color=PALETTE["psd_qat"])
             ax1.text(
@@ -2351,7 +2374,7 @@ def plot_fig4_official_bfcl(src: LoadedSources, out_path: Path) -> None:
     ax1.plot(xs, y_03_ar, "--o", color=PALETTE["ar_ptq"], lw=1.7, ms=5.4, mfc="white", mew=1.6, label="0.3B AR+GBNF", zorder=3)
     ax1.plot(xs, y_03_psd, "--s", color=PALETTE["psd_bf16"], lw=1.9, ms=5.4, mfc="white", mew=1.6, label="0.3B PSD", zorder=4)
 
-    # Exact point labels & mechanism callouts (honestly keeping AR PTQ prominent!)
+    # Exact point labels & mechanism callouts (keeping AR PTQ prominent)
     ax1.text(0.0, y_4b_ar[0] + 2.0, f"{_fmt_1dp(y_4b_ar[0])}", ha="center", va="bottom", fontsize=6.6, color=PALETTE["ar_qat"])
     ax1.text(1.0, y_4b_ar[1] + 2.0, f"AR PTQ: {y_4b_ar[1]:.2f}%", ha="center", va="bottom", fontsize=6.6, fontweight="bold", color=PALETTE["ar_qat"])
     ax1.text(2.07, y_4b_ar[2] - 2.6, f"{y_4b_ar[2]:.2f}%\n(-{y_4b_ar[0]-y_4b_ar[2]:.2f} pp vs BF16)", ha="left", va="top", fontsize=6.2, color=PALETTE["ar_qat"])
@@ -2457,7 +2480,7 @@ def plot_fig5_prefix_key_transition(src: LoadedSources, out_path: Path) -> None:
     """Minimalist O(N) vs O(1) latency scaling + Phase-transition Dumbbell + Cartesian-Product Schematic."""
     _configure_matplotlib()
     lat = src.prefix_key["latency_scaling_cpp_mnn_4bit"]
-    acc = src.prefix_key["accuracy_and_forensics"]
+    acc = _pk_acc_dict(src.prefix_key)
     ns = lat["entity_counts"]
 
     fig = plt.figure(figsize=(9.2, 4.0))
@@ -2850,7 +2873,553 @@ def plot_fig7_calibration_and_breakeven(src: LoadedSources, out_path: Path) -> N
 
 
 # =============================================================================
-# 4. Orchestrator & Verification Mode
+# 4. Localized Simplified Chinese Table Generators (paper/zh/tables/)
+# =============================================================================
+
+
+def build_zh_tab_main_cross_domain_tex(src: LoadedSources) -> str:
+    mcp03 = _merge_pair(src.mcp_03b_ar, src.mcp_03b_psd)
+    gui03 = _merge_pair(src.gui_03b_ar, src.gui_03b_psd)
+    mcp4 = _merge_pair(src.mcp_4b_ar, src.mcp_4b_psd)
+    gui4 = _merge_pair(src.gui_4b_ar, src.gui_4b_psd)
+
+    labels = [
+        ("ar_gbnf", r"AR+GBNF（BF16）"),
+        ("ar_gbnf_ptq_w4a16", r"AR+GBNF（W4A16 PTQ$^\dagger$）"),
+        ("ar_gbnf_qat_w4a16", r"AR+GBNF（W4A16 QAT$^\dagger$）"),
+        ("pointer_only", r"仅指针头（BF16）"),
+        ("psd_bf16", r"PSD（BF16）"),
+        ("psd_ptq_w4a16", r"PSD（W4A16 PTQ$^\dagger$）"),
+        ("psd_qat_w4a16", r"PSD（W4A16 QAT$^\dagger$）"),
+    ]
+
+    def _fmt_cross_row(disp: str, pv: Dict[str, Any], is_gui: bool, bold_e2e: bool, bold_ne: bool) -> str:
+        m = pv["metrics"]
+        ne_pct, _, _ = _compute_non_esc_pct(m)
+        id_key = "element_id_exact_pct" if is_gui else "tool_id_exact_pct"
+        arg_val = m.get("free_arg_em_pct") if is_gui else pv.get("arg_em")
+        ex_s = _p_slice_opt(pv, "exec_matched_catalog")
+        ab_s = _p_slice_opt(pv, "abstain_early_exit")
+        ex_warm = ex_s["warm_e2e_p50_ms"] if ex_s is not None else None
+        ab_warm = ab_s["warm_e2e_p50_ms"] if ab_s is not None else None
+        return (
+            f"{disp} & "
+            f"{_fmt_pct(m['e2e_exact_pct'], bold=bold_e2e)} & "
+            f"{_fmt_pct(ne_pct, bold=bold_ne)} & "
+            f"{_fmt_pct(m[id_key])} & "
+            f"{_fmt_pct(arg_val) if arg_val is not None else '不适用'} & "
+            f"{_fmt_pct(m['abstention_acc_pct'])} & "
+            f"{_fmt_pct(m['escalation_acc_pct'])} & "
+            f"{_fmt_pct(_p_flip(pv))} & "
+            f"{_fmt_num(_p_ece(pv), 4)} & "
+            f"{_fmt_ms(ex_warm, 1)} & "
+            f"{_fmt_ms(ab_warm, 1)} \\\\"
+        )
+
+    def _rows_for_block(suite: Dict[str, Dict[str, Any]], is_gui: bool, best_e2e_key: str, best_ne_key: str) -> List[str]:
+        return [_fmt_cross_row(disp, suite[pk], is_gui, pk == best_e2e_key, pk == best_ne_key) for pk, disp in labels]
+
+    t3p = src.t3_4b_mcp_ar_plana["paradigms"]
+    mcp4_rows = [
+        _fmt_cross_row(r"AR+GBNF（BF16，基线）", mcp4["ar_gbnf"], False, True, False),
+        _fmt_cross_row(r"AR+GBNF（W4A16 PTQ$^\dagger$，基线）", mcp4["ar_gbnf_ptq_w4a16"], False, False, False),
+        _fmt_cross_row(r"AR+GBNF（W4A16 QAT$^\dagger$，无保底）", mcp4["ar_gbnf_qat_w4a16"], False, False, False),
+        _fmt_cross_row(r"AR+GBNF（BF16，保底复测）", t3p["ar_gbnf"], False, False, False),
+        _fmt_cross_row(r"AR+GBNF（W4A16 PTQ$^\dagger$，保底复测）", t3p["ar_gbnf_ptq_w4a16"], False, False, False),
+        _fmt_cross_row(r"\textbf{AR+GBNF（W4A16 QAT$^\dagger$，保底保护$^\ddagger$）}", t3p["ar_gbnf_qat_w4a16"], False, False, False),
+        _fmt_cross_row(r"仅指针头（BF16）", mcp4["pointer_only"], False, False, False),
+        _fmt_cross_row(r"PSD（BF16）", mcp4["psd_bf16"], False, False, True),
+        _fmt_cross_row(r"PSD（W4A16 PTQ$^\dagger$）", mcp4["psd_ptq_w4a16"], False, False, False),
+        _fmt_cross_row(r"\textbf{PSD（W4A16 QAT$^\dagger$）}", mcp4["psd_qat_w4a16"], False, False, False),
+    ]
+
+    return "\n".join(
+        [
+            r"\begin{table*}[!htbp]",
+            r"\centering",
+            r"\caption{同机单卡（NVIDIA A100-SXM4-40GB）在基准~\#2（服务名互斥 MCP，$K=32$，同构工具族）与基准~\#3（跨应用未见 GUI，$K=36$）上的 0.3B（保底保护 QAT 协议，\texttt{seed=42}；三随机种子统计见表~\ref{tab:3seed-mcp}）与 4B（\texttt{bf16\_sr\_full}）跨领域评测。4B MCP 同时列出无保底 AR+GBNF QAT（91.00\%）与保底保护 AR+GBNF QAT 对照（95.17\%，\texttt{lr=5e-6}，$T=2.0$，\texttt{ptq\_valid\_floor}）。表中并列报告总体准确率（$N=600$）、非升级准确率（$N=540$）以及同步热执行与热拒答 p50 延迟（ms）。所有行的目录外幻觉率均为 $0.00\%$。}",
+            r"\label{tab:main-cross-domain}",
+            r"\vspace{4pt}",
+            r"\resizebox{\textwidth}{!}{%",
+            r"\begin{tabular}{@{}lcccccccccc@{}}",
+            r"\toprule",
+            r"\textbf{范式与精度} & \textbf{端到端(600)} & \textbf{非升级(540)} & \textbf{标识精确率} & \textbf{参数精确率} & \textbf{拒答率} & \textbf{升级率} & \textbf{三种子翻转} & \textbf{折外 ECE} & \textbf{执行热 p50} & \textbf{拒答热 p50} \\",
+            r"\midrule",
+            r"\multicolumn{11}{@{}l}{\textit{基准 \#2：多服务器 MCP（$K=32$），MNN-Pocket-0.3B（保底保护 QAT 协议，\texttt{seed=42}；三随机种子见表~\ref{tab:3seed-mcp}）}} \\",
+            *_rows_for_block(mcp03, False, "psd_bf16", "psd_bf16"),
+            r"\midrule",
+            r"\multicolumn{11}{@{}l}{\textit{基准 \#2：多服务器 MCP（$K=32$），Qwen3-4B（\texttt{bf16\_sr\_full} QAT，含保底保护 AR QAT 对照）}} \\",
+            *mcp4_rows,
+            r"\midrule",
+            r"\multicolumn{11}{@{}l}{\textit{基准 \#3：跨应用 GUI 控件操作（$K=36$），MNN-Pocket-0.3B（保底保护 QAT 协议，\texttt{margin\_mode=boundary}）}} \\",
+            *_rows_for_block(gui03, True, "psd_bf16", "psd_bf16"),
+            r"\midrule",
+            r"\multicolumn{11}{@{}l}{\textit{基准 \#3：跨应用 GUI 控件操作（$K=36$），Qwen3-4B（\texttt{bf16\_sr\_full} QAT，\texttt{margin\_mode=boundary}）}} \\",
+            *_rows_for_block(gui4, True, "ar_gbnf_qat_w4a16", "psd_qat_w4a16"),
+            r"\bottomrule",
+            r"\end{tabular}%",
+            r"}",
+            r"\vspace{3pt}",
+            r"\begin{minipage}{\textwidth}\footnotesize",
+            r"$^\dagger$CUDA W4A16 PTQ/QAT 各行均采用 BF16 计算下的 group-64 仿射伪量化（非打包 INT4 核）；延迟单位为 ms。仅指针头（BF16）的执行热 p50（如 4B GUI 的 71.7~ms）与 PSD 拒答热 p50（71.4~ms）相近，因为仅指针头只运行阶段~1 预填充而不解码阶段~2 词元。$^\ddagger$4B 保底保护 AR+GBNF QAT 对照使用了比 4B PSD QAT（\texttt{lr=1.5e-5}，$T=1.0$，无保底）更强的稳定化设置（\texttt{lr=5e-6}，$T=2.0$，\texttt{ptq\_valid\_floor}）；PSD QAT 在端到端（$+2.00$~pp，$p=0.0712$，在 $\alpha=0.05$ 下不显著）与非升级（$+2.22$~pp，$p=0.0706$）上略高，在拒答（$+16.00$~pp，$p<10^{-6}$）、工具标识（$+2.50$~pp，$p=0.0101$）与翻转稳定性（低 $3.18\times$）上占优，而保底保护 AR QAT 在自由参数精确匹配（$98.72\%$ 对 $95.64\%$，$p=0.0095$）与仅阶段~1 ECE（$0.0119$ 对 $0.0283$）上更优。",
+            r"\end{minipage}",
+            r"\end{table*}",
+            "",
+        ]
+    )
+
+
+def build_zh_tab_3seed_mcp_tex(src: LoadedSources) -> str:
+    s42_p, s42_a = src.mcp_03b_psd, src.mcp_03b_ar
+    s43_p, s43_a = src.b2_s43_psd, src.b2_s43_ar
+    s44_p, s44_a = src.b2_s44_psd, src.b2_s44_ar
+
+    rows: List[str] = []
+    for pk_p, pk_a, plbl in (
+        ("psd_bf16", "ar_gbnf", "BF16"),
+        ("psd_ptq_w4a16", "ar_gbnf_ptq_w4a16", "W4A16 PTQ"),
+        ("psd_qat_w4a16", "ar_gbnf_qat_w4a16", "W4A16 QAT"),
+    ):
+        ps_list = [x["paradigms"][pk_p] for x in (s42_p, s43_p, s44_p)]
+        ar_list = [x["paradigms"][pk_a] for x in (s42_a, s43_a, s44_a)]
+        e2e_p = [x["metrics"]["e2e_exact_pct"] for x in ps_list]
+        e2e_a = [x["metrics"]["e2e_exact_pct"] for x in ar_list]
+        ne_p = [_compute_non_esc_pct(x["metrics"])[0] for x in ps_list]
+        ne_a = [_compute_non_esc_pct(x["metrics"])[0] for x in ar_list]
+        id_p = [x["metrics"]["tool_id_exact_pct"] for x in ps_list]
+        id_a = [x["metrics"]["tool_id_exact_pct"] for x in ar_list]
+        abs_p = statistics.mean(x["metrics"]["abstention_acc_pct"] for x in ps_list)
+        abs_a = statistics.mean(x["metrics"]["abstention_acc_pct"] for x in ar_list)
+        esc_p = statistics.mean(x["metrics"]["escalation_acc_pct"] for x in ps_list)
+        esc_a = statistics.mean(x["metrics"]["escalation_acc_pct"] for x in ar_list)
+        fl_p = statistics.mean(_p_flip(x) for x in ps_list)
+        fl_a = statistics.mean(_p_flip(x) for x in ar_list)
+        mc = _mcnemar_exact(
+            s43_p["paradigms"][pk_p]["per_sample_e2e_ok"] + s44_p["paradigms"][pk_p]["per_sample_e2e_ok"],
+            s43_a["paradigms"][pk_a]["per_sample_e2e_ok"] + s44_a["paradigms"][pk_a]["per_sample_e2e_ok"],
+        )
+        rows.append(
+            f"\\textbf{{{plbl}}} & "
+            f"{statistics.mean(e2e_p):.2f}$\\pm${statistics.stdev(e2e_p):.2f}\\% & "
+            f"{statistics.mean(e2e_a):.2f}$\\pm${statistics.stdev(e2e_a):.2f}\\% & "
+            f"\\textbf{{{statistics.mean(ne_p):.2f}$\\pm${statistics.stdev(ne_p):.2f}\\%}} & "
+            f"{statistics.mean(ne_a):.2f}$\\pm${statistics.stdev(ne_a):.2f}\\% & "
+            f"\\textbf{{{statistics.mean(id_p):.2f}$\\pm${statistics.stdev(id_p):.2f}\\%}} & "
+            f"{statistics.mean(id_a):.2f}$\\pm${statistics.stdev(id_a):.2f}\\% & "
+            f"\\textbf{{{abs_p:.2f}\\%}} / {abs_a:.2f}\\% & "
+            f"{esc_p:.2f}\\% / {esc_a:.2f}\\% & "
+            f"\\textbf{{{fl_p:.2f}\\%}} / {fl_a:.2f}\\% ({fl_a/fl_p:.2f}$\\times$) & "
+            f"$b_{{10}}={mc['b10']}, b_{{01}}={mc['b01']}$, $p={_fmt_p_tex(mc['p']).strip('$')}$ \\\\"
+        )
+
+    return "\n".join(
+        [
+            r"\begin{table*}[!htbp]",
+            r"\centering",
+            r"\caption{同卡（A100-40GB）0.3B MCP（$K=32$，固定测试集 $N=600$）三随机种子（\texttt{seed} $\in \{42,43,44\}$，PSD 与 AR+GBNF 对称采用保底保护 Self-OPD QAT）宏均值 $\pm$ 标准差（$\text{ddof}=1$）。精确配对 McNemar 检验在种子 \texttt{\{43,44\}} 上合并计算（$N=1{,}200$；早期 \texttt{seed=42} 日志早于逐样本 \texttt{per\_sample\_e2e\_ok} 字段）。在 0.3B 容量下，两者三随机种子端到端宏均值相当，而 PSD 在全部三种精度下的非升级准确率、工具标识准确率、拒答率与目录排列稳定性（翻转率低 $1.44\times$--$1.59\times$）均更优。}",
+            r"\label{tab:3seed-mcp}",
+            r"\vspace{4pt}",
+            r"\resizebox{\textwidth}{!}{%",
+            r"\begin{tabular}{@{}lcccccccccc@{}}",
+            r"\toprule",
+            r"\textbf{精度} & \textbf{PSD 端到端} & \textbf{AR 端到端} & \textbf{PSD 非升级} & \textbf{AR 非升级} & \textbf{PSD 工具标识} & \textbf{AR 工具标识} & \textbf{拒答(P/A)} & \textbf{升级(P/A)} & \textbf{翻转(P/A)} & \textbf{McNemar $p$} \\",
+            r"\midrule",
+            *rows,
+            r"\bottomrule",
+            r"\end{tabular}%",
+            r"}",
+            r"\vspace{3pt}",
+            r"\begin{minipage}{\textwidth}\footnotesize",
+            r"注：在 \texttt{seed=43} 的 QAT 中，AR+GBNF 的 77 例端到端差值可拆分为两部分：40 例（51.9\%）来自 0.3B 三路路由向两路坍塌（升级率 PSD 0.00\% 对 AR 66.67\%），37 例（48.1\%）来自非升级样本的阶段~2 参数精确匹配波动（61.79\% 对 80.00\%）。扩展至 4B 后，0.3B 的升级坍塌消失（4B PSD QAT 升级率为 100.00\%）。",
+            r"\end{minipage}",
+            r"\end{table*}",
+            "",
+        ]
+    )
+
+
+def build_zh_tab_latency_3slice_tex(src: LoadedSources) -> str:
+    mcp03 = _merge_pair(src.mcp_03b_ar, src.mcp_03b_psd)
+    gui03 = _merge_pair(src.gui_03b_ar, src.gui_03b_psd)
+    mcp4 = _merge_pair(src.mcp_4b_ar, src.mcp_4b_psd)
+    gui4 = _merge_pair(src.gui_4b_ar, src.gui_4b_psd)
+    bf03 = src.bfcl_03b["paradigms"]
+    bf4 = src.bfcl_4b["paradigms"]
+
+    rows: List[Tuple[str, str, Dict[str, Any]]] = [
+        ("MCP 0.3B", "AR+GBNF QAT", mcp03["ar_gbnf_qat_w4a16"]),
+        ("MCP 0.3B", "PSD QAT", mcp03["psd_qat_w4a16"]),
+        ("MCP 4B", "AR+GBNF QAT", mcp4["ar_gbnf_qat_w4a16"]),
+        ("MCP 4B", "PSD QAT", mcp4["psd_qat_w4a16"]),
+        ("GUI 0.3B", "AR+GBNF QAT", gui03["ar_gbnf_qat_w4a16"]),
+        ("GUI 0.3B", "PSD QAT", gui03["psd_qat_w4a16"]),
+        ("GUI 4B", "AR+GBNF QAT", gui4["ar_gbnf_qat_w4a16"]),
+        ("GUI 4B", "PSD QAT", gui4["psd_qat_w4a16"]),
+        ("BFCL 0.3B", "AR+GBNF QAT", bf03["ar_gbnf_qat_w4a16"]),
+        ("BFCL 0.3B", "PSD QAT", bf03["psd_qat_w4a16"]),
+        ("BFCL 4B", "AR+GBNF QAT", bf4["ar_gbnf_qat_w4a16"]),
+        ("BFCL 4B", "PSD QAT", bf4["psd_qat_w4a16"]),
+    ]
+
+    body: List[str] = []
+    for idx, (task, name, pv) in enumerate(rows):
+        ex = _p_slice(pv, "exec_matched_catalog")
+        ab = _p_slice(pv, "abstain_early_exit")
+        nat = _p_slice(pv, "overall_natural")
+        is_psd = "PSD" in name
+        body.append(
+            f"{task} & {name} & "
+            f"{ex['mean_stage2_tokens']:.2f} & "
+            f"{_fmt_ms(ex['cold_e2e_p50_ms'], 1)} & {_fmt_ms(ex['cold_e2e_p95_ms'], 1)} & "
+            f"{_fmt_ms(ex['warm_e2e_p50_ms'], 1, bold=is_psd and ('GUI' in task))} & {_fmt_ms(ex['warm_e2e_p95_ms'], 1)} & "
+            f"{_fmt_ms(ab['cold_e2e_p50_ms'], 1)} & {_fmt_ms(ab['warm_e2e_p50_ms'], 1, bold=is_psd)} & "
+            f"{_fmt_ms(nat['cold_e2e_p50_ms'], 1)} & {_fmt_ms(nat['warm_e2e_p50_ms'], 1)} \\\\"
+        )
+        if idx in (3, 7):
+            body.append(r"\midrule")
+
+    return "\n".join(
+        [
+            r"\begin{table*}[!htbp]",
+            r"\centering",
+            r"\caption{同机 NVIDIA A100-SXM4-40GB 上的同步三切片延迟拆解（单位：ms，外层 \texttt{torch.cuda.synchronize()}，纯 Python 词元池语法掩码参考，BF16 仿射伪量化）。三组切片分别统计：（a）匹配目录执行切片（100\% 执行，阶段~2 $>0$~ms），（b）拒答早退切片（PSD 零词元早退对比 AR 解码 \texttt{ABSTAIN}），以及（c）自然分布切片。}",
+            r"\label{tab:latency-3slice}",
+            r"\vspace{4pt}",
+            r"\resizebox{\textwidth}{!}{%",
+            r"\begin{tabular}{@{}llccccccccc@{}}",
+            r"\toprule",
+            r" & & \multicolumn{5}{c}{\textbf{（a）匹配目录执行切片（阶段~2 $>0$~ms）}} & \multicolumn{2}{c}{\textbf{（b）拒答早退切片}} & \multicolumn{2}{c}{\textbf{（c）自然分布切片}} \\",
+            r"\cmidrule(lr){3-7}\cmidrule(lr){8-9}\cmidrule(lr){10-11}",
+            r"\textbf{任务} & \textbf{范式} & \textbf{生成词元} & \textbf{冷 p50} & \textbf{冷 p95} & \textbf{热 p50} & \textbf{热 p95} & \textbf{冷 p50} & \textbf{热 p50} & \textbf{冷 p50} & \textbf{热 p50} \\",
+            r"\midrule",
+            *body,
+            r"\bottomrule",
+            r"\end{tabular}%",
+            r"}",
+            r"\end{table*}",
+            "",
+        ]
+    )
+
+
+def build_zh_tab_xgrammar_and_mlx_latency_tex(src: LoadedSources) -> str:
+    xgr = src.t4_xgrammar
+    be_all = xgr["break_even_analysis"]
+    xgr_rows: List[str] = []
+    for wk, wlbl in (
+        ("4b_mcp_exec", r"4B MCP 执行（$K=32$）"),
+        ("4b_gui_exec", r"4B GUI 执行（$K=36$）"),
+        ("4b_abstain", r"4B MCP 拒答"),
+    ):
+        be_w = be_all[wk]
+        ms_sp = be_w.get("xgrammar_vs_python_ar_mask_speedup_x")
+        for bn, blbl in (("python_pool", "Python 词元池"), ("xgrammar_compiled", r"\texttt{xgrammar 0.2.9}")):
+            b = xgr["workloads"][wk]["backends"][bn]
+            ar, ps = b["ar_gbnf"], b["psd"]
+            be = be_w[bn]
+            proj = be["canonical_4b_projection"]
+            ms_col = f"{ms_sp:.2f}$\\times$" if (bn == "xgrammar_compiled" and ms_sp is not None) else "--"
+            xgr_rows.append(
+                f"{wlbl} & {blbl} & "
+                f"{ar['stage1_warm_p50_ms']:.1f} & {ar['ms_per_gen_token_mask']:.3f} & "
+                f"{ps['stage1_warm_p50_ms']:.1f} & {ps.get('stage2_inject_p50_ms', 0.0):.1f} & "
+                f"{be['break_even_saved_tokens']:.2f} & {proj['canonical_saved_tokens']:.2f} & "
+                f"{proj['projected_ar_e2e_ms']:.1f} / {proj['projected_psd_e2e_ms']:.1f} & "
+                f"\\textbf{{{proj['projected_speedup_x']:.2f}$\\times$}} ({ms_col}) \\\\"
+            )
+
+    mlx = src.p14_mlx_m2ultra["slices"]
+    mlx_rows: List[str] = []
+    for sk, slbl in (
+        ("abstain_cf_k32", r"反事实拒答（零词元早退）"),
+        ("escalate_k32", r"歧义升级（零词元早退）"),
+        ("exec_single_k32", r"单工具执行"),
+        ("exec_all_k32", r"全部执行（单次+并行）"),
+        ("exec_parallel_k32", r"并行双工具执行"),
+        ("overall_natural_k32", r"自然分布（65/25/10）"),
+    ):
+        sl = mlx[sk]
+        ar = sl["ar_gbnf_mlx_4bit_matched"]
+        pm = sl["psd_mlx_4bit_matched"]
+        pl = sl["psd_mlx_4bit_live"]
+        sp_m = sl["psd_vs_ar_speedup_p50_matched"]
+        sp_l = sl["psd_vs_ar_speedup_p50_live"]
+        mlx_rows.append(
+            f"{slbl} & {sl['n']} & "
+            f"{ar['mean_gen_tokens']:.2f} / {pm['mean_gen_tokens']:.2f} & "
+            f"{ar['stage1_p50_ms']:.1f} / {pm['stage1_p50_ms']:.1f} & "
+            f"{ar['stage2_p50_ms']:.1f} / \\textbf{{{pm['stage2_p50_ms']:.1f}}} & "
+            f"{ar['e2e_p50_ms']:.1f} & {pm['e2e_p50_ms']:.1f}（{pl['e2e_p50_ms']:.1f}） & "
+            f"{ar['e2e_p95_ms']:.1f} / {pm['e2e_p95_ms']:.1f} & "
+            f"{sl['token_delta_ar_minus_psd_matched']:.2f} & "
+            f"{sp_m:.2f}$\\times$（实测 {sp_l:.2f}$\\times$） \\\\"
+        )
+
+    return "\n".join(
+        [
+            r"\begin{table*}[!htbp]",
+            r"\centering",
+            r"\caption{跨硬件延迟盈亏平衡分析：A100-40GB 上的编译型 C++ 有限状态机掩码（HuggingFace PyTorch Eager 单步调度 + \texttt{xgrammar==0.2.9}）与 Apple M2 Ultra 上受内存带宽限制的真实打包 4-bit 端侧推理对比。子表~A 为编译型语法微基准（基座 Qwen3-4B，可加性误差 0.0~ms），4B 映射采用表~\ref{tab:latency-3slice} 实测生成词元数（MCP 18.34/25.56、GUI 2.97/11.88、拒答 0.0/3.0）并将固定槽位前缀注入开销与单步解码斜率分离。子表~B 为同硬件 Apple M2 Ultra 纯 MLX 4-bit 端侧对照（无 PyTorch，在同一 162.60~MiB 打包 \texttt{uint32} 4-bit 骨干上逐样本交替测量；核心端侧包 169.15~MiB，进程 RSS 428.4~MiB，Metal 峰值 1,166.6~MiB，端到端 68.83\%、工具标识 80.50\%、拒答 100.00\%、升级 0.00\%，权重来自 PTQ 保底回退）。}",
+            r"\label{tab:xgrammar-mlx-latency}",
+            r"\vspace{4pt}",
+            r"\resizebox{\textwidth}{!}{%",
+            r"\begin{tabular}{@{}lccccccccc@{}}",
+            r"\toprule",
+            r"\multicolumn{10}{@{}l}{\textbf{子表 A：A100-40GB 编译型语法掩码对照（\texttt{xgrammar==0.2.9} 对比纯 Python 词元池，4B 词元映射）}} \\",
+            r"\textbf{负载（$N=32$）} & \textbf{掩码后端} & \textbf{AR 阶段1} & \textbf{掩码/词元} & \textbf{PSD 阶段1} & \textbf{PSD 注入} & \textbf{平衡词元} & \textbf{节省词元} & \textbf{映射 AR/PSD (ms)} & \textbf{加速比（掩码）} \\",
+            r"\midrule",
+            *xgr_rows,
+            r"\midrule",
+            r"\multicolumn{10}{@{}l}{\textbf{子表 B：同硬件 Apple M2 Ultra 纯 MLX 4-bit 端侧对照（0.3B MCP $K=32$，热缓存，无 PyTorch）}} \\",
+            r"\textbf{流量切片} & \textbf{$N$} & \textbf{词元(AR/PSD)} & \textbf{阶段1(AR/PSD)} & \textbf{阶段2(AR/PSD)} & \textbf{AR p50} & \textbf{PSD p50（实测）} & \textbf{p95(AR/PSD)} & \textbf{节省词元} & \textbf{相对加速比} \\",
+            r"\midrule",
+            *mlx_rows,
+            r"\bottomrule",
+            r"\end{tabular}%",
+            r"}",
+            r"\vspace{3pt}",
+            r"\begin{minipage}{\textwidth}\footnotesize",
+            r"注：在 A100-40GB 4B 上，约 $55.4$~ms/词元 的解码斜率来自 HuggingFace PyTorch Eager 单步 Python 调度与 \texttt{xgrammar} C++ 掩码，而非 A100 显存带宽上限，因此阶段~1 哨兵开销仅 2.0--3.2~ms，盈亏平衡点位于 2.31--2.33 个节省词元（MCP $1.21\times$、GUI $2.03\times$、拒答 $3.52\times$）。在编译级 C++/CUDA Graph 与 Marlin INT4 引擎下，延迟特性趋近于子表~B 的带宽受限区间（Apple M2 Ultra 800~GB/s 总线，0.3B 4-bit 约 $4.5$~ms/词元），此时 PSD 热阶段~1 的 $+24.8$~ms $O(N)$ 后缀开销将盈亏平衡点推至约 5--6 个节省词元：3 词元 \texttt{ABSTAIN} 下 AR 更快（$0.77\times$），单工具与自然分布流量基本持平（匹配口径 $0.98\times$，实测口径 $1.12\times$），并行双工具调用（节省 12.38 个词元）下 PSD 端到端快 $1.10\times$。",
+            r"\end{minipage}",
+            r"\end{table*}",
+            "",
+        ]
+    )
+
+
+def build_zh_tab_official_bfcl_tex(src: LoadedSources) -> str:
+    def _bfcl_row(disp: str, pv: Dict[str, Any], bold_ast: bool = False) -> str:
+        m = pv["metrics"]
+        subs = m["subset_ast_acc_pct"]
+        s2_id = m.get("parsed_stage2_id_exact_pct")
+        s1_id = m.get("raw_stage1_id_exact_pct")
+        ex_s = _p_slice_opt(pv, "exec_matched_catalog")
+        ab_s = _p_slice_opt(pv, "abstain_early_exit")
+        ex_w = ex_s["warm_e2e_p50_ms"] if ex_s is not None else None
+        ab_w = ab_s["warm_e2e_p50_ms"] if ab_s is not None else None
+        return (
+            f"{disp} & "
+            f"{_fmt_pct(m['ast_acc_pct'], bold=bold_ast)} & "
+            f"{_fmt_pct(subs['multiple'])} & "
+            f"{_fmt_pct(subs['live_multiple'])} & "
+            f"{_fmt_pct(subs['parallel'])} & "
+            f"{_fmt_pct(subs['parallel_multiple'])} & "
+            f"{_fmt_pct(subs['irrelevance'])} & "
+            f"{_fmt_pct(s2_id) if s2_id is not None else '不适用'} & "
+            f"{_fmt_pct(s1_id)} & "
+            f"{_fmt_pct(_p_flip(pv))} & "
+            f"{_fmt_ms(ex_w, 1)} & "
+            f"{_fmt_ms(ab_w, 1)} \\\\"
+        )
+
+    b03 = src.bfcl_03b["paradigms"]
+    t2 = src.t2_03b_bfcl_s2["paradigms"]
+    b3a = src.b3a_03b_bfcl_ar8["paradigms"]
+    b4 = src.bfcl_4b["paradigms"]
+    b3b = src.b3b_4b_bfcl_s2["paradigms"]
+
+    rows_03b = [
+        _bfcl_row(r"AR+GBNF（BF16，5 轮基线）", b03["ar_gbnf"]),
+        _bfcl_row(r"AR+GBNF（W4A16 PTQ$^\dagger$，5 轮）", b03["ar_gbnf_ptq_w4a16"]),
+        _bfcl_row(r"AR+GBNF（W4A16 QAT$^\dagger$，5 轮）", b03["ar_gbnf_qat_w4a16"]),
+        _bfcl_row(r"PSD（BF16，阶段3B 2 轮未对齐）", b03["psd_bf16"]),
+        _bfcl_row(r"PSD（W4A16 QAT$^\dagger$，阶段3B 2 轮未对齐）", b03["psd_qat_w4a16"]),
+        _bfcl_row(r"AR+GBNF（BF16，8 轮同轮数对照）", b3a["ar_gbnf"], bold_ast=True),
+        _bfcl_row(r"AR+GBNF（W4A16 PTQ$^\dagger$，8 轮）", b3a["ar_gbnf_ptq_w4a16"]),
+        _bfcl_row(r"AR+GBNF（W4A16 QAT$^\dagger$，8 轮保底）", b3a["ar_gbnf_qat_w4a16"]),
+        _bfcl_row(r"仅指针头（BF16，阶段2对齐）", t2["pointer_only"]),
+        _bfcl_row(r"PSD（BF16，阶段3B 5 轮对齐）", t2["psd_bf16"]),
+        _bfcl_row(r"PSD（W4A16 PTQ$^\dagger$，阶段2对齐）", t2["psd_ptq_w4a16"]),
+        _bfcl_row(r"\textbf{PSD（W4A16 QAT$^\dagger$，阶段2对齐保底）}", t2["psd_qat_w4a16"]),
+    ]
+
+    rows_4b = [
+        _bfcl_row(r"AR+GBNF（BF16，4 轮基线）", b4["ar_gbnf"]),
+        _bfcl_row(r"\textbf{AR+GBNF（W4A16 PTQ$^\dagger$，4 轮最优 AR）}", b4["ar_gbnf_ptq_w4a16"], bold_ast=True),
+        _bfcl_row(r"AR+GBNF（W4A16 QAT$^\dagger$，4 轮无保底）", b4["ar_gbnf_qat_w4a16"]),
+        _bfcl_row(r"PSD（W4A16 QAT$^\dagger$，阶段3B 2 轮基线）", b4["psd_qat_w4a16"]),
+        _bfcl_row(r"AR+GBNF（BF16，6 轮同轮数过拟合）", b3b["ar_gbnf"]),
+        _bfcl_row(r"AR+GBNF（W4A16 PTQ$^\dagger$，6 轮）", b3b["ar_gbnf_ptq_w4a16"]),
+        _bfcl_row(r"AR+GBNF（W4A16 QAT$^\dagger$，6 轮保底）", b3b["ar_gbnf_qat_w4a16"]),
+        _bfcl_row(r"仅指针头（BF16，6 轮对照）", b3b["pointer_only"]),
+        _bfcl_row(r"PSD（BF16，阶段3B 4 轮对齐）", b3b["psd_bf16"]),
+        _bfcl_row(r"PSD（W4A16 PTQ$^\dagger$，阶段2对齐）", b3b["psd_ptq_w4a16"]),
+        _bfcl_row(r"\textbf{PSD（W4A16 QAT$^\dagger$，阶段2对齐保底）}", b3b["psd_qat_w4a16"]),
+    ]
+
+    return "\n".join(
+        [
+            r"\begin{table*}[!htbp]",
+            r"\centering",
+            r"\caption{官方 BFCL~v4 评测结果（$N_{\text{test}}=476$，\texttt{schema\_disjoint} 模式互斥划分，渲染提示词不含 \texttt{bfcl\_category=} 标签；在全部 1,893 条样本上与官方 \texttt{bfcl-eval==2026.3.23} 保持 100.00\% 一致、0 分歧$^*$）。表中分别列出解析后阶段~2 标识精确率与阶段~1 原始标识精确率，同时保留 4 轮 4B AR+GBNF BF16（64.92\%）和 PTQ（65.55\%）基线，以及阶段~2 预算对齐和对称保底保护实验行。所有行的目录外幻觉率均为 0.00\%。}",
+            r"\label{tab:official-bfcl}",
+            r"\vspace{4pt}",
+            r"\resizebox{\textwidth}{!}{%",
+            r"\begin{tabular}{@{}lccccccccccc@{}}",
+            r"\toprule",
+            r"\textbf{范式与精度} & \textbf{AST 总分} & \textbf{多选单调} & \textbf{真实多选} & \textbf{同工具并行} & \textbf{多工具并行} & \textbf{无关拒答} & \textbf{阶段2标识} & \textbf{阶段1标识} & \textbf{三种子翻转} & \textbf{执行热 p50} & \textbf{拒答热 p50} \\",
+            r"\midrule",
+            r"\multicolumn{12}{@{}l}{\textit{MNN-Pocket-0.3B（官方 BFCL~v4，A100-40GB：5 轮基线对比阶段~2 对齐 PSD 与 8 轮 AR 对照）}} \\",
+            *rows_03b,
+            r"\midrule",
+            r"\multicolumn{12}{@{}l}{\textit{Qwen3-4B（官方 BFCL~v4，A100-40GB：4 轮基线对比对称 6 轮保底保护对照）}} \\",
+            *rows_4b,
+            r"\bottomrule",
+            r"\end{tabular}%",
+            r"}",
+            r"\vspace{3pt}",
+            r"\begin{minipage}{\textwidth}\footnotesize",
+            r"$^*$上游 Berkeley BFCL~v4 有两条样本（\texttt{live\_multiple\_862-181-3}、\texttt{live\_multiple\_964-207-0}）存在参数 schema 与标准答案自身矛盾，因此理论 AST 上限为 $1{,}891/1{,}893 = 99.89\%$。$^\dagger$BF16 计算下的 W4A16 group-64 仿射伪量化；预算对齐复测行省略了重复延迟计时（--）。在 4B 上，将 AR+GBNF 增至与 PSD 相同的 6 轮总训练量后，AR 在 $n_{\text{train}}=1{,}177$ 上出现过拟合（BF16 由 $64.92\%$ 降至 $61.76\%$，PTQ 由 $65.55\%$ 降至 $59.87\%$）；4B PSD QAT（60.08\%）与 6 轮 AR QAT 持平（$+0.21$~pp，$p=1.00$），解析后阶段~2 标识高 $+4.83$~pp 且较 BF16 提升 $+0.84$~pp，但相对 4 轮最优 AR 基线仍低 $-4.84$~pp（BF16）与 $-5.47$~pp（PTQ）。",
+            r"\end{minipage}",
+            r"\end{table*}",
+            "",
+        ]
+    )
+
+
+def build_zh_tab_stage2_calibration_tex(src: LoadedSources) -> str:
+    s2c = src.s2_conf_03b_mcp["modes"]
+    b3b_q = src.b3b_4b_bfcl_s2["paradigms"]["psd_qat_w4a16"]["calibration"]
+    b3b_ar = src.b3b_4b_bfcl_s2["paradigms"]["ar_gbnf_qat_w4a16"]["calibration"]["e2e_after_valid_T"]
+
+    def _cal_row(setting: str, mode_lbl: str, cm: Dict[str, Any], bold_ece: bool = False, bold_cov5: bool = False, bold_cov1: bool = False) -> str:
+        return (
+            f"{setting} & {mode_lbl} & "
+            f"{_fmt_pct(cm['acc_pct'])} & "
+            f"{_fmt_num(cm['ece'], 4, bold=bold_ece)} & "
+            f"{_fmt_num(cm['brier'], 4)} & "
+            f"{_fmt_num(cm['nll'], 4)} & "
+            f"{_fmt_pct(cm['coverage_at_5pct_error_pct'], bold=bold_cov5)} & "
+            f"{_fmt_pct(cm['coverage_at_1pct_error_pct'], bold=bold_cov1)} & "
+            f"{_fmt_pct(cm['confident_error_rate_09_all_pct'])} & "
+            f"{_fmt_pct(cm['error_rate_within_09_pct'])} \\\\"
+        )
+
+    return "\n".join(
+        [
+            r"\begin{table*}[!htbp]",
+            r"\centering",
+            r"\caption{无需重训的阶段~2 联合置信度校准：将阶段~1 指针与路由概率同阶段~2 受限生成词元似然结合（对比仅阶段~1 的 \texttt{none}、长度归一化几何均值 \texttt{geom\_mean} 与精确序列乘积 \texttt{seq\_prod}）。在 4B BFCL~v4 QAT 上，\texttt{seq\_prod} 使 PSD 内部 ECE 降低 7.46$\times$（$0.3431 \to 0.0460$），高置信内错率由 $37.24\%$ 降至 $5.63\%$，覆盖率@$\le$5\% 由 $0.00\%$ 升至 $27.10\%$。在更严格的 $\le 1\%$ 风险尾部（覆盖率@$\le$1\%），\texttt{geom\_mean} 在两个参数规模上均优于 \texttt{seq\_prod}（4B 为 $7.77\% > 4.41\%$；0.3B 为 $11.00\% > 2.83\%$）。}",
+            r"\label{tab:stage2-calibration}",
+            r"\vspace{4pt}",
+            r"\resizebox{\textwidth}{!}{%",
+            r"\begin{tabular}{@{}llcccccccc@{}}",
+            r"\toprule",
+            r"\textbf{评测设定} & \textbf{置信度模式} & \textbf{端到端准确率} & \textbf{ECE（$\downarrow$）} & \textbf{Brier（$\downarrow$）} & \textbf{NLL（$\downarrow$）} & \textbf{覆盖率@$\le$5\%} & \textbf{覆盖率@$\le$1\%} & \textbf{高置信总错率} & \textbf{高置信内错率} \\",
+            r"\midrule",
+            _cal_row(r"冻结 0.3B MCP BF16（MPS）", r"\texttt{none}（仅阶段~1）", s2c["none_stage1_only"]),
+            _cal_row(r"冻结 0.3B MCP BF16（MPS）", r"\texttt{geom\_mean}（端侧默认）", s2c["geom_mean"], bold_cov1=True),
+            _cal_row(r"冻结 0.3B MCP BF16（MPS）", r"\texttt{seq\_prod}（精确序列乘积）", s2c["seq_prod"], bold_ece=True, bold_cov5=True),
+            r"\midrule",
+            _cal_row(r"4B BFCL~v4 PSD QAT（A100）", r"\texttt{none}（仅阶段~1）", b3b_q["e2e_after_valid_T"]),
+            _cal_row(r"4B BFCL~v4 PSD QAT（A100）", r"\texttt{geom\_mean}（几何均值）", b3b_q["e2e_after_valid_T_s2_geom_mean"], bold_cov1=True),
+            _cal_row(r"4B BFCL~v4 PSD QAT（A100）", r"\texttt{seq\_prod}（ECE 降低 7.46$\times$）", b3b_q["e2e_after_valid_T_s2_seq_prod"], bold_ece=True, bold_cov5=True),
+            _cal_row(r"\textit{对照：4B BFCL~v4 AR QAT}$^*$", r"\textit{仅首部词元（无外部头）}", b3b_ar),
+            r"\bottomrule",
+            r"\end{tabular}%",
+            r"}",
+            r"\vspace{3pt}",
+            r"\begin{minipage}{\textwidth}\footnotesize",
+            r"$^*$\texttt{ARConstrainedBaseline} 仅由首部词元对数概率计算置信度，不含外部校准头，因此本表衡量的是 PSD 内部的 7.46$\times$ ECE 降幅（\texttt{none} $0.3431 \to$ \texttt{seq\_prod} $0.0460$）。高置信总错率与高置信内错率分别对应置信度 $\ge 0.9$ 时的全体错误占比与子集内错误率。",
+            r"\end{minipage}",
+            r"\end{table*}",
+            "",
+        ]
+    )
+
+
+def build_zh_tab_ablations_tex(src: LoadedSources) -> str:
+    gui_full = src.gui_03b_psd["paradigms"]["psd_bf16"]
+    a4_cf0_on = src.a4_cf000_shuf_on["paradigms"]["psd_bf16"]
+    a4_cf0_off = src.t1_l4_a4_cf000_off["paradigms"]["psd_bf16"]
+    a4_shuf0 = src.a4_cf025_shuf_off["paradigms"]["psd_bf16"]
+
+    pre_psd = src.mcp_03b_prefix_psd["paradigms"]
+    pre_ar = src.mcp_03b_prefix_ar["paradigms"]
+    fix_psd = src.mcp_03b_psd["paradigms"]
+    fix_ar = src.mcp_03b_ar["paradigms"]
+
+    def _ab_row(lbl: str, gpu: str, pv: Dict[str, Any], bold_e2e: bool = False) -> str:
+        m = pv["metrics"]
+        ne, _, _ = _compute_non_esc_pct(m)
+        return (
+            f"{lbl} & {gpu} & {_fmt_pct(m['e2e_exact_pct'], bold=bold_e2e)} & "
+            f"{_fmt_pct(ne)} & {_fmt_pct(m['abstention_acc_pct'])} & "
+            f"{_fmt_pct(m['escalation_acc_pct'])} & {_fmt_pct(_p_flip(pv))} & {_fmt_num(_p_ece(pv), 4)} \\\\"
+        )
+
+    b1_a100_rows = [
+        _ab_row(r"完整 PSD BF16（保底保护协议）", r"A100", fix_psd["psd_bf16"], bold_e2e=True),
+        _ab_row(r"完整 PSD W4A16 QAT（保底保护）", r"A100", fix_psd["psd_qat_w4a16"]),
+        _ab_row(r"去掉单位 RMSNorm（\texttt{no\_rms}，BF16）", r"A100", src.b1_a100_a2_no_rms["paradigms"]["psd_bf16"]),
+        _ab_row(r"去掉边界间隔（\texttt{no\_margin}，BF16）", r"A100", src.b1_a100_a2_no_margin["paradigms"]["psd_bf16"]),
+        _ab_row(r"路由在先因果序（\texttt{route\_first}，BF16）", r"A100", src.b1_a100_a2_route_first["paradigms"]["psd_bf16"]),
+        _ab_row(r"阶段3C冻结阶段1头（\texttt{freeze\_stage1}，QAT）", r"A100", src.b1_a100_a3_freeze["paradigms"]["psd_qat_w4a16"]),
+        _ab_row(r"去掉阶段3B指针KL锚定（\texttt{no\_kl\_anchor}，BF16）", r"A100", src.b1_a100_a3_nokl["paradigms"]["psd_bf16"]),
+        _ab_row(r"去掉阶段3B指针KL锚定（\texttt{no\_kl\_anchor}，QAT$^\dagger$）", r"A100", src.b1_a100_a3_nokl["paradigms"]["psd_qat_w4a16"]),
+        _ab_row(r"去掉单位 RMSNorm（\texttt{no\_rms}，BF16）", r"L4", src.t1_l4_a2_no_rms["paradigms"]["psd_bf16"]),
+        _ab_row(r"简化线性读出头（\texttt{lower\_bound}，BF16）", r"L4", src.t1_l4_a2_lower["paradigms"]["psd_bf16"]),
+        _ab_row(r"阶段3C冻结阶段1头（\texttt{freeze\_stage1}，QAT）", r"L4", src.t1_l4_a3_freeze["paradigms"]["psd_qat_w4a16"]),
+        _ab_row(r"去掉阶段3B指针KL锚定（\texttt{no\_kl\_anchor}，QAT）", r"L4", src.t1_l4_a3_nokl["paradigms"]["psd_qat_w4a16"]),
+    ]
+
+    return "\n".join(
+        [
+            r"\begin{table*}[!htbp]",
+            r"\centering",
+            r"\caption{0.3B 消融实验（反事实与打乱 $2\times 2$ 矩阵、同卡 A100 与跨卡 L4 组件及训练消融）与保底保护 QAT 诊断（统一采用 \texttt{margin\_mode=boundary}）。子表~A 为 GUI（$K=36$，BF16）上的 $2\times 2$ 反事实与打乱矩阵。子表~B 为 0.3B MCP（$K=32$）在 A100（\texttt{sm\_80}）与 L4（\texttt{sm\_89}）上的架构和阶段~3 训练消融；\texttt{freeze\_stage1} 在两张显卡上均一致下降，而 0.3B BF16 单种子方差较大（$\pm 7.5$~pp，见表~\ref{tab:3seed-mcp}），因此单种子的边界间隔、RMSNorm 与 KL 锚定差值不能单独作为单调增益依据。子表~C 为 0.3B MCP 上阶段~3C 防过拟合协议的前后对照。}",
+            r"\label{tab:ablations}",
+            r"\vspace{4pt}",
+            r"\resizebox{\textwidth}{!}{%",
+            r"\begin{tabular}{@{}lccccccc@{}}",
+            r"\toprule",
+            r"\multicolumn{8}{@{}l}{\textbf{子表 A：0.3B $2\times 2$ 反事实删减与动态打乱消融（GUI $K=36$，BF16）}} \\",
+            r"\textbf{变体} & \textbf{硬件 / 反事实 / 打乱} & \textbf{端到端(600)} & \textbf{非升级(540)} & \textbf{拒答率} & \textbf{升级率} & \textbf{三种子翻转} & \textbf{折外 ECE} \\",
+            r"\midrule",
+            _ab_row(r"完整 PSD（保底保护协议）", r"A100 / 0.25 / 开启", gui_full),
+            _ab_row(r"无反事实，开启打乱（\texttt{cf=0.0}）", r"A100 / 0.00 / 开启", a4_cf0_on),
+            _ab_row(r"无反事实，关闭打乱（\texttt{cf=0.0}）", r"L4 / 0.00 / 关闭", a4_cf0_off),
+            _ab_row(r"保留反事实，关闭打乱（\texttt{cf=0.25}）", r"A100 / 0.25 / 关闭", a4_shuf0, bold_e2e=True),
+            r"\midrule",
+            r"\multicolumn{8}{@{}l}{\textbf{子表 B：同卡 A100 与跨卡 L4 组件及训练消融（0.3B MCP $K=32$，\texttt{seed=42}）}} \\",
+            r"\textbf{变体} & \textbf{硬件} & \textbf{端到端(600)} & \textbf{非升级(540)} & \textbf{拒答率} & \textbf{升级率} & \textbf{三种子翻转} & \textbf{折外 ECE} \\",
+            r"\midrule",
+            *b1_a100_rows,
+            r"\midrule",
+            r"\multicolumn{8}{@{}l}{\textbf{子表 C：0.3B MCP（$K=32$）无保底 QAT 基线与保底保护 QAT 协议对比}} \\",
+            r"\textbf{范式} & \textbf{无保底端到端} & \textbf{保底端到端} & \textbf{变化量} & \multicolumn{4}{l}{\textbf{差异原因与阶段~3C 检查点选择结果}} \\",
+            r"\midrule",
+            f"PSD BF16 & {_fmt_pct(pre_psd['psd_bf16']['metrics']['e2e_exact_pct'])} & {_fmt_pct(fix_psd['psd_bf16']['metrics']['e2e_exact_pct'], bold=True)} & {_fmt_pp(fix_psd['psd_bf16']['metrics']['e2e_exact_pct'] - pre_psd['psd_bf16']['metrics']['e2e_exact_pct'])} & \\multicolumn{{4}}{{l}}{{统一采用边界间隔 \\texttt{{margin\\_mode=boundary}}}} \\\\",
+            f"PSD W4A16 PTQ & {_fmt_pct(pre_psd['psd_ptq_w4a16']['metrics']['e2e_exact_pct'])} & {_fmt_pct(fix_psd['psd_ptq_w4a16']['metrics']['e2e_exact_pct'], bold=True)} & {_fmt_pp(fix_psd['psd_ptq_w4a16']['metrics']['e2e_exact_pct'] - pre_psd['psd_ptq_w4a16']['metrics']['e2e_exact_pct'])} & \\multicolumn{{4}}{{l}}{{统一采用边界间隔 \\texttt{{margin\\_mode=boundary}}}} \\\\",
+            f"PSD W4A16 QAT & {_fmt_pct(pre_psd['psd_qat_w4a16']['metrics']['e2e_exact_pct'])} & {_fmt_pct(fix_psd['psd_qat_w4a16']['metrics']['e2e_exact_pct'], bold=True)} & {_fmt_pp(fix_psd['psd_qat_w4a16']['metrics']['e2e_exact_pct'] - pre_psd['psd_qat_w4a16']['metrics']['e2e_exact_pct'], bold=True)} & \\multicolumn{{4}}{{l}}{{选中 \\texttt{{epoch\\_1\\_mid}}（未触发 PTQ 回退；验证分 $3.59\\to3.66$）}} \\\\",
+            f"AR+GBNF W4A16 QAT & {_fmt_pct(pre_ar['ar_gbnf_qat_w4a16']['metrics']['e2e_exact_pct'])} & {_fmt_pct(fix_ar['ar_gbnf_qat_w4a16']['metrics']['e2e_exact_pct'], bold=True)} & {_fmt_pp(fix_ar['ar_gbnf_qat_w4a16']['metrics']['e2e_exact_pct'] - pre_ar['ar_gbnf_qat_w4a16']['metrics']['e2e_exact_pct'], bold=True)} & \\multicolumn{{4}}{{l}}{{PTQ 验证集下限阻止了 2 轮 QAT 过拟合退化}} \\\\",
+            r"\bottomrule",
+            r"\end{tabular}%",
+            r"}",
+            r"\vspace{3pt}",
+            r"\begin{minipage}{\textwidth}\footnotesize",
+            r"$^\dagger$在 A100 上，\texttt{no\_kl\_anchor} QAT 的总体端到端准确率（77.00\%）高于完整 QAT（75.50\%），完全来自更高的合成升级恢复率（48.33\% 对 21.67\%）；在非升级样本（$N=540$）上，它低于完整 QAT（80.19\% 对 81.48\%，$-1.29$~pp）。同卡 L4 上完整 BF16 为 76.33\%，而具有相同阶段~3A/3B 配置的 \texttt{freeze\_stage1} 为 70.67\%，反映出 0.3B 单种子约 $5.66$~pp 的固有波动。",
+            r"\end{minipage}",
+            r"\end{table*}",
+            "",
+        ]
+    )
+
+
+def build_all_zh_tables(src: LoadedSources) -> Dict[str, str]:
+    return {
+        "tab_main_cross_domain.tex": build_zh_tab_main_cross_domain_tex(src),
+        "tab_3seed_mcp.tex": build_zh_tab_3seed_mcp_tex(src),
+        "tab_latency_3slice.tex": build_zh_tab_latency_3slice_tex(src),
+        "tab_xgrammar_and_mlx_latency.tex": build_zh_tab_xgrammar_and_mlx_latency_tex(src),
+        "tab_official_bfcl.tex": build_zh_tab_official_bfcl_tex(src),
+        "tab_stage2_calibration.tex": build_zh_tab_stage2_calibration_tex(src),
+        "tab_ablations.tex": build_zh_tab_ablations_tex(src),
+    }
+
+
+# =============================================================================
+# 5. Orchestrator & Verification Mode
 # =============================================================================
 
 
@@ -2886,6 +3455,7 @@ def verify_assets(repo_root: Path) -> int:
     src = load_sources(repo_root)
     tables_dir = repo_root / "paper" / "tables"
     figs_dir = repo_root / "paper" / "figures"
+    zh_dir = repo_root / "paper" / "zh"
 
     expected = build_all_tables(src)
     errors: List[str] = []
@@ -2898,6 +3468,20 @@ def verify_assets(repo_root: Path) -> int:
         actual_content = fpath.read_text(encoding="utf-8")
         if actual_content != expected_content:
             errors.append(f"Drift detected in {fpath.name}: regenerate via generate_paper_assets.py")
+
+    zh_count = 0
+    if zh_dir.is_dir():
+        zh_tables_dir = zh_dir / "tables"
+        expected_zh = build_all_zh_tables(src)
+        for fname, expected_content in expected_zh.items():
+            fpath = zh_tables_dir / fname
+            if not fpath.is_file():
+                errors.append(f"Missing localized ZH table file: {fpath}")
+                continue
+            actual_content = fpath.read_text(encoding="utf-8")
+            if actual_content != expected_content:
+                errors.append(f"Drift detected in paper/zh/tables/{fpath.name}: regenerate via generate_paper_assets.py")
+            zh_count += 1
 
     for fname in EXPECTED_FIGURES:
         fpath = figs_dir / fname
@@ -2916,8 +3500,9 @@ def verify_assets(repo_root: Path) -> int:
             print(f"  - {e}")
         return 1
 
+    zh_suffix = f", {zh_count} localized ZH tables," if zh_dir.is_dir() else ""
     print(
-        f"[VERIFY PASS] All {len(expected)} LaTeX tables/macros and {len(EXPECTED_FIGURES)} "
+        f"[VERIFY PASS] All {len(expected)} LaTeX tables/macros{zh_suffix} and {len(EXPECTED_FIGURES)} "
         f"vector PDF figures match the experiment JSONs."
     )
     return 0
@@ -2934,7 +3519,7 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
     ap.add_argument(
         "--verify",
         action="store_true",
-        help="Verify committed tables/macros byte-for-byte and validate figure PDFs.",
+        help="Verify committed tables/macros against source JSONs and validate figure PDFs.",
     )
     args = ap.parse_args(list(argv) if argv is not None else None)
     repo_root = args.repo_root.resolve()
@@ -2952,9 +3537,20 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
     for fname, content in tables.items():
         (tables_dir / fname).write_text(content, encoding="utf-8")
 
+    zh_dir = repo_root / "paper" / "zh"
+    zh_written = 0
+    if zh_dir.is_dir():
+        zh_tables_dir = zh_dir / "tables"
+        zh_tables_dir.mkdir(parents=True, exist_ok=True)
+        zh_tables = build_all_zh_tables(src)
+        for fname, content in zh_tables.items():
+            (zh_tables_dir / fname).write_text(content, encoding="utf-8")
+            zh_written += 1
+
     generate_all_figures(src, figs_dir)
+    zh_msg = f", {zh_written} localized ZH tables in {zh_dir / 'tables'}," if zh_written else ""
     print(
-        f"[GENERATED] {len(tables)} LaTeX tables/macros in {tables_dir} and "
+        f"[GENERATED] {len(tables)} LaTeX tables/macros in {tables_dir}{zh_msg} and "
         f"{len(EXPECTED_FIGURES)} vector PDF figures in {figs_dir}."
     )
     return 0

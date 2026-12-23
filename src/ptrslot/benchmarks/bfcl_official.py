@@ -23,7 +23,7 @@ Key capabilities (with ZERO model backbone or external head architecture changes
        (``#05={"city":"NYC"}``) and repeated invocation of the same locked slot
        (``#05=[{"city":"NYC"},{"city":"LA"}]``), as well as 3–4+ distinct locked slots
        (``#02={...};#05=[{...},{...}];#11={...}``).
-  3. Normalized-schema zero-leakage ``train / valid / test`` splitting
+  3. Normalized-schema disjoint ``train / valid / test`` splitting
      (``build_official_bfcl_splits``) verified by ``audit_split_leakage`` +
      ``canonical_schema_fingerprint`` disjointness, plus ``held_out_official_test`` mode.
 """
@@ -1168,7 +1168,7 @@ def build_official_bfcl_splits(
     external_valid_samples: Optional[Sequence[CatalogSample]] = None,
     verify_zero_leakage: bool = True,
 ) -> Dict[str, List[CatalogSample]]:
-    """Construct strict normalized-schema zero-leakage ``train / valid / test`` splits for official BFCL.
+    """Construct strict normalized-schema disjoint ``train / valid / test`` splits for official BFCL.
 
     Modes:
       - ``"schema_disjoint"`` (default): partitions samples by schema+query connected components
@@ -1210,7 +1210,7 @@ def build_official_bfcl_splits(
         if verify_zero_leakage and (tr or va):
             audit = audit_bfcl_schema_leakage(tr, va, test_list)
             if not audit["passed"]:
-                raise RuntimeError(f"Zero-leakage audit failed in held_out_official_test mode: {audit}")
+                raise RuntimeError(f"Split leakage audit failed in held_out_official_test mode: {audit}")
         return {"train": tr, "valid": va, "test": test_list}
 
     if mode != "schema_disjoint":
@@ -1286,7 +1286,7 @@ def build_official_bfcl_splits(
     if verify_zero_leakage:
         audit = audit_bfcl_schema_leakage(splits["train"], splits["valid"], splits["test"])
         if not audit["passed"]:
-            raise RuntimeError(f"Normalized-schema zero-leakage audit FAILED: {audit}")
+            raise RuntimeError(f"Normalized-schema split leakage audit FAILED: {audit}")
 
     return splits
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Same-hardware Apple Silicon MLX 4-bit latency control: AR+GBNF vs. PSD (0 CU, zero PyTorch).
+"""Same-hardware Apple Silicon MLX 4-bit latency control: AR+GBNF vs. PSD (local Metal GPU, zero PyTorch).
 
 Measures warm-KV Stage-1, Stage-2, and End-to-End (E2E) latency of:
   1. ``ar_gbnf_mlx_4bit`` (Autoregressive + K+2 ExactStringTrie + BalancedJsonGrammar)

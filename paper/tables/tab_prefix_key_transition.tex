@@ -1,4 +1,4 @@
-\begin{table}[t]
+\begin{table}[!htbp]
 \centering
 \caption{$O(N)$ Suffix vs.\ $O(1)$ Prefix-Key phase transition on real 4-bit C++ MNN (MNN-Pocket-0.3B, Apple Silicon CPU, \texttt{-\/-threads 8 -\/-warm-prefix}, read-only anonymized aggregates from an edge home-automation runtime). Moving pointer keys from the $O(N)$ suffix to the cached prefix cuts warm Stage-1 tokens to a constant 30 and yields up to $9.74\times$ Stage-1 / $6.38\times$ E2E speedup at $N=60$, yet induces a multi-device Cartesian-product superposition phase transition on heterogeneous 3--4 device commands (\texttt{M2/multi\_hetero}).}
 \label{tab:prefix-key-transition}
@@ -6,7 +6,7 @@
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lccccccccc@{}}
 \toprule
-\textbf{Architecture (4-bit C++ MNN)} & \textbf{Fwd Tok ($N=60$)} & \textbf{S1 p50 ($N=60$)} & \textbf{E2E p50 ($N=60$)} & \textbf{S1 Spd.} & \textbf{\texttt{eval\_500}} & \textbf{\texttt{M2/multi}} & \textbf{Same-Rm FP} & \textbf{Halluc./Flip} & \textbf{Forensic Probe} \\
+\textbf{Architecture (4-bit C++ MNN)} & \textbf{Fwd Tok ($N=60$)} & \textbf{S1 p50 ($N=60$)} & \textbf{E2E p50 ($N=60$)} & \textbf{S1 Spd.} & \textbf{\texttt{eval\_500}} & \textbf{\texttt{M2/multi}} & \textbf{Same-Rm FP} & \textbf{Halluc./Flip} & \textbf{Diagnostic Probe} \\
 \midrule
 $O(N)$ Suffix (Baseline) & 334 & 239.18~ms & 278.89~ms & 1.00$\times$ & \textbf{99.2\%} & \textbf{25/25 (100\%)} & 0\% & 0.0\% / 0.0\% & Query-conditioned $h_k$ \\
 $O(1)$ Prefix Bilinear & \textbf{30} & 24.91~ms & 44.94~ms & 9.60$\times$ & 94.6\% & 9/25 (36\%) & 100\% & 0.0\% / 0.0\% & 1-query superposition \\

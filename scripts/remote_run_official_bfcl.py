@@ -5,7 +5,7 @@ Evaluates official BFCL v4/v3 categories (``multiple``, ``live_multiple``, ``par
 ``parallel_multiple``, ``irrelevance``) with:
   - Native dynamic candidate count ``K`` (``--pad-distractors`` OFF by default)
   - 3–4+ parallel calls AND same-tool repeated calls (``#05=[{...},{...}]``)
-  - Normalized-schema zero-leakage train/valid/test splits (``audit_bfcl_schema_leakage``)
+  - Normalized-schema disjoint train/valid/test splits (``audit_bfcl_schema_leakage``)
   - Official BFCL AST accuracy (overall + per-subset) + full PSD paper metrics
     (``tool_id_exact_pct``, ``hallucination_rate_pct``, 4-bit drop, 3-seed permutation flip rate,
     OOF calibration ECE/Brier/Cov@<=5%, Cold/Warm p50 latency)
@@ -932,7 +932,7 @@ def _format_bfcl_ar_prompt_and_target_ids(
     rng: random.Random,
     eos_id: int,
 ) -> Dict[str, Any]:
-    """Encode an official-BFCL AR+GBNF training sample aligned byte-for-byte with ``ARConstrainedBaseline``."""
+    """Encode an official-BFCL AR+GBNF training sample matching ``ARConstrainedBaseline`` prompt formatting."""
     orig_cands = list(sample.candidates)
     order = list(range(len(orig_cands)))
     if shuffle_candidates and len(order) > 1:
@@ -1092,7 +1092,7 @@ def train_bfcl_ar_lora(
             )
             for s in ep_samples
         ]
-        # Batch shuffle is strictly decoupled from dynamic_shuffle (P1-1 fix)
+        # Batch shuffle is strictly decoupled from dynamic_shuffle
         rng_shuf.shuffle(encoded)
         encoded.sort(key=lambda x: x["seq_len"])
         batches = [
@@ -1265,7 +1265,7 @@ def run_official_bfcl_experiment(
 
     leak_audit = audit_bfcl_schema_leakage(train_samples, valid_samples, test_samples)
     if not leak_audit["passed"]:
-        raise RuntimeError(f"Official BFCL zero-leakage audit FAILED: {leak_audit}")
+        raise RuntimeError(f"Official BFCL split-leakage audit FAILED: {leak_audit}")
 
     num_routes = len(BFCL_ROUTE_LABELS)
     num_actions = len(BFCL_ACTION_LABELS)

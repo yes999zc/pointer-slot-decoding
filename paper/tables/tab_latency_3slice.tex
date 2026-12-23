@@ -1,4 +1,4 @@
-\begin{table}[t]
+\begin{table}[!htbp]
 \centering
 \caption{Synchronized 3-slice latency breakdown (ms) on identical NVIDIA A100-SXM4-40GB (\texttt{torch.cuda.synchronize()}, pure-Python grammar masking reference; simulated BF16 fake quantization). The slices separate (a)~\texttt{exec\_matched\_catalog} (100\% execution, Stage-2 $>0$~ms), (b)~\texttt{abstain\_early\_exit} (PSD 0-token exit vs.\ AR decoding \texttt{ABSTAIN}), and (c)~\texttt{overall\_natural}.}
 \label{tab:latency-3slice}

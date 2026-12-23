@@ -29,6 +29,7 @@ experiments/**/*.jsonl
 # LaTeX build artifacts
 paper/*.pdf
 paper/zh/*.pdf
+paper/tmlr/main_tmlr.pdf
 !paper/figures/*.pdf
 paper/*.aux
 paper/*.bbl

@@ -1,4 +1,4 @@
-\begin{table}[t]
+\begin{table}[!htbp]
 \centering
 \caption{Leak-free Official BFCL~v4 evaluation ($N_{\text{test}}=476$, \texttt{schema\_disjoint}, zero \texttt{bfcl\_category=} prompt leakage; 100.00\% parity / 0 disagreements against official Berkeley \texttt{bfcl-eval==2026.3.23} across all 1,893 samples$^*$). We report both \textbf{Parsed S2 ID} (\texttt{parsed\_stage2\_id\_exact\_pct}) and \textbf{S1 Raw ID} (\texttt{raw\_stage1\_id\_exact\_pct}), and retain baseline 4-epoch 4B AR+GBNF BF16 (64.92\%) and PTQ (65.55\%) rows alongside Stage-2 budget-aligned and symmetric floor-protected runs. All rows achieve 0.00\% hallucination.}
 \label{tab:official-bfcl}
@@ -39,6 +39,6 @@ PSD (W4A16 PTQ$^\dagger$, S2-aligned) & 57.98\% & 60.42\% & 34.25\% & 83.33\% & 
 }
 \vspace{3pt}
 \begin{minipage}{\textwidth}\footnotesize
-$^*$Two upstream Berkeley BFCL~v4 samples (\texttt{live\_multiple\_862-181-3}, \texttt{live\_multiple\_964-207-0}) contain internal schema-vs.-ground-truth contradictions (oracle AST ceiling $1{,}891/1{,}893 = 99.89\%$). $^\dagger$Simulated W4A16 fake quantization in BF16 compute (simulated BF16 fake quantization). Budget-aligned evaluation runs omitted duplicate latency timing (--). At 4B, matching PSD's 6 total epochs caused AR+GBNF to overfit on $n_{\text{train}}=1{,}177$ ($64.92\%\to 61.76\%$ BF16; $65.55\%\to 59.87\%$ PTQ); 4B PSD QAT (60.08\%) matches/edges 6-ep AR QAT ($+0.21$~pp, $p=1.00$) with $+4.83$~pp Parsed S2 ID and $+0.84$~pp negative 4-bit drop, while retaining a $-4.84$~pp (BF16) / $-5.47$~pp (PTQ) small-$K$ slot-syntax gap vs.\ baseline 4-ep optimal AR.
+$^*$Two upstream Berkeley BFCL~v4 samples (\texttt{live\_multiple\_862-181-3}, \texttt{live\_multiple\_964-207-0}) contain internal schema-vs.-ground-truth contradictions (oracle AST ceiling $1{,}891/1{,}893 = 99.89\%$). $^\dagger$Simulated W4A16 group-64 fake quantization in BF16 compute. Budget-aligned evaluation runs omitted duplicate latency timing (--). At 4B, matching PSD's 6 total epochs caused AR+GBNF to overfit on $n_{\text{train}}=1{,}177$ ($64.92\%\to 61.76\%$ BF16; $65.55\%\to 59.87\%$ PTQ); 4B PSD QAT (60.08\%) matches/edges 6-ep AR QAT ($+0.21$~pp, $p=1.00$) with $+4.83$~pp Parsed S2 ID and $+0.84$~pp negative 4-bit drop, while retaining a $-4.84$~pp (BF16) / $-5.47$~pp (PTQ) small-$K$ slot-syntax gap vs.\ baseline 4-ep optimal AR.
 \end{minipage}
 \end{table}

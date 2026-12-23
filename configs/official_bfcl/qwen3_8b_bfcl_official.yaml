@@ -8,7 +8,7 @@ scale_tag: "8B"
 description: >-
   Optional 8B scale point on official BFCL v4 using memory-safe QAT (gradient_checkpointing=true,
   qat_batch_size=1, grad_accum=8) with native dynamic K, 3-4+ parallel & repeated calls,
-  normalized-schema zero-leakage splits, and official BFCL AST scoring.
+  normalized-schema disjoint splits, and official BFCL AST scoring.
 paradigms:
   - ar_gbnf
   - pointer_only

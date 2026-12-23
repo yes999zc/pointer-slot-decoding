@@ -1,4 +1,4 @@
-"""Unit tests for Phase 13 v1.2 Top-Venue Hardening prep patches (Tracks 1–4)."""
+"""Unit tests for ablation task configs, compiled-grammar benchmarking, Stage-2 joint confidence, and OOM retry guards."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from ptrslot.benchmarks.runner import ExperimentConfig, load_config_yaml
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_track1_deferred_tasks_subset_resolution() -> None:
+def test_ablation_deferred_tasks_subset_resolution() -> None:
     from scripts.remote_run_batch1 import BATCH1_TASKS, resolve_batch1_task_config
 
     deferred_7 = (
@@ -38,7 +38,7 @@ def test_track1_deferred_tasks_subset_resolution() -> None:
             assert abs(float(cfg.train.opd_temperature) - 2.0) < 1e-12
 
 
-def test_track2_bfcl_v12_s2_aligned_config_parity() -> None:
+def test_bfcl_v12_s2_aligned_config_parity() -> None:
     base_cfg = load_config_yaml(REPO_ROOT / "configs" / "official_bfcl" / "mnn_pocket_03b_bfcl_official.yaml")
     v12_cfg = load_config_yaml(REPO_ROOT / "configs" / "official_bfcl" / "mnn_pocket_03b_bfcl_v12_s2_aligned.yaml")
     assert isinstance(base_cfg, ExperimentConfig) and isinstance(v12_cfg, ExperimentConfig)
@@ -60,9 +60,9 @@ def test_track2_bfcl_v12_s2_aligned_config_parity() -> None:
     assert "qat_w4a16" in v12_cfg.precision_variants
 
 
-def test_track3_remediation_plan_a_cli_flags_help() -> None:
+def test_ar_qat_baselines_cli_flags_help() -> None:
     res = subprocess.run(
-        [sys.executable, str(REPO_ROOT / "scripts" / "remote_run_remediation.py"), "--help"],
+        [sys.executable, str(REPO_ROOT / "scripts" / "remote_run_ar_qat_baselines.py"), "--help"],
         capture_output=True,
         text=True,
         check=False,
@@ -73,7 +73,7 @@ def test_track3_remediation_plan_a_cli_flags_help() -> None:
     assert "--epochs-3c" in res.stdout
 
 
-def test_track4_compiled_grammar_dry_run_and_break_even(tmp_path: Path, monkeypatch) -> None:
+def test_compiled_grammar_dry_run_and_break_even(tmp_path: Path, monkeypatch) -> None:
     import importlib.metadata
     import types
 
@@ -106,7 +106,7 @@ def test_track4_compiled_grammar_dry_run_and_break_even(tmp_path: Path, monkeypa
         assert "python_pool" in payload["break_even_analysis"][wkey]
 
 
-def test_track4_break_even_separates_fixed_kv_injection_from_token_slope() -> None:
+def test_break_even_separates_fixed_kv_injection_from_token_slope() -> None:
     from scripts.benchmark_compiled_grammar import compute_break_even_summary
 
     # Simulate short untrained PSD decode (1.25 tokens) with ~150ms fixed KV injection
@@ -156,7 +156,7 @@ def test_track4_break_even_separates_fixed_kv_injection_from_token_slope() -> No
     assert proj["beats_break_even"] is True
 
 
-def test_track4_default_max_arg_steps_at_least_128() -> None:
+def test_default_max_arg_steps_at_least_128() -> None:
     res = subprocess.run(
         [sys.executable, str(REPO_ROOT / "scripts" / "benchmark_compiled_grammar.py"), "--help"],
         capture_output=True,
@@ -167,7 +167,7 @@ def test_track4_default_max_arg_steps_at_least_128() -> None:
     assert "default: 128" in res.stdout
 
 
-def test_track4_canonical_4b_gui_tokens_match_paper_table() -> None:
+def test_canonical_4b_gui_tokens_match_paper_table() -> None:
     from scripts.benchmark_compiled_grammar import CANONICAL_4B_STAGE2_TOKENS
 
     assert CANONICAL_4B_STAGE2_TOKENS["4b_gui_exec"] == {"psd_tokens": 2.97, "ar_tokens": 11.88}
@@ -207,7 +207,7 @@ def test_stage2_joint_confidence_backward_compat_and_modes() -> None:
     assert c_empty_exec_gm == 0.0
 
 
-def test_phase13_report_sha256_manifest_matches_disk() -> None:
+def test_experiment_sha256_manifest_matches_disk() -> None:
     import hashlib
     import re
 
@@ -231,7 +231,7 @@ def test_phase13_report_sha256_manifest_matches_disk() -> None:
         assert actual_sha == expected_sha, f"SHA-256 mismatch for {rel_path}: report={expected_sha} disk={actual_sha}"
 
 
-def test_bfcl_stage3c_bf16_sr_and_lora_ste_plan_a_parity(tmp_path: Path) -> None:
+def test_bfcl_stage3c_bf16_sr_and_lora_ste_floor_parity(tmp_path: Path) -> None:
     import inspect
 
     import torch
@@ -339,8 +339,8 @@ def test_runner_dual_mode_stage2_calibration_and_oom_halving_guards() -> None:
     src_bf16 = inspect.getsource(run_stage_3c_qat_bf16_sr)
     assert "if cfg.opd_temperature is not None else 1.0" in src_bf16
 
-    # 3. Verify --skip-latency on batch1 & remediation scripts
-    for script_name in ("remote_run_batch1.py", "remote_run_remediation.py"):
+    # 3. Verify --skip-latency on batch1 & AR QAT baseline scripts
+    for script_name in ("remote_run_batch1.py", "remote_run_ar_qat_baselines.py"):
         res = subprocess.run(
             [sys.executable, str(REPO_ROOT / "scripts" / script_name), "--help"],
             capture_output=True,
@@ -358,7 +358,7 @@ def test_oom_except_blocks_clear_frames_outside_retry_and_atomic_resume(tmp_path
 
     # 1. AST check: no `except torch.cuda.OutOfMemoryError` handler calls cleanup_cuda() inside the except body,
     #    and every OOM handler clears traceback frames via traceback.clear_frames(...)
-    for script_rel in ("scripts/remote_run_official_bfcl.py", "scripts/remote_run_remediation.py"):
+    for script_rel in ("scripts/remote_run_official_bfcl.py", "scripts/remote_run_ar_qat_baselines.py"):
         tree = ast.parse((REPO_ROOT / script_rel).read_text(encoding="utf-8"))
         oom_handlers = [
             node
@@ -582,11 +582,11 @@ def test_production_bfcl_psd_oom_halving_lora_fallback_and_non_divisible_guard(
     assert seen_nondiv == [(2, 4)]
 
 
-def test_production_remediation_ar_qat_oom_halving_and_min_config_refusal(
+def test_production_ar_qat_oom_halving_and_min_config_refusal(
     tmp_path: Path, monkeypatch
 ) -> None:
     import pytest
-    import scripts.remote_run_remediation as rem_mod
+    import scripts.remote_run_ar_qat_baselines as rem_mod
     import torch
 
     from ptrslot.benchmarks.bfcl_mcp import build_near_neighbor_mcp_dataset

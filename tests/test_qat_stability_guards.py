@@ -1,4 +1,4 @@
-"""Unit tests for Phase 4B Plan-A surgical fixes (P0-1, P1-1, P1-2)."""
+"""Unit tests for W4A16 Self-OPD QAT stability, PTQ validation floor selection, and temperature calibration."""
 
 from __future__ import annotations
 
@@ -38,8 +38,8 @@ def _make_tiny_qwen3() -> Qwen3ForCausalLM:
     return model
 
 
-def test_fix1_topk_reverse_kl_temperature_smoothing_sharp_logits() -> None:
-    """P0-1: Temperature-smoothed topk_reverse_kl (T=2.0) is smooth, finite, and zero at identity."""
+def test_topk_reverse_kl_temperature_smoothing_sharp_logits() -> None:
+    """Temperature-smoothed topk_reverse_kl (T=2.0) is smooth, finite, and zero at identity."""
     t_sharp = torch.tensor([[18.0, -5.0, -6.0, -7.0, -8.0, -9.0]], dtype=torch.float32)
     s_near = torch.tensor([[12.0, 2.0, -1.0, -4.0, -5.0, -6.0]], dtype=torch.float32, requires_grad=True)
 
@@ -58,8 +58,8 @@ def test_fix1_topk_reverse_kl_temperature_smoothing_sharp_logits() -> None:
     assert torch.isfinite(s_near.grad).all()
 
 
-def test_fix1_ar_valid_tie_break_and_ptq_floor_helper() -> None:
-    """P0-1: Near-ties in seq_exact (<= 0.005) break by lower loss_ar; strict PTQ floor blocks regression."""
+def test_ar_valid_tie_break_and_ptq_floor_helper() -> None:
+    """Near-ties in seq_exact (<= 0.005) break by lower loss_ar; strict PTQ floor blocks regression."""
     ptq = {"seq_exact": 0.800, "loss_ar": 0.120, "tok_acc": 0.92}
 
     # Worse than PTQ floor -> rejected even with lower loss
@@ -79,8 +79,8 @@ def test_fix1_ar_valid_tie_break_and_ptq_floor_helper() -> None:
     assert _is_better_ar_valid(clear_win, ptq, tie_eps=0.005, strict_floor_seq_exact=ptq["seq_exact"])
 
 
-def test_fix1_stage3c_ptq_floor_and_mid_epoch_checkpoint_psd_and_ar() -> None:
-    """P0-1: Both PSD Stage-3C and AR QAT evaluate mid-epoch (0.5 ep) and never regress below ptq_valid."""
+def test_stage3c_ptq_floor_and_mid_epoch_checkpoint_psd_and_ar() -> None:
+    """Both PSD Stage-3C and AR QAT evaluate mid-epoch (0.5 ep) and never regress below ptq_valid."""
     tok = SyntheticByteTokenizer(include_qwen_sentinels=True)
     enc = CausalPromptEncoder(tok)
     ds = build_near_neighbor_mcp_dataset(n_train=12, n_valid=6, n_test=4, catalog_size=6, seed=42)
@@ -132,8 +132,8 @@ def test_fix1_stage3c_ptq_floor_and_mid_epoch_checkpoint_psd_and_ar() -> None:
     assert "selected_checkpoint" in ar_stats and "fell_back_to_ptq_valid" in ar_stats
 
 
-def test_fix1_and_fix2_yaml_configs_unified_boundary_and_03b_qat_budget() -> None:
-    """P0-1 & P1-1: All 5+1 0.3B/ablation YAMLs use margin_mode=boundary; 0.3B QAT uses ep=1, lr=5e-6."""
+def test_yaml_configs_unified_boundary_and_03b_qat_budget() -> None:
+    """All 0.3B/ablation YAMLs use margin_mode=boundary; 0.3B QAT uses ep=1, lr=5e-6."""
     for rel in (
         "configs/scales/mnn_pocket_03b_mcp.yaml",
         "configs/scales/mnn_pocket_03b_gui.yaml",
@@ -166,8 +166,8 @@ def test_fix1_and_fix2_yaml_configs_unified_boundary_and_03b_qat_budget() -> Non
     assert cfg_bfcl_03b.train.epochs_3c == 2
 
 
-def test_fix3_calibration_t_min_floor_and_100pct_valid_no_sharpening() -> None:
-    """P1-2: calibration enforces t_min >= 0.5 even on explicit override, and T >= 1.0 at 100% valid acc."""
+def test_calibration_t_min_floor_and_100pct_valid_no_sharpening() -> None:
+    """Calibration enforces t_min >= 0.5 even on explicit override, and T >= 1.0 at 100% valid accuracy."""
     # Even if caller explicitly passes t_min=0.05 on underconfident non-perfect logits, floor is >= 0.5
     z_cat = np.array([[0.15, 0.05, 0.0], [0.0, 0.15, 0.05], [0.05, 0.15, 0.0]] * 20, dtype=np.float64)
     y_cat = [0, 1, 2] * 20  # 66.7% accuracy (not 100%)

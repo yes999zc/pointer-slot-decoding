@@ -1,4 +1,4 @@
-\begin{table}[t]
+\begin{table}[!htbp]
 \centering
 \caption{Cross-hardware latency break-even analysis: compiled C++ FSM masking on A100-40GB (HuggingFace PyTorch eager single-step dispatch + \texttt{xgrammar==0.2.9}) vs.\ bandwidth-bound real packed 4-bit edge inference on Apple M2 Ultra. \textbf{Panel~A}: Compiled-grammar micro-benchmark (\texttt{xgrammar==0.2.9} vs.\ pure-Python pool, base Qwen3-4B, \texttt{additivity\_err=0.0~ms}); the 4B projections use the measured Table~\ref{tab:latency-3slice} token counts (MCP 18.34/25.56, GUI 2.97/11.88, Abstain 0.0/3.0) and separate the fixed \texttt{stage2\_inject} cost from the decode slope, so the base-model empty-\texttt{\{\}} early-termination artifact is excluded. \textbf{Panel~B}: Same-hardware Apple M2 Ultra pure-MLX 4-bit edge control (no PyTorch, interleaved per-sample on the identical 162.60~MiB packed \texttt{uint32} 4-bit backbone; total core edge bundle 169.15~MiB, 428.4~MiB RSS + 1,166.6~MiB Metal GPU peak, 68.83\% E2E / 80.50\% Tool-ID / 100.00\% Abs / 0.00\% Esc; the weights are the PTQ-floor fallback).}
 \label{tab:xgrammar-mlx-latency}
