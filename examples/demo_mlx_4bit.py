@@ -59,7 +59,7 @@ _CONTROL_TOKEN_RE = re.compile(r"<\|([A-Za-z0-9_]+)\|>")
 _SLOT_CALL_RE = re.compile(r"^#(\d+)\s*=\s*(\{.*\})$", re.DOTALL)
 
 
-# Default K=32 unseen-server near-neighbor MCP catalog (zero overlap with train/valid servers)
+# Default K=32 server-name-disjoint near-neighbor MCP catalog (zero server-name overlap with train/valid)
 DEFAULT_K32_CATALOG: Tuple[Tuple[str, str, str, Dict[str, str]], ...] = (
     ("gcs.head_object", "gcs", "Read size and checksum metadata in Google Cloud Storage | args(bucket:string, key:string)", {"bucket": "string", "key": "string"}),
     ("sentry.create_incident", "sentry", "Open a tracked incident in Sentry | args(service:string, title:string, severity:string)", {"service": "string", "title": "string", "severity": "string"}),

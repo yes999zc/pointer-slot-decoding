@@ -13,12 +13,14 @@ abstract: >-
   Pointer-Slot Decoding (PSD) is a unified single-backbone, single-KV structured
   execution architecture that bridges prefill-only decision models and
   grammar-constrained autoregressive decoding using standard causal
-  self-attention, zero custom 2D masks, and zero vocabulary expansion. Version
-  1.2.0 adds full top-venue experimental hardening (same-GPU A100/L4 ablations,
-  3-seed 0.3B MCP variance study, matched Plan-A 4B AR QAT control, budget-aligned
-  0.3B and 4B Official BFCL v4 sweeps, compiled C++ XGrammar latency controls,
-  zero-CU Stage-2 sequence-likelihood calibration), plus a standalone pure-MLX
-  packed 4-bit edge runtime (169.15 MiB bundle, zero PyTorch dependency).
+  self-attention, zero custom 2D masks, and zero vocabulary expansion. The
+  repository includes same-GPU A100/L4 ablations, a 3-seed 0.3B MCP variance
+  study, a matched 4B AR QAT control, budget-aligned 0.3B and 4B Official BFCL v4
+  sweeps, compiled C++ XGrammar latency controls, Stage-2 sequence-likelihood
+  calibration, and a standalone pure-MLX packed 4-bit edge runtime (169.15 MiB
+  bundle, no PyTorch dependency). Version 1.2.2 rewrites the accompanying
+  manuscript to be shorter and plainer, moves detailed tables and figures to
+  appendices, and corrects the test count to 131; no reported number changed.
 keywords:
   - pointer-slot decoding
   - structured execution
@@ -30,7 +32,7 @@ keywords:
   - edge inference
   - apple mlx
 license: Apache-2.0
-version: "1.2.1"
+version: "1.2.2"
 identifiers:
   - type: doi
     value: "10.5281/zenodo.25436807"
@@ -38,7 +40,7 @@ identifiers:
   - type: doi
     value: "10.5281/zenodo.25436808"
     description: "Version v1.1.0 DOI"
-date-released: "2026-12-22"
+date-released: "2026-12-23"
 preferred-citation:
   type: article
   title: "Pointer-Then-Slot: Bridging Decision Models and Constrained Decoding via Single-KV Causal Execution"
