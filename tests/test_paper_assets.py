@@ -114,7 +114,7 @@ def test_generate_paper_assets_verify_passes_on_real_repo() -> None:
         "tab_official_bfcl.tex",
         "tab_stage2_calibration.tex",
         "tab_prefix_key_transition.tex",
-        "tab_a4_and_plana.tex",
+        "tab_ablations.tex",
     ]
     for fname in expected_tables:
         assert (PAPER_DIR / "tables" / fname).is_file(), f"Missing table {fname}"
@@ -126,8 +126,8 @@ def test_generate_paper_assets_verify_passes_on_real_repo() -> None:
         "fig3_latency_3slice.pdf",
         "fig4_official_bfcl.pdf",
         "fig5_prefix_key_transition.pdf",
-        "fig6_ablations_plana.pdf",
-        "fig7_v12_calibration_and_breakeven.pdf",
+        "fig6_ablations_stabilized.pdf",
+        "fig7_calibration_and_breakeven.pdf",
     ]
     for fname in expected_figs:
         fpath = PAPER_DIR / "figures" / fname
@@ -289,7 +289,7 @@ def test_v1_clean_03b_4b_scope_lock_and_drift_detection(tmp_path: Path) -> None:
     assert "100.00\\%" in cross_tex  # 4B GUI PSD QAT non-esc N=540
     assert "75.50\\%" in cross_tex  # 0.3B MCP PSD QAT r2_fixed
     assert "88.00\\%" in cross_tex  # 0.3B GUI PSD QAT r2_fixed
-    assert "simulated\\_bf16\\_fake\\_quant" in cross_tex
+    assert "simulated BF16 fake quantization" in cross_tex
 
     bfcl_tex = (PAPER_DIR / "tables" / "tab_official_bfcl.tex").read_text(encoding="utf-8")
     assert "65.55\\%" in bfcl_tex  # 4B AR PTQ honestly displayed
@@ -318,7 +318,7 @@ def test_v1_clean_03b_4b_scope_lock_and_drift_detection(tmp_path: Path) -> None:
 
     home_tex = (PAPER_DIR / "tables" / "tab_main_home.tex").read_text(encoding="utf-8")
     assert "Provisional" in home_tex
-    assert "real\\_int4\\_mlx" in home_tex
+    assert "real packed 4-bit Apple MLX" in home_tex
     assert "91.67\\%" in home_tex  # e2e_raw
     assert "98.33\\%" in home_tex  # e2e_decoder_fixed
     assert "2.50\\%" in home_tex  # E2E flip footnote disclosure

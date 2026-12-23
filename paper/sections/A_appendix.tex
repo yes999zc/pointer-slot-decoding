@@ -1,0 +1,109 @@
+\section{Extended Experimental Setup}
+\label{app:setup}
+
+\paragraph{Benchmark \#1.}
+All Benchmark~\#1 numbers are anonymized aggregates imported read-only from an edge home-automation runtime, from real packed 4-bit MLX kernels and a C++ MNN 4-bit runtime. The 10-tool \texttt{eval\_120} set is calibrated on 480 cases across 40 disjoint homes. The provisional 17-tool \texttt{eval\_500} set has 10 test modules, is calibrated on 2{,}400 cases across 80 disjoint homes, and enables a domain-specific pinyin channel (\texttt{use\_pinyin\_channel=true}). The C++ MNN traces compare the $O(N)$ suffix baseline with $O(1)$ prefix bilinear and $O(1)$ prefix cross-attention architectures.
+
+\paragraph{Benchmark \#2.}
+The 18 synthetic servers split into 6 train, 6 valid, and 6 test servers (\texttt{linear}, \texttt{asana}, \texttt{s3}, \texttt{gcs}, \texttt{sentry}, \texttt{datadog}). Server names are disjoint across splits, but tool-family templates (issue tracker, object storage, observability) are isomorphic.
+
+\paragraph{Benchmark \#3.}
+The two unseen test apps are \texttt{calendar\_email} and \texttt{document\_editor}. The synthetic escalation cases include \texttt{(unspecified section)} ambiguity phrasing.
+
+\paragraph{Benchmark \#4.}
+The five AST categories contain \texttt{multiple} ($n=96$), \texttt{live\_multiple} ($n=181$), \texttt{parallel} ($n=72$), \texttt{parallel\_multiple} ($n=67$), and \texttt{irrelevance} ($n=60$). The natural multi-slot density in \texttt{parallel\_multiple} gives $91.5\%$ of samples with \texttt{target\_slot[0]==0}. The rendered-prompt audit passes (\texttt{rendered\_prompt\_audit\_passed=True}). We ran official \texttt{bfcl-eval==2026.3.23} in an isolated Python 3.11 environment. It agreed with our checker on all \BfclParityN{} samples, including all $476$ test gold samples and all $476$ perturbed predictions, with $0$ disagreements.
+
+\paragraph{QAT protocols.}
+Both AR+GBNF QAT and PSD QAT unfreeze all backbone parameters in Stage-3C, whereas BF16 and PTQ models use LoRA ($r=32$, $\alpha=64$). The experiments use three protocol variants.
+\begin{itemize}
+  \item Unfloored baseline, for 4B MCP, 4B GUI, and Official BFCL~v4: \texttt{margin\_mode=\allowbreak boundary}, \texttt{bf16\_sr\_\allowbreak full} with \texttt{gc\_3c\_\allowbreak only} at 4B, and unfloored QAT (\texttt{lr=1.5e-5}, $T=1.0$).
+  \item Floor-protected protocol, for 0.3B MCP (3 seeds), 0.3B GUI, the 0.3B ablations, and the 4B MCP AR+GBNF QAT control: \texttt{margin\_mode=\allowbreak boundary}, an anti-overfit Stage-3C (\texttt{epochs\_3c=1}, \texttt{lr=5e-6}, $T=2.0$, mid-epoch $0.5$-epoch checkpointing, a PTQ validation floor for both PSD and AR QAT), and calibration clamping at $t_{\min}\ge 0.5$.
+  \item Official BFCL~v4 Stage-2 budget alignment, for the 0.3B S2-aligned PSD with its 8-epoch AR control and for the symmetric 4B 6-epoch study: PSD's Stage-3B argument budget (\texttt{epochs\_3b=5}, \texttt{lr\_3b\_lora=1.5e-4}, $\lambda_{\text{ar}}=1.0$ at 0.3B; \texttt{epochs\_3b=4} at 4B) and the floor-protected Stage-3C settings ($T=2.0$, \texttt{ar\_gt\_weight=0.50}, \texttt{ptq\_valid\_floor}) are applied symmetrically to PSD and AR QAT.
+\end{itemize}
+
+\paragraph{Latency and calibration.}
+Core 3-slice latencies cover (a)~\texttt{exec\_matched\_catalog}, (b)~\texttt{abstain\_early\_exit}, and (c)~\texttt{overall\_natural}. Out-of-fold temperature scaling uses a 241-point log-spaced grid. The grid spans $T\in[0.05, 10.0]$ in the unfloored QAT baseline and $T\in[0.5, 10.0]$ with $T\ge 1.0$ when validation accuracy is 100\% in the floor-protected protocol. Within \texttt{PointerSelectionPolicy}, coarse validation-only grids (\texttt{gap\_grid} and \texttt{fill\_floor\_grid} with $0.05$ steps, \texttt{action\_offset\_grid} $\in[-0.05,+0.05]$) and \texttt{protect\_distinct\_room\_groups=true} improve multi-slot exactness without hurting single-slot recall.
+
+\section{Extended Results}
+\label{app:results}
+
+\subsection{Diagnosis, Benchmark \#1, and the full cross-domain matrix}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig_diagnosis.pdf}
+  \caption{Empirical motivation on Benchmark~\#1 (\texttt{eval\_120}, real packed 4-bit Apple MLX, values from Table~\ref{tab:diagnosis-r2}). (a)~BF16 $\to$ 4-bit PTQ on MNN-Pocket-0.3B: unconstrained AR entity hallucination triples (\RTwoArBfHalluc{} $\to$ \RTwoArFourBitHalluc{}) and 3-seed flips rise by $15.8$~pp, whereas a bilinear pointer head keeps \RTwoPtrFourBitAcc{} Stage-1 entity accuracy with $0.00\%$ hallucination. (b)~Error breakdown under 4-bit PTQ: dynamic Trie masking removes hallucination ($0.0\%$) but leaves near-neighbor sibling confusion (\RTwoQwenSixBTrieNnShare{}, \RTwoQwenSixBTrieNnCount{}/13 on Qwen3-0.6B + Trie) and permutation flips (\RTwoQwenSixBTrieFlip{}).}
+  \label{fig:diagnosis}
+\end{figure}
+
+\input{tables/tab_main_home}
+\input{tables/tab_main_cross_domain}
+
+\subsection{Latency}
+
+\input{tables/tab_latency_3slice}
+\input{tables/tab_xgrammar_and_mlx_latency}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig3_latency_3slice.pdf}
+  \caption{Synchronized 3-slice warm E2E p50 latency on identical A100-40GB hardware for W4A16 QAT models (pure-Python masking reference). (a)~\texttt{exec\_matched\_catalog} (100\% execution, Stage-2 $>0$~ms): PSD is faster by \GuiZeroThreeExecWarmSpd{} (0.3B) and \GuiFourBExecWarmSpd{} (4B) on short-argument GUI, with $4.0\times$ fewer Stage-2 tokens (\GuiFourBPsdExecTok{} vs.\ \GuiFourBArExecTok{}), by $1.13\times$ on 4B MCP, and by $1.03\times$ (4B) and $1.21\times$ (0.3B) on long-JSON BFCL~v4. On 0.3B MCP it is slightly slower ($0.97\times$). (b)~\texttt{abstain\_early\_exit}: the exit with no decoded tokens gives a $3.05\times$--$3.42\times$ speedup in all six cells.}
+  \label{fig:latency-3slice}
+\end{figure}
+
+\subsection{Official BFCL~v4 and Stage-2 calibration}
+
+\input{tables/tab_official_bfcl}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig4_official_bfcl.pdf}
+  \caption{Official BFCL~v4 attribution on the leak-free test split ($N_{\text{test}}=476$, $100.00\%$ parity with \texttt{bfcl-eval==2026.3.23}; Table~\ref{tab:official-bfcl} has the Stage-2 budget-aligned and symmetric floor-protected rows). (a)~AST trajectories from BF16 to W4A16 PTQ to W4A16 QAT, including the 4-epoch AR+GBNF PTQ rows (\BfclZeroThreeArPtqAst{} and \BfclFourBArPtqAst{}). (b)~Subset breakdown at 4B with matched Stage-1 raw ID (\BfclFourBPsdQatRawId{} vs.\ \BfclFourBArBfRawId{} in BF16).}
+  \label{fig:official-bfcl}
+\end{figure}
+
+\input{tables/tab_stage2_calibration}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig7_calibration_and_breakeven.pdf}
+  \caption{Stage-2 joint calibration and cross-hardware latency break-even. (a)~Adding the Stage-2 token likelihood, without retraining, to 4B BFCL~v4 PSD QAT cuts the within-PSD ECE by \CalFourBEceDrop{} (\CalFourBNoneEce{} $\to$ \CalFourBSeqProdEce{}, Err@0.9 \CalFourBNoneErrZeroNine{} $\to$ \CalFourBSeqProdErrZeroNine{}, Cov@$\le$5\% \CalFourBNoneCovFive{} $\to$ \CalFourBSeqProdCovFive{}), while \texttt{geom\_mean} is better on the stricter Cov@$\le$1\% tail (\CalFourBGeomCovOne{} vs.\ \CalFourBSeqProdCovOne{}). (b)~Break-even of PSD against AR on an A100 at 4B (\texttt{xgrammar 0.2.9}, break-even 2.3 saved tokens; \XgrMcpSpd{} MCP, \XgrGuiSpd{} GUI, \XgrAbsSpd{} Abstain) and on an Apple M2 Ultra at 0.3B with 4-bit MLX (break-even $\sim 5$--$6$ saved tokens; \MlxFourBitParSpd{} on parallel execution).}
+  \label{fig:cal-be}
+\end{figure}
+
+\section{Prefix-Key Experiments and Edge Notes}
+\label{app:prefix}
+
+\input{tables/tab_prefix_key_transition}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig5_prefix_key_transition.pdf}
+  \caption{$O(N)$ suffix versus $O(1)$ prefix keys on real 4-bit C++ MNN (MNN-Pocket-0.3B, anonymized aggregates from an edge home-automation runtime). (a)~Latency scaling: moving the keys into the cached prefix reduces warm Stage-1 tokens to a constant 30 and gives a \PkVThreeElevenBSpd{} Stage-1 speedup at $N=60$ (\PkVThreeNineSOneSixty{} $\to$ \PkVThreeElevenBSOneSixty{}). (b)~Phase transition and Cartesian-product superposition: single-slot accuracy stays intact ($99.5\% \to 99.0\%$--$99.2\%$), whereas heterogeneous 3--4 device commands (\texttt{M2/multi\_hetero}) collapse ($100\% \to 28\%$--$56\%$) because all $O(1)$ false positives come from diagonal cross-product mis-binding.}
+  \label{fig:prefix-key-transition}
+\end{figure}
+
+\paragraph{Why cross-attention does not fix the collapse.}
+To break single-query superposition while keeping the constant 30-token forward pass, the $O(1)$ prefix cross-attention variants attach a cross-attention head ($4.22$~MB FP32, $2.26$--$2.41$~ms CPU overhead) that attends from the cached prefix keys to the 30-token suffix hidden states over the frozen W4A16 $O(1)$ prefix bilinear backbone.
+
+\emph{Dead-GELU collapse (unnormalized).} Without QK normalization, raw attention dot products grow to \PkDeadGeluMaxScore{} (median \texttt{max\_sim} $+53.43$). The $95\%$-negative BCE updates then push all 64 MLP units negative (\texttt{pre\_gelu} $\in[-49.19,-4.35]$, $0.0\%$ active, constant output $\Delta=-0.0108$). The apparent gain to \PkVThreeElevenEvalPct{} ($479/500$, \texttt{M2/multi\_hetero} $14/25=56\%$) came entirely from multi-slot loss reweighting ($w=2.5$) on the warm-started bilinear branch.
+
+\emph{Residual BCE suppression (QK-RMSNorm).} QK-RMSNorm with feature normalization ($H=8$ heads) removes the score explosion (\PkDeadGeluMaxScore{} $\to$ \PkNormMaxScore{}) and gives a \PkVThreeElevenBSpd{} Stage-1 and \PkVThreeElevenBEtwoESpd{} E2E speedup at $N=60$ (\PkVThreeElevenBSOneSixty{} and \PkVThreeElevenBEtwoESixty{}), with $0.0\%$ MLX--MNN parity gap on all 10 modules (\PkVThreeElevenBEvalPct{}, \texttt{Real40} $39/40=97.5\%$). The warm bilinear head, however, has a base logit magnitude ($9.16$) that already solves $97.1\%$ of slots, and this suppresses the cross-attention residual (\texttt{pre\_gelu\_pos} $=$ \PkVThreeElevenBPreGeluPos{}, \texttt{ca\_delta\_std} $=0.0030$). All $9/9$ ($100\%$) remaining \texttt{M2/multi\_hetero} false positives are same-room Cartesian cross-products. Closing the gap requires unfreezing backbone LoRA jointly with non-dying cross-attention instead of sweeping heads on a frozen backbone.
+
+\paragraph{Edge-systems notes.}
+Two practical findings came from multi-service edge deployments on low-power 4C/4T x86\_64 nodes (Intel N100). First, compiling pure-CPU MNN with CPUID-gated 256-bit VEX AVX-VNNI (\texttt{vpdpbusd}, with no EVEX or ZMM instructions that could raise \texttt{SIGILL}) cuts pure-CPU GEMM latency by $\sim 27$--$30\%$ compared with AVX2+FMA. Second, co-locating a multi-threaded \texttt{sherpa-onnx} ASR with the default ONNX Runtime \texttt{EigenThreadPool} busy-spinning (\texttt{allow\_spinning=1}) slows the turns right after control-model calls by \PkEdgeOrtSlowdown{} ($974.8\to 2{,}304.6$~ms). Pinning the ASR to one thread (\texttt{EDGE\_ASR\_THREADS=1}, \texttt{Nice=5}) removes the slowdown ($998$--$1{,}152$~ms).
+
+\section{Ablation Table and Figure}
+\label{app:ablations}
+
+\input{tables/tab_ablations}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig6_ablations_stabilized.pdf}
+  \caption{(a)~0.3B counterfactual and shuffle ablation on GUI ($K=36$, BF16, unified \texttt{margin\_mode=boundary}). Removing the 25\% counterfactual deletion pairs lowers abstention from $100\%$ to \AblAFourCfOffAbstain{} (\AblAFourCfDrop{} E2E). Disabling the per-epoch re-shuffle on pre-randomized synthetic catalogs raises E2E to \AblAFourShufOffEtwoE{} with a \AblAFourShufOffFlip{} flip rate. (b)~Unfloored QAT baseline (hollow gray) against floor-protected QAT (filled) on 0.3B MCP ($K=32$). The Stage-3C safeguards lift AR+GBNF QAT from \McpPreFixArQatEtwoE{} to \McpZeroThreeArQatEtwoE{} (\McpPlanAArQatGain{}) and PSD QAT from \McpPreFixPsdQatEtwoE{} to \McpZeroThreePsdQatEtwoE{} (\McpPlanAPsdQatGain{}).}
+  \label{fig:ablations-stabilized}
+\end{figure}
+
+\paragraph{Sentinel labels.}
+Early long-catalog MCP probes ($K=32$, $L\approx 1{,}250$ tokens) showed that bare numeric sentinels suffer from 2-hop RoPE smearing, which collapsed unseen \texttt{exec\_top1} accuracy below $20\%$. Adding escaped lexical labels inside \texttt{<|box\_start|>\#i id [label]<|box\_end|>} raised it above $85\%$ while keeping warm-prefix caching bit-identical.

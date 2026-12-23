@@ -100,6 +100,6 @@ python3 /tmp/MNN/transformers/llm/export/llmexport.py \
 Ship **Apple MLX packed 4-bit (`bits=4, group_size=64, mode="affine"`)** as the primary turnkey edge release (`mnn-pocket-0.3b-mcp-psd-mlx-4bit`) because it:
 1. Matches PSD's Stage-3C W4A16 affine quantization grid to `< 1e-8`,
 2. Runs end-to-end on Apple Silicon Metal GPU with **zero PyTorch dependency**, and
-3. Is 100% locally verified on the full `N=600` (`K=32`) unseen-server MCP benchmark.
+3. Is 100% locally verified on the full `N=600` (`K=32`) server-name-disjoint MCP benchmark.
 
 Defer GGUF and MNN artifact uploads until dedicated C++ `libllama` / `MNN::Transformer::Llm` dual-head harnesses are implemented and end-to-end parity-tested on `N=600`.

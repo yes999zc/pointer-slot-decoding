@@ -1,8 +1,3 @@
-% Verified bibliography for Pointer-Slot Decoding (PSD).
-% Every arXiv ID, title, author list, and publication year below was audited
-% against the live arXiv API (export.arxiv.org) and/or official proceedings
-% metadata on 2026-12-16, 2026-12-20, and 2026-12-22. See paper/CITATION_AUDIT.md for the full audit log.
-
 % =============================================================================
 % Foundational Methods & Benchmarks
 % =============================================================================
@@ -28,11 +23,11 @@
   primaryClass={cs.LG}
 }
 
-@article{dong2024xgrammar,
+@inproceedings{dong2024xgrammar,
   title={{XGrammar}: Flexible and Efficient Structured Generation Engine for Large Language Models},
   author={Dong, Yixin and Ruan, Charlie F. and Cai, Yaxing and Lai, Ruihang and Xu, Ziyi and Zhao, Yilong and Chen, Tianqi},
-  journal={arXiv preprint arXiv:2411.15100},
-  year={2024},
+  booktitle={Proceedings of Machine Learning and Systems (MLSys)},
+  year={2025},
   eprint={2411.15100},
   archivePrefix={arXiv},
   primaryClass={cs.CL}
@@ -59,15 +54,6 @@
   archivePrefix={arXiv}
 }
 
-@article{fastmodels2026,
-  title={Fast Models, Slow Evidence: A Paired and Self-Audited Evaluation of {System-1} Decision Models for {LLM} Agent Harnesses},
-  author={Li, Jiawei},
-  journal={arXiv preprint arXiv:2610.02267},
-  year={2026},
-  eprint={2610.02267},
-  archivePrefix={arXiv}
-}
-
 @article{decisionmodels2026,
   title={Decision Models: An Introduction and Capability Evaluation},
   author={Zhang, Rongtao and Qi, Mingjing},
@@ -91,8 +77,9 @@
   author={{Google DeepMind}},
   year={2026},
   month={December},
-  howpublished={Google AI Studio / Gemini API Documentation and Release Notes},
-  note={Industrial software/API release; no arXiv preprint. Evaluates typed decision questions (\texttt{noul}, \texttt{choice}, \texttt{score}) with zero output tokens in a single prefill pass}
+  howpublished={Google AI Studio documentation},
+  url={https://aistudio.google.com/docs/decisions-api},
+  note={Industrial API release, no arXiv preprint. Evaluates typed decision questions (\texttt{noul}, \texttt{choice}, \texttt{score}) in a single prefill pass with no output tokens}
 }
 
 @misc{jaredpalmer2026kev,
@@ -108,8 +95,9 @@
   author={{Cloudflare}},
   year={2026},
   month={October},
-  howpublished={\url{https://blog.cloudflare.com/clef-decision-models/} and \url{https://blog.cloudflare.com/clef-faster-cheaper-multimodal/}},
-  note={Industrial Apache-2.0 open-weight decision model releases on Hugging Face (\texttt{Cloudflare/clef}, \texttt{Cloudflare/clef-flash}, \texttt{Cloudflare/clef-omni}); no arXiv preprint}
+  howpublished={Cloudflare Blog},
+  url={https://blog.cloudflare.com/clef-decision-models/},
+  note={Apache-2.0 open-weight releases on Hugging Face (\texttt{Cloudflare/clef}, \texttt{Cloudflare/clef-flash}, \texttt{Cloudflare/clef-omni}), no arXiv preprint. Companion post: \url{https://blog.cloudflare.com/clef-faster-cheaper-multimodal/}}
 }
 
 % =============================================================================
@@ -134,10 +122,12 @@
   archivePrefix={arXiv}
 }
 
-@article{dccd2026,
+@inproceedings{dccd2026,
   title={The Hidden Cost of Structured Generation in {LLMs}: Draft-Conditioned Constrained Decoding},
   author={Reddy, Avinash and Walker, Thayne T. and Ide, James S. and Bedi, Amrit Singh},
-  journal={arXiv preprint arXiv:2603.03305},
+  booktitle={Proceedings of the 43rd International Conference on Machine Learning (ICML)},
+  series={Proceedings of Machine Learning Research},
+  volume={306},
   year={2026},
   eprint={2603.03305},
   archivePrefix={arXiv}
@@ -161,10 +151,10 @@
   archivePrefix={arXiv}
 }
 
-@article{simpletool2026,
+@inproceedings{simpletool2026,
   title={{SimpleTool}: Parallel Decoding for Real-Time {LLM} Function Calling},
   author={Shi, Xiaoxin and Wan, Jiaxin and Dong, Linkang and Jiang, Wei and Liu, Yue and Huang, Zengfeng},
-  journal={arXiv preprint arXiv:2603.00030},
+  booktitle={Proceedings of the 43rd International Conference on Machine Learning (ICML)},
   year={2026},
   eprint={2603.00030},
   archivePrefix={arXiv}
@@ -183,15 +173,6 @@
   archivePrefix={arXiv}
 }
 
-@article{toolprune2026,
-  title={{Tool-Prune}: Calibrated Schema Pruning, Sub-Millisecond Offline Quantized Retrieval, and Confidence-Gated Tool Routing for {AI} Agents},
-  author={HM, Hemanth},
-  journal={arXiv preprint arXiv:2612.12523},
-  year={2026},
-  eprint={2612.12523},
-  archivePrefix={arXiv}
-}
-
 @article{ucci2026,
   title={{UCCI}: Calibrated Uncertainty for Cost-Optimal {LLM} Cascade Routing},
   author={Kotte, Varun},
@@ -201,19 +182,22 @@
   archivePrefix={arXiv}
 }
 
-@article{mice2025,
+@inproceedings{mice2025,
   title={{MICE} for {CATs}: Model-Internal Confidence Estimation for Calibrating Agents with Tools},
   author={Subramani, Nishant and Eisner, Jason and Svegliato, Justin and Van Durme, Benjamin and Su, Yu and Thomson, Sam},
-  journal={arXiv preprint arXiv:2504.20168},
+  booktitle={Proceedings of NAACL 2025 (Volume 1: Long Papers)},
+  pages={12362--12375},
+  doi={10.18653/v1/2025.naacl-long.615},
+  url={https://aclanthology.org/2025.naacl-long.615/},
   year={2025},
   eprint={2504.20168},
   archivePrefix={arXiv}
 }
 
-@article{prefillrouting2026,
+@inproceedings{prefillrouting2026,
   title={{LLM Router}: Rethinking Routing with Prefill Activations},
   author={Varshney, Tanay and Surla, Annie and Xu, Michelle and Krishnan, Gomathy Venkata and Jeblick, Maximilian and Austin, David and Vaidya, Neal and Onofrio, Davide},
-  journal={arXiv preprint arXiv:2603.20895},
+  booktitle={Conference on Language Modeling (COLM)},
   year={2026},
   eprint={2603.20895},
   archivePrefix={arXiv}
@@ -273,7 +257,7 @@
 }
 
 % =============================================================================
-% v1.2.1 Live-Verified 2023--Dec 2026 Anchor Citations (Audited 2026-12-22)
+% Additional Anchor Citations
 % =============================================================================
 
 @article{sharedkvbt2026,
@@ -402,11 +386,11 @@
   archivePrefix={arXiv}
 }
 
-@article{feng2024binding,
+@inproceedings{feng2024binding,
   title={How do Language Models Bind Entities in Context?},
   author={Feng, Jiahai and Steinhardt, Jacob},
-  journal={arXiv preprint arXiv:2310.17191},
-  year={2023},
+  booktitle={International Conference on Learning Representations (ICLR)},
+  year={2024},
   eprint={2310.17191},
   archivePrefix={arXiv}
 }

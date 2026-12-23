@@ -23,7 +23,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230F766E'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='20' fill='%23FFFFFF'%3EP%3C/text%3E%3C/svg%3E">
   <meta name="description" content="Pointer-Slot Decoding (PSD): Unified single-backbone, single-KV structured execution for LLM agents across 0.3B and 4B scales with zero-token early exit and real 4-bit edge validation.">
   <meta property="og:title" content="Pointer-Slot Decoding (PSD)">
-  <meta property="og:description" content="Unified Single-Backbone, Single-KV Structured Execution for LLM Agents (v1.2.1, CONG ZHANG).">
+  <meta property="og:description" content="Unified Single-Backbone, Single-KV Structured Execution for LLM Agents (v1.2.2, CONG ZHANG).">
   <meta property="og:type" content="article">
   <meta property="og:image" content="https://psd.bakeyzhang.dev/assets/fig1_architecture.png">
   <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
@@ -1042,7 +1042,7 @@
       line-height: 1.5;
     }
 
-    /* Citation + Endorsement Layout */
+    /* Citation + Archive Layout */
     .cite-grid {
       display: grid;
       grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
@@ -1110,7 +1110,7 @@
       line-height: 1.62;
     }
 
-    .endorsement-card {
+    .archive-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
@@ -1118,20 +1118,20 @@
       display: grid;
       gap: 0.8rem;
     }
-    .endorsement-card h3 {
+    .archive-card h3 {
       margin: 0;
       font-family: var(--font-serif);
       font-size: 1.22rem;
       font-weight: 600;
       color: var(--ink);
     }
-    .endorsement-card p {
+    .archive-card p {
       margin: 0;
       font-size: 0.895rem;
       color: var(--ink-secondary);
       line-height: 1.6;
     }
-    .endorsement-actions {
+    .archive-actions {
       display: flex;
       flex-wrap: wrap;
       gap: 0.55rem;
@@ -1539,7 +1539,7 @@
     <div class="container topbar-inner">
       <a class="wordmark" href="#top" aria-label="Pointer-Slot Decoding Home">
         <span>PSD</span>
-        <span class="wordmark-tag">v1.2.1</span>
+        <span class="wordmark-tag">v1.2.2</span>
       </a>
 
       <nav class="nav-links" aria-label="Primary sections">
@@ -1575,7 +1575,7 @@
       <div class="container">
         <div class="hero-meta-row">
           <div class="hero-meta">
-            <span>v1.2.1</span>
+            <span>v1.2.2</span>
             <span aria-hidden="true">·</span>
             <span data-en>December 2026</span>
             <span data-zh>2026 年 12 月</span>
@@ -1606,22 +1606,22 @@
         </div>
 
         <div class="action-row">
-          <a class="pill pill-primary" href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.1/paper_en.pdf" target="_blank" rel="noopener">
+          <a class="pill pill-primary" href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.2/paper_en.pdf" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
               <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>
             </svg>
-            <span data-en>Paper PDF (v1.2.1)</span>
-            <span data-zh>论文 PDF (v1.2.1)</span>
+            <span data-en>Paper PDF (v1.2.2)</span>
+            <span data-zh>论文 PDF (v1.2.2)</span>
           </a>
 
-          <a class="pill" href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.1/paper_zh.pdf" target="_blank" rel="noopener">
+          <a class="pill" href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.2/paper_zh.pdf" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
               <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>
             </svg>
-            <span data-en>Chinese PDF (v1.2.1)</span>
-            <span data-zh>中文版 PDF (v1.2.1)</span>
+            <span data-en>Chinese PDF (v1.2.2)</span>
+            <span data-zh>中文版 PDF (v1.2.2)</span>
           </a>
 
           <a class="pill" href="https://doi.org/10.5281/zenodo.25436807" target="_blank" rel="noopener">
@@ -1667,18 +1667,6 @@
             <span data-en>ModelScope · 0.3B Weights</span>
             <span data-zh>ModelScope · 0.3B 权重</span>
           </a>
-
-          <a class="pill pill-status" href="#endorsement">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
-              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-            </svg>
-            <span>arXiv</span>
-            <span class="pill-status-tag is-blue">
-              <span data-en>Preprint In Progress · Endorsement Welcome</span>
-              <span data-zh>预印本投稿中 · 欢迎背书</span>
-            </span>
-          </a>
         </div>
 
         <!-- 4-KPI Architectural Ledger Strip -->
@@ -1690,8 +1678,8 @@
               <span data-zh>4B MCP W4A16 QAT（翻转率降 3.18×）</span>
             </div>
             <div class="kpi-sub">
-              <span data-en>vs. 95.17% Plan-A AR QAT · 0.3B 3-seed Non-Esc +3.27 pp, 1.49× lower flips</span>
-              <span data-zh>对比 95.17% Plan-A AR QAT · 0.3B 3-Seed 非升级 +3.27 pp，翻转降 1.49×</span>
+              <span data-en>vs. 95.17% floor-protected AR QAT (p=0.0712 dir.) · 0.3B 3-seed Non-Esc +3.27 pp, 1.49× lower flips</span>
+              <span data-zh>对比 95.17% floor-protected AR QAT（p=0.0712 方向占优）· 0.3B 3-Seed 非升级 +3.27 pp，翻转降 1.49×</span>
             </div>
           </div>
 
@@ -1825,12 +1813,12 @@
             <div data-en>
               <p>Structured execution in LLM agents—grounding user intents to exact tools, devices, or UI controls from dynamic catalogs and emitting valid arguments—currently splits into two incomplete paradigms. <em>Prefill-only decision models</em> (e.g., Gemini Decision 2, Kev, Clef, GUI-JEV) score bounded options in a single pass with zero output tokens, yet cannot emit free-form JSON arguments or heterogeneous multi-target chains. Conversely, <em>autoregressive constrained decoding</em> (e.g., XGrammar, PTC-Decoder, FACT) guarantees syntax, yet incurs a constraint tax on small models, near-neighbor prefix confusion, catalog-permutation instability, and a 3× unconstrained hallucination surge (<code>3.33% → 10.00%</code>) under 4-bit post-training quantization (PTQ) at 0.3B scale.</p>
               <p>We formalize <strong>Pointer-Slot Decoding (PSD)</strong>, a unified single-backbone, single-KV execution architecture built on standard causal self-attention with zero custom 2D masks and zero vocabulary expansion. Stage 1 appends labeled option sentinels ahead of a routing token over a cacheable catalog prefix, feeding lightweight FP32 unit-RMSNorm multi-label pointer and boundary-margin (Δ<sub>bnd</sub>) cascade heads (<code>2.04 MB</code> at 0.3B; <code>5.90 MB</code> [<code>0.0367%</code>] at 4B). On <code>abstain</code>/<code>escalate</code>, inference terminates with zero decoded tokens; on <code>exec</code>, Stage 2 deterministically pins chosen slot IDs inside the exact same KV cache and decodes only compact grammar-constrained arguments.</p>
-              <p>Across four zero-leakage benchmarks spanning a 13.3× parameter range (0.3B and 4B on identical <code>NVIDIA A100-SXM4-40GB</code> hardware, plus standalone pure-MLX packed 4-bit and C++ MNN edge runtimes), <strong>v1.2</strong> hardens every claim with matched controls: (1) on <code>K=32</code> MCP, 3-seed 0.3B QAT shows an overall E2E tie (<code>71.78±6.02%</code> vs. <code>72.00±6.44%</code>) while PSD leads Non-Esc (<code>78.95%</code> vs. <code>75.68%</code>), Tool-ID (<code>82.67%</code> vs. <code>77.78%</code>), Abstain (<code>98.44%</code> vs. <code>79.11%</code>), and cuts 3-seed flips by <code>1.49×</code> (<code>−33.1%</code>), while 4B PSD QAT reaches <code>97.17%</code> vs. matched Plan-A 4B AR QAT <code>95.17%</code> (<code>+2.00 pp</code>, <code>3.18×</code> lower flips); (2) against compiled C++ <code>xgrammar==0.2.9</code>, PSD achieves <code>1.21×</code> MCP, <code>2.03×</code> GUI, and <code>3.52×</code> abstain warm speedups (<code>2.31–2.33</code>-tok break-even on A100; <code>~5–6</code>-tok break-even and <code>1.10×</code> parallel speedup on real 4-bit Apple M2 Ultra MLX with a <code>169.15 MiB</code> zero-PyTorch bundle); (3) zero-CU Stage-2 sequence-likelihood calibration cuts within-PSD BFCL ECE by <code>7.46×</code> (<code>0.3431 → 0.0460</code>); and (4) we candidly quantify both remaining boundaries: small-<code>K</code> nested-JSON Official BFCL v4 (where budget-aligned 4B PSD QAT reaches <code>60.08%</code>, still <code>−4.84/−5.47 pp</code> behind canonical 4-ep AR <code>64.92%/65.55%</code>) and the <em>O(N)</em>-suffix vs. <em>O(1)</em>-prefix-key Cartesian-product superposition phase transition.</p>
+              <p>Across four zero-leakage benchmarks spanning a 13.3× parameter range (0.3B and 4B on identical <code>NVIDIA A100-SXM4-40GB</code> hardware, plus standalone pure-MLX packed 4-bit and C++ MNN edge runtimes), the paper adds matched controls: (1) on <code>K=32</code> MCP, 3-seed 0.3B QAT shows an overall E2E tie (<code>71.78±6.02%</code> vs. <code>72.00±6.44%</code>) while PSD leads Non-Esc (<code>78.95%</code> vs. <code>75.68%</code>), Tool-ID (<code>82.67%</code> vs. <code>77.78%</code>), Abstain (<code>98.44%</code> vs. <code>79.11%</code>), and cuts 3-seed flips by <code>1.49×</code> (<code>−33.1%</code>), while 4B PSD QAT reaches <code>97.17%</code> vs. matched floor-protected 4B AR QAT <code>95.17%</code> (directional <code>+2.00 pp</code>, <code>p=0.0712</code>; significantly leading <code>3.18×</code> lower flips and <code>+16.00 pp</code> abstention); (2) against compiled C++ <code>xgrammar==0.2.9</code>, PSD achieves <code>1.21×</code> MCP, <code>2.03×</code> GUI, and <code>3.52×</code> abstain warm speedups (<code>2.31–2.33</code>-tok break-even on A100; <code>~5–6</code>-tok break-even and <code>1.10×</code> parallel speedup on real 4-bit Apple M2 Ultra MLX with a <code>169.15 MiB</code> zero-PyTorch bundle); (3) training-free Stage-2 sequence-likelihood calibration cuts within-PSD BFCL ECE by <code>7.46×</code> (<code>0.3431 → 0.0460</code>); and (4) we quantify both remaining boundaries: small-<code>K</code> nested-JSON Official BFCL v4 (where budget-aligned 4B PSD QAT reaches <code>60.08%</code>, still <code>4.84/5.47 pp</code> behind canonical 4-ep AR <code>64.92%/65.55%</code>) and the <em>O(N)</em>-suffix vs. <em>O(1)</em>-prefix-key Cartesian-product superposition phase transition.</p>
             </div>
             <div data-zh>
               <p>大语言模型智能体（LLM Agents）中的结构化执行——即将用户意图精准锚定到动态目录中的工具、设备或界面控件并输出合法参数——目前分裂为两种各自不完整的范式。<em>仅预填充决策模型</em>（如 Gemini Decision 2、Kev、Clef、GUI-JEV）在单次预填充中以零生成 token 完成有限选项打分，却无法输出自由形态 JSON 参数或异构多目标调用链；<em>自回归受限解码</em>（如 XGrammar、PTC-Decoder、FACT）虽能保证语法合法性，却在小模型上引发约束税、近邻前缀混淆、目录排列不稳定性，并在 0.3B 规模下因 4-bit PTQ 导致无约束幻觉激增 3 倍（<code>3.33% → 10.00%</code>）。</p>
               <p>本文提出<strong>指针-槽位解码（Pointer-Slot Decoding, PSD）</strong>，一种基于标准因果自注意力、零自定义 2D 掩码、零词表扩展的单骨干、单 KV 缓存统一执行架构。阶段 1 在可缓存目录前缀之后追加带标签选项哨兵与路由 token，送入轻量级 FP32 单位 RMSNorm 多标签指针头与边界间隔（Δ<sub>bnd</sub>）级联门（0.3B 仅 <code>2.04 MB</code>；4B 仅 <code>5.90 MB</code> [<code>0.0367%</code>]）。在 <code>abstain</code>/<code>escalate</code> 时以零生成 token 早退；在 <code>exec</code> 时，阶段 2 在同一 KV 缓存中确定性钉住选中槽位 ID，仅解码紧凑的语法受限参数。</p>
-              <p>在跨越 13.3× 参数规模的四个零泄露基准上（0.3B 与 4B 同机 <code>NVIDIA A100-SXM4-40GB</code>，辅以独立纯 MLX 真实 4-bit 与 C++ MNN 端侧实测），<strong>v1.2</strong> 全面补齐顶会级对照实验：（1）在 <code>K=32</code> MCP 上，0.3B 三随机种子 QAT 总体 E2E 持平（<code>71.78±6.02%</code> vs. <code>72.00±6.44%</code>），但 PSD 在非升级（<code>78.95%</code> vs. <code>75.68%</code>）、工具 ID（<code>82.67%</code> vs. <code>77.78%</code>）、拒答（<code>98.44%</code> vs. <code>79.11%</code>）占优且将翻转率压低 <code>1.49×</code>（<code>−33.1%</code>）；4B PSD QAT 达 <code>97.17%</code>，领先同构 Plan-A 4B AR QAT <code>95.17%</code>（<code>+2.00 pp</code>，翻转率降 <code>3.18×</code>）；（2）对照编译级 C++ <code>xgrammar==0.2.9</code>，PSD 实现 <code>1.21×</code> MCP、<code>2.03×</code> GUI 与 <code>3.52×</code> 拒答热提速（A100 盈亏平衡 <code>2.31–2.33</code> tok；纯 MLX 真实 4-bit M2 Ultra 端侧 <code>169.15 MiB</code> 零 PyTorch 包拐点约 <code>~5–6</code> tok、双工具并行快 <code>1.10×</code>）；（3）零成本阶段 2 序列似然校准将 PSD 内部 BFCL ECE 降低 <code>7.46×</code>（<code>0.3431 → 0.0460</code>）；（4）同时坦诚刻画小目录深嵌套官方 BFCL v4 边界（预算对齐后 4B PSD QAT 达 <code>60.08%</code>，仍较标准 4-ep AR <code>64.92%/65.55%</code> 差 <code>−4.84/−5.47 pp</code>）及 <em>O(N)</em>/<em>O(1)</em> 笛卡尔积叠加相变。</p>
+              <p>在跨越 13.3× 参数规模的四个零泄露基准上（0.3B 与 4B 同机 <code>NVIDIA A100-SXM4-40GB</code>，辅以独立纯 MLX 真实 4-bit 与 C++ MNN 端侧实测），补充了匹配的对照实验：（1）在 <code>K=32</code> MCP 上，0.3B 三随机种子 QAT 总体 E2E 持平（<code>71.78±6.02%</code> vs. <code>72.00±6.44%</code>），但 PSD 在非升级（<code>78.95%</code> vs. <code>75.68%</code>）、工具 ID（<code>82.67%</code> vs. <code>77.78%</code>）、拒答（<code>98.44%</code> vs. <code>79.11%</code>）占优且将翻转率压低 <code>1.49×</code>（<code>−33.1%</code>）；4B PSD QAT 达 <code>97.17%</code>，相对同构保底保护 4B AR QAT <code>95.17%</code> 呈方向占优（<code>+2.00 pp</code>，<code>p=0.0712</code>），且翻转率显著压低 <code>3.18×</code>、拒答领先 <code>+16.00 pp</code>；（2）对照编译级 C++ <code>xgrammar==0.2.9</code>，PSD 实现 <code>1.21×</code> MCP、<code>2.03×</code> GUI 与 <code>3.52×</code> 拒答热提速（A100 盈亏平衡 <code>2.31–2.33</code> tok；纯 MLX 真实 4-bit M2 Ultra 端侧 <code>169.15 MiB</code> 零 PyTorch 包拐点约 <code>~5–6</code> tok、双工具并行快 <code>1.10×</code>）；（3）零成本阶段 2 序列似然校准将 PSD 内部 BFCL ECE 降低 <code>7.46×</code>（<code>0.3431 → 0.0460</code>）；（4）同时给出小目录深嵌套官方 BFCL v4 边界（预算对齐后 4B PSD QAT 达 <code>60.08%</code>，仍较标准 4-ep AR <code>64.92%/65.55%</code> 差 <code>4.84/5.47 pp</code>）及 <em>O(N)</em>/<em>O(1)</em> 笛卡尔积叠加相变。</p>
             </div>
           </div>
 
@@ -1886,8 +1874,8 @@
               <span data-zh>核心基准实验结果</span>
             </h2>
             <p class="section-lead">
-              <span data-en>100% numeric parity with <code>paper/tables/*.tex</code> and <code>generated_macros.tex</code>. Zero out-of-catalog hallucination (<code>0.00%</code>) across every constrained and PSD row.</span>
-              <span data-zh>与论文 <code>paper/tables/*.tex</code> 及 <code>generated_macros.tex</code> 保持 100% 字节级数值一致。全部受限与 PSD 评测行均保持 <code>0.00%</code> 越界幻觉。</span>
+              <span data-en>100% numeric parity with <code>paper/tables/*.tex</code> and <code>generated_macros.tex</code>. Zero out-of-catalog hallucination (<code>0.00%</code>, structural by construction) across every constrained and PSD row.</span>
+              <span data-zh>与论文 <code>paper/tables/*.tex</code> 及 <code>generated_macros.tex</code> 保持 100% 字节级数值一致。全部受限与 PSD 评测行均保持 <code>0.00%</code> 目录外越界幻觉（构造性保证）。</span>
             </p>
           </div>
         </div>
@@ -1915,16 +1903,16 @@
         <div role="tabpanel" id="panel-03b" aria-labelledby="tab-03b" tabindex="0">
           <div class="panel-inner">
             <div class="badge-row">
-              <span class="badge badge-teal">MNN-Pocket-0.3B · Plan-A r2_fixed</span>
+              <span class="badge badge-teal">MNN-Pocket-0.3B · floor-protected</span>
               <span class="badge badge-vermilion">CUDA W4A16: simulated_bf16_fake_quant</span>
               <span class="badge badge-blue">Non-Esc N=540 + Overall N=600</span>
-              <span class="badge">A100-SXM4-40GB · Halluc. 0.00%</span>
+              <span class="badge">A100-SXM4-40GB · Out-of-Cat. Halluc. 0.00%</span>
             </div>
             <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-03b">
               <table class="data-table">
                 <caption id="cap-03b">
-                  <span data-en>Benchmark #2 (Unseen MCP Servers, K=32) and Benchmark #3 (Unseen GUI Apps, K=36) on MNN-Pocket-0.3B. Warm p50 latency in ms via torch.cuda.synchronize().</span>
-                  <span data-zh>基准 #2（未见 MCP 服务，K=32）与基准 #3（未见 GUI 应用，K=36），MNN-Pocket-0.3B 同机 A100-40GB 评测；热 p50 延迟单位为 ms。</span>
+                  <span data-en>Benchmark #2 (Server-Disjoint MCP, K=32; isomorphic tool families) and Benchmark #3 (Unseen GUI Apps, K=36) on MNN-Pocket-0.3B. Warm p50 latency in ms via torch.cuda.synchronize().</span>
+                  <span data-zh>基准 #2（服务名互斥 MCP，K=32；同构工具族）与基准 #3（未见 GUI 应用，K=36），MNN-Pocket-0.3B 同机 A100-40GB 评测；热 p50 延迟单位为 ms。</span>
                 </caption>
                 <thead>
                   <tr>
@@ -1941,7 +1929,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr class="group-row"><td colspan="10">Benchmark #2: Multi-Server MCP (K=32) — MNN-Pocket-0.3B (Plan-A r2_fixed)</td></tr>
+                  <tr class="group-row"><td colspan="10">Benchmark #2: Multi-Server MCP (K=32) — MNN-Pocket-0.3B (floor-protected)</td></tr>
                   <tr><th scope="row">AR+GBNF (BF16)</th><td>71.67%</td><td>78.89%</td><td>76.17%</td><td>81.28%</td><td>72.67%</td><td>17.72%</td><td>0.1981</td><td>1265.6</td><td>211.8</td></tr>
                   <tr><th scope="row">AR+GBNF (W4A16 PTQ†)</th><td>65.00%</td><td>72.22%</td><td>68.67%</td><td>67.69%</td><td>84.00%</td><td>15.06%</td><td>0.2637</td><td>1262.7</td><td>207.6</td></tr>
                   <tr><th scope="row">AR+GBNF (W4A16 QAT†)</th><td>65.00%</td><td>72.22%</td><td>68.67%</td><td>67.69%</td><td>84.00%</td><td>15.06%</td><td>0.2637</td><td>1267.5</td><td>207.5</td></tr>
@@ -1950,11 +1938,11 @@
                   <tr class="row-psd"><th scope="row">PSD (W4A16 PTQ†)</th><td>72.67%</td><td>80.74%</td><td>83.83%</td><td>73.85%</td><td>98.67%</td><td>9.39%</td><td>0.1743</td><td>1200.5</td><td>64.9</td></tr>
                   <tr class="row-psd"><th scope="row">PSD (W4A16 QAT†)</th><td class="best">75.50%</td><td>81.48%</td><td>84.00%</td><td>75.38%</td><td>97.33%</td><td>11.22%</td><td>0.1655</td><td>1312.5</td><td class="best">68.0 <span class="spd">(3.05×)</span></td></tr>
 
-                  <tr class="group-row"><td colspan="10">Phase 13 · 3-Seed Variance Study ({42, 43, 44}, N=1,800) — MCP 0.3B W4A16 QAT† (A100-40GB)</td></tr>
+                  <tr class="group-row"><td colspan="10">3-Seed Variance Study ({42, 43, 44}, N=1,800) — MCP 0.3B W4A16 QAT† (A100-40GB)</td></tr>
                   <tr><th scope="row">AR+GBNF QAT (3-Seed Mean±SD)</th><td>72.00±6.44%</td><td>75.68±3.34%</td><td>77.78±7.90%</td><td>—</td><td>79.11%</td><td>15.84%</td><td>—</td><td>—</td><td>—</td></tr>
                   <tr class="row-psd"><th scope="row">PSD QAT (3-Seed Mean±SD)</th><td>71.78±6.02%</td><td class="best">78.95±6.06%</td><td class="best">82.67±2.91%</td><td>—</td><td class="best">98.44%</td><td class="best">10.59% <span class="spd">(1.49×)</span></td><td>—</td><td>—</td><td>—</td></tr>
 
-                  <tr class="group-row"><td colspan="10">Benchmark #3: GUI Element Control (K=36) — MNN-Pocket-0.3B (Plan-A r2_fixed)</td></tr>
+                  <tr class="group-row"><td colspan="10">Benchmark #3: GUI Element Control (K=36) — MNN-Pocket-0.3B (floor-protected)</td></tr>
                   <tr><th scope="row">AR+GBNF (BF16)</th><td>80.50%</td><td>89.44%</td><td>81.17%</td><td>97.94%</td><td>98.00%</td><td>2.06%</td><td>0.1743</td><td>604.6</td><td>206.1</td></tr>
                   <tr><th scope="row">AR+GBNF (W4A16 PTQ†)</th><td>81.00%</td><td>90.00%</td><td>81.33%</td><td>98.77%</td><td>99.33%</td><td>2.17%</td><td>0.1503</td><td>627.1</td><td>207.9</td></tr>
                   <tr><th scope="row">AR+GBNF (W4A16 QAT†)</th><td>81.00%</td><td>90.00%</td><td>81.00%</td><td>98.35%</td><td>99.33%</td><td>2.50%</td><td>0.1689</td><td>611.0</td><td>209.0</td></tr>
@@ -1984,8 +1972,8 @@
             <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-4b">
               <table class="data-table">
                 <caption id="cap-4b">
-                  <span data-en>Benchmark #2 (Unseen MCP Servers, K=32) and Benchmark #3 (Unseen GUI Apps, K=36) on Qwen3-4B (A100-SXM4-40GB).</span>
-                  <span data-zh>基准 #2（未见 MCP 服务，K=32）与基准 #3（未见 GUI 应用，K=36），Qwen3-4B 同机 A100-40GB 评测。</span>
+                  <span data-en>Benchmark #2 (Server-Disjoint MCP, K=32; isomorphic tool families) and Benchmark #3 (Unseen GUI Apps, K=36) on Qwen3-4B (A100-SXM4-40GB).</span>
+                  <span data-zh>基准 #2（服务名互斥 MCP，K=32；同构工具族）与基准 #3（未见 GUI 应用，K=36），Qwen3-4B 同机 A100-40GB 评测。</span>
                 </caption>
                 <thead>
                   <tr>
@@ -2007,7 +1995,7 @@
                   <tr><th scope="row">AR+GBNF (BF16)</th><td class="best">97.67%</td><td>97.41%</td><td>97.67%</td><td>98.97%</td><td>93.33%</td><td>100.00%</td><td>3.06%</td><td>0.0138</td><td>1469.7</td><td>238.5</td></tr>
                   <tr><th scope="row">AR+GBNF (W4A16 PTQ†)</th><td>96.83%</td><td>96.48%</td><td>97.17%</td><td>98.21%</td><td>92.00%</td><td>100.00%</td><td>3.61%</td><td>0.0204</td><td>1452.8</td><td>236.8</td></tr>
                   <tr><th scope="row">AR+GBNF (W4A16 QAT unfloored†)</th><td>91.00%</td><td>90.00%</td><td>92.33%</td><td>97.69%</td><td>70.00%</td><td>100.00%</td><td>7.78%</td><td>0.0124</td><td>1454.7</td><td>239.3</td></tr>
-                  <tr><th scope="row">AR+GBNF (W4A16 QAT Plan-A†, Track 3)</th><td>95.17%</td><td>94.63%</td><td>95.83%</td><td class="best">98.72%</td><td>84.00%</td><td>100.00%</td><td>6.89%</td><td>0.0119</td><td>1445.6</td><td>235.5</td></tr>
+                  <tr><th scope="row">AR+GBNF (W4A16 QAT floor-protected†)</th><td>95.17%</td><td>94.63%</td><td>95.83%</td><td class="best">98.72%</td><td>84.00%</td><td>100.00%</td><td>6.89%</td><td>0.0119</td><td>1445.6</td><td>235.5</td></tr>
                   <tr><th scope="row">Pointer-Only (BF16)</th><td>32.00%</td><td>27.78%</td><td>97.00%</td><td>N/A</td><td>100.00%</td><td>70.00%</td><td>3.67%</td><td>0.6624</td><td>72.7</td><td>73.8</td></tr>
                   <tr class="row-psd"><th scope="row">PSD (BF16)</th><td>95.83%</td><td class="best">98.70%</td><td>97.00%</td><td>98.21%</td><td>100.00%</td><td>70.00%</td><td>3.17%</td><td>0.0251</td><td>1257.0</td><td>72.7</td></tr>
                   <tr class="row-psd"><th scope="row">PSD (W4A16 PTQ†)</th><td>96.17%</td><td>98.33%</td><td>97.33%</td><td>97.69%</td><td>100.00%</td><td>76.67%</td><td>3.78%</td><td>0.0283</td><td>1273.2</td><td>74.5</td></tr>
@@ -2025,8 +2013,8 @@
               </table>
             </div>
             <p class="table-footnote">
-              <span data-en><strong>4B MCP Track 3 Control &amp; 4B GUI Slice Transparency:</strong> Applying matched Plan-A anti-overfit guards to 4B <code>AR+GBNF QAT</code> recovers it from <code>91.00%</code> to <code>95.17%</code> (<code>94.63%</code> Non-Esc), leaving 4B <code>PSD QAT</code> ahead by <code>+2.00 pp</code> E2E (paired McNemar <code>p=0.0712</code>) with <code>3.18×</code> lower 3-seed flips (<code>2.17%</code> vs. <code>6.89%</code>) and <code>100.00%</code> vs. <code>84.00%</code> abstention, while 4B AR QAT leads Arg-EM (<code>98.72%</code> vs. <code>95.64%</code>, <code>p=0.0095</code>). On 4B GUI, <code>AR+GBNF QAT</code> leads overall E2E (<code>98.50%</code>) via <code>100.00%</code> 2-template <code>escalate</code> memorization, while <code>PSD QAT</code> achieves <strong>100.00% (540/540)</strong> Non-Esc, <strong>0.00%</strong> flips, <strong>0.0065</strong> ECE, and <code>2.03×</code> speedup even against compiled C++ <code>xgrammar==0.2.9</code> (<code>2.36×</code> vs. Python masking).</span>
-              <span data-zh><strong>4B MCP Track 3 公平对照与 4B GUI 切片说明：</strong> 为 4B <code>AR+GBNF QAT</code> 补齐同构 Plan-A 防过拟合护栏后其从 <code>91.00%</code> 回升至 <code>95.17%</code>（非升级 <code>94.63%</code>），4B <code>PSD QAT</code> 仍以 <code>97.17%</code> 领先 <code>+2.00 pp</code>（配对 McNemar <code>p=0.0712</code>）、3-Seed 翻转率低 <code>3.18×</code>（<code>2.17%</code> vs. <code>6.89%</code>）、拒答 <code>100.00%</code> vs. <code>84.00%</code>，而 AR QAT 在参数 EM 上占优（<code>98.72%</code> vs. <code>95.64%</code>，<code>p=0.0095</code>）。在 4B GUI 上，<code>AR+GBNF QAT</code> 靠合成 <code>escalate</code> 模板记忆领跑总体（<code>98.50%</code>），但 <code>PSD QAT</code> 在真实非升级切片取得 <strong>100.00% (540/540)</strong>、<strong>0.00%</strong> 翻转、<strong>0.0065</strong> ECE，即使对照编译级 C++ <code>xgrammar==0.2.9</code> 仍快 <code>2.03×</code>（对照 Python 掩码快 <code>2.36×</code>）。</span>
+              <span data-en><strong>4B MCP Floor-Protected Control &amp; 4B GUI Slice Transparency:</strong> Applying matched floor-protection guards to 4B <code>AR+GBNF QAT</code> recovers it from <code>91.00%</code> to <code>95.17%</code> (<code>94.63%</code> Non-Esc), giving 4B <code>PSD QAT</code> a directional <code>+2.00 pp</code> E2E edge (paired McNemar <code>p=0.0712</code>, not significant at <code>α=0.05</code>) while significantly leading 3-seed flips (<code>3.18×</code> lower, <code>2.17%</code> vs. <code>6.89%</code>), Tool-ID (<code>98.33%</code> vs. <code>95.83%</code>, <code>p=0.0101</code>), and abstention (<code>100.00%</code> vs. <code>84.00%</code>, <code>p&lt;1e-6</code>), whereas 4B AR QAT leads Arg-EM (<code>98.72%</code> vs. <code>95.64%</code>, <code>p=0.0095</code>). On 4B GUI, <code>AR+GBNF QAT</code> leads overall E2E (<code>98.50%</code>) via <code>100.00%</code> 2-template <code>escalate</code> memorization, while <code>PSD QAT</code> achieves <strong>100.00% (540/540)</strong> Non-Esc, <strong>0.00%</strong> flips, <strong>0.0065</strong> ECE, and <code>2.03×</code> speedup even against compiled C++ <code>xgrammar==0.2.9</code> (<code>2.36×</code> vs. Python masking).</span>
+              <span data-zh><strong>4B MCP 保底保护公平对照与 4B GUI 切片说明：</strong> 为 4B <code>AR+GBNF QAT</code> 补齐同构 保底保护护栏后其从 <code>91.00%</code> 回升至 <code>95.17%</code>（非升级 <code>94.63%</code>），4B <code>PSD QAT</code> 以 <code>97.17%</code> 呈 <code>+2.00 pp</code> 方向占优（配对 McNemar <code>p=0.0712</code>，未达 <code>α=0.05</code> 显著），并在 3-Seed 翻转率（低 <code>3.18×</code>，<code>2.17%</code> vs. <code>6.89%</code>）、工具 ID（<code>98.33%</code> vs. <code>95.83%</code>，<code>p=0.0101</code>）与拒答（<code>100.00%</code> vs. <code>84.00%</code>，<code>p&lt;1e-6</code>）上显著领先，而 AR QAT 在参数 EM 上占优（<code>98.72%</code> vs. <code>95.64%</code>，<code>p=0.0095</code>）。在 4B GUI 上，<code>AR+GBNF QAT</code> 靠合成 <code>escalate</code> 模板记忆领跑总体（<code>98.50%</code>），但 <code>PSD QAT</code> 在真实非升级切片取得 <strong>100.00% (540/540)</strong>、<strong>0.00%</strong> 翻转、<strong>0.0065</strong> ECE，即使对照编译级 C++ <code>xgrammar==0.2.9</code> 仍快 <code>2.03×</code>（对照 Python 掩码快 <code>2.36×</code>）。</span>
             </p>
           </div>
         </div>
@@ -2065,19 +2053,19 @@
                   <tr><th scope="row">PSD 4-bit PTQ</th><td>90.83%</td><td>94.17%</td><td>95.83%</td><td>0.00%</td><td>6.67%</td><td>0.0480</td><td>169.14</td><td>397.84 MB</td><td>52.62 ms</td></tr>
                   <tr class="row-psd"><th scope="row">PSD 4-bit Self-OPD QAT</th><td class="best">95.00%</td><td class="best">98.33%</td><td class="best">100.00%</td><td>0.00%</td><td class="best">0.00%‡</td><td class="best">0.0183‡</td><td>169.14</td><td>395.69 MB</td><td class="best">51.55 ms</td></tr>
 
-                  <tr class="group-row"><td colspan="10">Panel B: Provisional v3.8_clean Commercial eval_500 (17 tools, 10 modules; all_redlines_passed=false)</td></tr>
+                  <tr class="group-row"><td colspan="10">Panel B: Provisional 17-Tool eval_500 Suite (10 modules)</td></tr>
                   <tr><th scope="row">PSD BF16</th><td>—</td><td>97.8%</td><td>98.75%</td><td>0.00%</td><td>0.0%</td><td>0.0114</td><td>584.14</td><td>851.14 MB</td><td>62.29 ms</td></tr>
                   <tr><th scope="row">PSD 4-bit PTQ</th><td>—</td><td>96.6%</td><td>96.25%</td><td>0.00%</td><td>0.0%</td><td>0.0117</td><td>169.15</td><td>400.05 MB</td><td>47.29 ms</td></tr>
                   <tr class="row-psd"><th scope="row">PSD 4-bit QAT + Policy</th><td>—</td><td class="best">98.4%</td><td class="best">98.75%</td><td>0.00%</td><td class="best">0.0%</td><td class="best">0.0054</td><td>169.15</td><td>382.22 MB</td><td class="best">50.53 ms</td></tr>
 
-                  <tr class="group-row"><td colspan="10">Panel C (Phase 14): Standalone Pure-MLX 4-Bit MCP (K=32, N=600, Zero PyTorch, Apple M2 Ultra)</td></tr>
+                  <tr class="group-row"><td colspan="10">Panel C: Standalone Pure-MLX 4-Bit MCP (K=32, N=600, Zero PyTorch, Apple M2 Ultra)</td></tr>
                   <tr class="row-psd"><th scope="row">PSD Pure-MLX 4-bit (PTQ-floor*)</th><td>—</td><td>68.83%</td><td>80.50% (82.00% S1)</td><td>0.00%</td><td>100.0% Abst.</td><td>96.88% MPS parity</td><td>169.15 MiB</td><td>428.4 MiB RSS + 1,166.6 MiB Metal</td><td>84.96 ms nat. / 221.54 ms par. <span class="spd">(1.10×)</span></td></tr>
                 </tbody>
               </table>
             </div>
             <p class="table-footnote">
-              <span data-en>‡Panel A Round 3 disclosure: <code>0.00%</code> is Entity Flip (E2E Flip <code>2.50%</code>), and <code>0.0183</code> is ECE on fixed E2E (raw ECE <code>0.0517</code>); 40 anonymized real-home cases achieve <code>100.0%</code>. Panel B <code>v3.8_clean</code> is transparently flagged <code>all_redlines_passed=false</code> due to a safety-refusal phrasing sub-slice (<code>85.0%</code> exact wording, <code>0</code> prompt-injection penetrations) and a strict <code>0.5%</code> commercial release high-confidence error gate (<code>0.6% &gt; 0.5%</code>). *Panel C (Phase 14): standalone pure-MLX 4-bit runtime (<code>162.60 MiB</code> packed <code>uint32</code> backbone + <code>1.95 MiB</code> FP32 heads + <code>4.60 MiB</code> tokenizer/meta = <code>169.15 MiB</code>; zero PyTorch; <code>PTQ-floor</code> provenance exported from HF 0.3B MCP) hits <code>428.4 MiB</code> RSS + <code>1,166.6 MiB</code> Metal peak on full <code>N=600</code> (<code>402.9 MiB</code> RSS + <code>415.7 MiB</code> Metal in demo). Same-hardware M2 Ultra 4-bit control places PSD break-even at <code>~5–6</code> saved tokens: abstain <code>30.46 ms</code> AR vs. <code>39.49 ms</code> PSD (<code>0.77×</code>), natural <code>94.99 ms</code> AR vs. <code>96.84 ms</code> matched / <code>84.96 ms</code> live PSD (<code>0.98× / 1.12×</code>), parallel 2-tool <code>243.48 ms</code> AR vs. <code>221.54 ms</code> PSD (<code>1.10×</code>).</span>
-              <span data-zh>‡面板 A Round 3 透明披露：<code>0.00%</code> 为实体翻转率（E2E 翻转 <code>2.50%</code>），<code>0.0183</code> 为修复后 E2E 的 ECE（原始 ECE <code>0.0517</code>）；40 条匿名真实家居样本达 <code>100.0%</code>。面板 B <code>v3.8_clean</code> 因安全拒答话术子切片（<code>85.0%</code> 精确措辞、<code>0</code> 提示注入穿透）与严格 <code>0.5%</code> 商用高置信度错误闸门（<code>0.6% &gt; 0.5%</code>）如实标示 <code>all_redlines_passed=false</code>。*面板 C（Phase 14）：独立纯 MLX 4-bit 运行时（<code>162.60 MiB</code> 打包 <code>uint32</code> 骨干 + <code>1.95 MiB</code> FP32 头 + <code>4.60 MiB</code> 分词器/元数据 = <code>169.15 MiB</code>，零 PyTorch 依赖，源自开源 0.3B MCP <code>PTQ-floor</code> 权重）全量 <code>N=600</code> 占用 <code>428.4 MiB</code> RSS + <code>1,166.6 MiB</code> Metal 峰值（Demo 仅 <code>402.9 MiB</code> RSS + <code>415.7 MiB</code> Metal）。同硬件 M2 Ultra 4-bit 对照显示 PSD 端侧拐点为节省约 <code>~5–6</code> tokens：拒答 <code>30.46 ms</code> AR vs. <code>39.49 ms</code> PSD（<code>0.77×</code>）、单工具 <code>94.99 ms</code> AR vs. <code>96.84 ms</code> 对齐 / <code>84.96 ms</code> 实测 PSD（<code>0.98× / 1.12×</code>）、双工具并行 <code>243.48 ms</code> AR vs. <code>221.54 ms</code> PSD（<code>1.10×</code>）。</span>
+              <span data-en>‡Panel A Round 3 disclosure: <code>0.00%</code> is Entity Flip (E2E Flip <code>2.50%</code>), and <code>0.0183</code> is ECE on fixed E2E (raw ECE <code>0.0517</code>); 40 anonymized real-home cases achieve <code>100.0%</code>. Panel B is a provisional 17-tool suite that misses two internal release thresholds: safety-refusal phrasing reaches <code>85.0%</code> exact wording (<code>0</code> prompt-injection penetrations), and the high-confidence error rate is <code>0.6%</code> against a <code>0.5%</code> limit. *Panel C: standalone pure-MLX 4-bit runtime (<code>162.60 MiB</code> packed <code>uint32</code> backbone + <code>1.95 MiB</code> FP32 heads + <code>4.60 MiB</code> tokenizer/meta = <code>169.15 MiB</code>; zero PyTorch; <code>PTQ-floor</code> provenance exported from HF 0.3B MCP) hits <code>428.4 MiB</code> RSS + <code>1,166.6 MiB</code> Metal peak on full <code>N=600</code> (<code>402.9 MiB</code> RSS + <code>415.7 MiB</code> Metal in demo). Same-hardware M2 Ultra 4-bit control places PSD break-even at <code>~5–6</code> saved tokens: abstain <code>30.46 ms</code> AR vs. <code>39.49 ms</code> PSD (<code>0.77×</code>), natural <code>94.99 ms</code> AR vs. <code>96.84 ms</code> matched / <code>84.96 ms</code> live PSD (<code>0.98× / 1.12×</code>), parallel 2-tool <code>243.48 ms</code> AR vs. <code>221.54 ms</code> PSD (<code>1.10×</code>).</span>
+              <span data-zh>‡面板 A Round 3 透明披露：<code>0.00%</code> 为实体翻转率（E2E 翻转 <code>2.50%</code>），<code>0.0183</code> 为修复后 E2E 的 ECE（原始 ECE <code>0.0517</code>）；40 条匿名真实家居样本达 <code>100.0%</code>。面板 B 为临时的 17 工具测试集，未达到两项内部发布阈值：安全拒答话术精确措辞为 <code>85.0%</code>（<code>0</code> 次提示注入穿透），高置信度错误率为 <code>0.6%</code>，限值为 <code>0.5%</code>。*面板 C：独立纯 MLX 4-bit 运行时（<code>162.60 MiB</code> 打包 <code>uint32</code> 骨干 + <code>1.95 MiB</code> FP32 头 + <code>4.60 MiB</code> 分词器/元数据 = <code>169.15 MiB</code>，零 PyTorch 依赖，源自开源 0.3B MCP <code>PTQ-floor</code> 权重）全量 <code>N=600</code> 占用 <code>428.4 MiB</code> RSS + <code>1,166.6 MiB</code> Metal 峰值（Demo 仅 <code>402.9 MiB</code> RSS + <code>415.7 MiB</code> Metal）。同硬件 M2 Ultra 4-bit 对照显示 PSD 端侧拐点为节省约 <code>~5–6</code> tokens：拒答 <code>30.46 ms</code> AR vs. <code>39.49 ms</code> PSD（<code>0.77×</code>）、单工具 <code>94.99 ms</code> AR vs. <code>96.84 ms</code> 对齐 / <code>84.96 ms</code> 实测 PSD（<code>0.98× / 1.12×</code>）、双工具并行 <code>243.48 ms</code> AR vs. <code>221.54 ms</code> PSD（<code>1.10×</code>）。</span>
             </p>
           </div>
         </div>
@@ -2088,7 +2076,7 @@
             <div class="badge-row">
               <span class="badge badge-blue">N_test=476 · schema_disjoint · 0 leakage</span>
               <span class="badge badge-teal">100.00% parity with bfcl-eval==2026.3.23 (1,893/1,893)</span>
-              <span class="badge badge-vermilion">Honest Boundary: PSD trails AR PTQ on small-K nested JSON</span>
+              <span class="badge badge-vermilion">Limitation: PSD trails AR PTQ on small-K nested JSON</span>
             </div>
             <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-bfcl">
               <table class="data-table">
@@ -2121,7 +2109,7 @@
                   <tr class="row-psd"><th scope="row">PSD (W4A16 PTQ†)</th><td>23.53%</td><td>25.00%</td><td>7.73%</td><td>18.06%</td><td>1.49%</td><td>100.00%</td><td>86.55%</td><td>41.39%</td><td>756.0</td><td>55.3</td></tr>
                   <tr class="row-psd"><th scope="row">PSD (W4A16 QAT†)</th><td>34.87%</td><td>44.79%</td><td>14.92%</td><td>37.50%</td><td>13.43%</td><td>100.00%</td><td class="best">91.18%</td><td>36.48%</td><td>961.7</td><td class="best">55.5 <span class="spd">(3.30×)</span></td></tr>
                   <tr><th scope="row">AR+GBNF (8-ep BF16 / QAT, B-3a)</th><td class="best">39.50% / 38.66%</td><td>40.62% / 36.46%</td><td>18.23% / 20.44%</td><td>56.94% / 45.83%</td><td>22.39% / 28.36%</td><td>100.00% / 100.00%</td><td>78.57% / 77.31%</td><td>27.66% / 25.91%</td><td>—</td><td>—</td></tr>
-                  <tr class="row-psd"><th scope="row">PSD (Aligned 5-ep BF16 / QAT, Track 2)</th><td>37.61% / 37.61%</td><td>41.67% / 41.67%</td><td>20.99% / 20.44%</td><td>45.83% / 48.61%</td><td>11.94% / 10.45%</td><td>100.00% / 100.00%</td><td>88.24% / 90.55%</td><td>35.99% / 31.86%</td><td>—</td><td>—</td></tr>
+                  <tr class="row-psd"><th scope="row">PSD (Aligned 5-ep BF16 / QAT)</th><td>37.61% / 37.61%</td><td>41.67% / 41.67%</td><td>20.99% / 20.44%</td><td>45.83% / 48.61%</td><td>11.94% / 10.45%</td><td>100.00% / 100.00%</td><td>88.24% / 90.55%</td><td>35.99% / 31.86%</td><td>—</td><td>—</td></tr>
 
                   <tr class="group-row"><td colspan="11">Qwen3-4B (Official BFCL v4, A100-40GB, bf16_sr_full QAT — Canonical 4-ep AR Kept Prominently)</td></tr>
                   <tr><th scope="row">AR+GBNF (Canonical 4-ep BF16)</th><td>64.92%</td><td>72.92%</td><td>43.65%</td><td>87.50%</td><td>58.21%</td><td>96.67%</td><td>95.59%</td><td>15.41%</td><td>1463.4</td><td>233.2</td></tr>
@@ -2137,8 +2125,8 @@
               </table>
             </div>
             <p class="table-footnote">
-              <span data-en><strong>Phase 13 Budget Alignment &amp; Stage-2 Calibration:</strong> Increasing Stage-2 argument budget lifts 0.3B PSD QAT to <code>37.61%</code> (statistical parity with canonical 5-ep AR <code>37.18%</code> and B-3a 8-ep AR QAT <code>38.66%</code>, exact paired McNemar <code>p=0.6353</code>; <code>0.00 pp</code> 4-bit drop vs. BF16; 8-ep AR BF16 reaches <code>39.50%</code>; Parsed S2 ID <code>80.67%</code> vs. <code>71.43%</code>) and lifts 4B PSD QAT to <code>60.08%</code> (matching/edging overfitted 6-ep AR QAT <code>59.87%</code>, Parsed S2 ID <code>95.59%</code> vs. <code>90.76%</code>, yet candidly still <code>−4.84 pp / −5.47 pp</code> behind canonical 4-ep AR <code>64.92% / 65.55%</code>). Adding zero-CU Stage-2 sequence likelihood (<code>seq_prod</code>) cuts within-PSD 4B BFCL ECE by <code>7.46×</code> (<code>0.3431 → 0.0460</code>, <code>Err@0.9 37.24% → 5.63%</code>, <code>Cov@≤5% 0.00% → 27.10%</code>), while <code>geom_mean</code> retains superior strict <code>Cov@≤1%</code> tail coverage (<code>7.77%</code> vs. <code>4.41%</code> at 4B; <code>11.00%</code> vs. <code>2.83%</code> at 0.3B; AR header-only ECE <code>0.3900</code> is uncalibrated).</span>
-              <span data-zh><strong>Phase 13 预算对齐与阶段 2 校准：</strong> 增大阶段 2 参数梯度预算使 0.3B PSD QAT 升至 <code>37.61%</code>（与标准 5-ep AR <code>37.18%</code> 及 B-3a 8-ep AR QAT <code>38.66%</code> 统计持平，精确配对 McNemar <code>p=0.6353</code>；相对 BF16 零掉点；8-ep AR BF16 达 <code>39.50%</code>；Parsed S2 ID <code>80.67%</code> vs. <code>71.43%</code>），并使 4B PSD QAT 升至 <code>60.08%</code>（略超 6-ep 过拟合 AR QAT <code>59.87%</code>，Parsed S2 ID <code>95.59%</code> vs. <code>90.76%</code>，但坦诚保留并披露相对标准 4-ep AR <code>64.92% / 65.55%</code> 的 <code>−4.84 / −5.47 pp</code> 差距）。零成本接入阶段 2 序列似然（<code>seq_prod</code>）将 PSD 内部 4B BFCL ECE 降低 <code>7.46×</code>（<code>0.3431 → 0.0460</code>，<code>Err@0.9 37.24% → 5.63%</code>，<code>Cov@≤5% 0.00% → 27.10%</code>），而 <code>geom_mean</code> 在严苛 <code>Cov@≤1%</code> 尾部覆盖率占优（4B <code>7.77%</code> vs. <code>4.41%</code>；0.3B <code>11.00%</code> vs. <code>2.83%</code>；AR <code>0.3900</code> 仅统计首部未外接校准头）。</span>
+              <span data-en><strong>Budget Alignment &amp; Stage-2 Calibration:</strong> Increasing Stage-2 argument budget lifts 0.3B PSD QAT to <code>37.61%</code> (statistical parity with canonical 5-ep AR <code>37.18%</code> and B-3a 8-ep AR QAT <code>38.66%</code>, exact paired McNemar <code>p=0.6353</code>; <code>0.00 pp</code> 4-bit drop vs. BF16; 8-ep AR BF16 reaches <code>39.50%</code>; Parsed S2 ID <code>80.67%</code> vs. <code>71.43%</code>) and lifts 4B PSD QAT to <code>60.08%</code> (matching/edging overfitted 6-ep AR QAT <code>59.87%</code>, Parsed S2 ID <code>95.59%</code> vs. <code>90.76%</code>, yet still <code>4.84 pp / 5.47 pp</code> behind canonical 4-ep AR <code>64.92% / 65.55%</code>). Adding training-free Stage-2 sequence likelihood (<code>seq_prod</code>) cuts within-PSD 4B BFCL ECE by <code>7.46×</code> (<code>0.3431 → 0.0460</code>, <code>Err@0.9 37.24% → 5.63%</code>, <code>Cov@≤5% 0.00% → 27.10%</code>), while <code>geom_mean</code> retains superior strict <code>Cov@≤1%</code> tail coverage (<code>7.77%</code> vs. <code>4.41%</code> at 4B; <code>11.00%</code> vs. <code>2.83%</code> at 0.3B; AR header-only ECE <code>0.3900</code> is uncalibrated).</span>
+              <span data-zh><strong>预算对齐与阶段 2 校准：</strong> 增大阶段 2 参数梯度预算使 0.3B PSD QAT 升至 <code>37.61%</code>（与标准 5-ep AR <code>37.18%</code> 及 B-3a 8-ep AR QAT <code>38.66%</code> 统计持平，精确配对 McNemar <code>p=0.6353</code>；相对 BF16 零掉点；8-ep AR BF16 达 <code>39.50%</code>；Parsed S2 ID <code>80.67%</code> vs. <code>71.43%</code>），并使 4B PSD QAT 升至 <code>60.08%</code>（略超 6-ep 过拟合 AR QAT <code>59.87%</code>，Parsed S2 ID <code>95.59%</code> vs. <code>90.76%</code>，但保留并披露相对标准 4-ep AR <code>64.92% / 65.55%</code> 的 <code>4.84 / 5.47 pp</code> 差距）。零成本接入阶段 2 序列似然（<code>seq_prod</code>）将 PSD 内部 4B BFCL ECE 降低 <code>7.46×</code>（<code>0.3431 → 0.0460</code>，<code>Err@0.9 37.24% → 5.63%</code>，<code>Cov@≤5% 0.00% → 27.10%</code>），而 <code>geom_mean</code> 在严苛 <code>Cov@≤1%</code> 尾部覆盖率占优（4B <code>7.77%</code> vs. <code>4.41%</code>；0.3B <code>11.00%</code> vs. <code>2.83%</code>；AR <code>0.3900</code> 仅统计首部未外接校准头）。</span>
             </p>
           </div>
         </div>
@@ -2185,8 +2173,8 @@
               </span>
             </button>
             <figcaption class="fig-caption">
-              <span data-en><strong>Cross-Domain Accuracy–Latency Frontier (0.3B → 4B, A100-40GB).</strong> PSD shifts toward the upper-left Pareto frontier on both unseen MCP servers (<code>K=32</code>, including the Track 3 matched Plan-A 4B AR QAT control at <code>95.17%</code>; 0.3B 3-seed E2E is a tie with PSD leading Non-Esc &amp; flip stability) and unseen GUI apps (<code>K=36</code>, <code>100.00%</code> non-esc &amp; <code>0.00%</code> flips on 4B GUI QAT).</span>
-              <span data-zh><strong>跨领域精度-延迟帕累托前沿（0.3B → 4B，A100-40GB）。</strong> PSD 在未见 MCP 服务（<code>K=32</code>，含 Track 3 同构 Plan-A 4B AR QAT <code>95.17%</code> 对照；0.3B 3-Seed 总体持平但 PSD 在非升级与稳定性占优）与未见 GUI 应用（<code>K=36</code>，4B GUI QAT 达 <code>100.00%</code> 非升级与 <code>0.00%</code> 翻转）均持续推向左上方帕累托前沿。</span>
+              <span data-en><strong>Cross-Domain Accuracy–Latency Frontier (0.3B → 4B, A100-40GB).</strong> PSD shifts toward the upper-left Pareto frontier on both server-disjoint MCP (<code>K=32</code>, isomorphic tool families; including the matched floor-protected 4B AR QAT control at <code>95.17%</code>; 0.3B 3-seed E2E is a tie with PSD leading Non-Esc &amp; flip stability) and unseen GUI apps (<code>K=36</code>, <code>100.00%</code> non-esc &amp; <code>0.00%</code> flips on 4B GUI QAT).</span>
+              <span data-zh><strong>跨领域精度-延迟帕累托前沿（0.3B → 4B，A100-40GB）。</strong> PSD 在服务名互斥 MCP（<code>K=32</code>，同构工具族；含 同构保底保护 4B AR QAT <code>95.17%</code> 对照；0.3B 3-Seed 总体持平但 PSD 在非升级与稳定性占优）与未见 GUI 应用（<code>K=36</code>，4B GUI QAT 达 <code>100.00%</code> 非升级与 <code>0.00%</code> 翻转）均持续推向左上方帕累托前沿。</span>
             </figcaption>
           </figure>
 
@@ -2233,44 +2221,44 @@
           </figure>
 
           <figure class="fig-plate">
-            <button type="button" class="fig-stage" data-lightbox-index="6" aria-label="Zoom Figure 7: Clean 0.3B Ablations and Plan-A Anti-Overfit Diagnostic">
-              <img src="assets/fig6_ablations_plana.png" alt="Clean 0.3B A4 counterfactual ablation and Plan-A QAT anti-overfit gains" width="1805" height="704" loading="lazy">
+            <button type="button" class="fig-stage" data-lightbox-index="6" aria-label="Zoom Figure 7: Clean 0.3B Ablations and Unfloored vs. Floor-Protected QAT">
+              <img src="assets/fig6_ablations_stabilized.png" alt="0.3B counterfactual and shuffle ablation, and unfloored vs. floor-protected QAT" width="1805" height="704" loading="lazy">
               <span class="fig-zoom-hint" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/></svg>
                 <span data-en>Zoom</span><span data-zh>放大</span>
               </span>
             </button>
             <figcaption class="fig-caption">
-              <span data-en><strong>A4 Counterfactual Ablation &amp; Plan-A QAT Diagnostic (0.3B, A100-40GB).</strong> Removing 25% counterfactual training collapses GUI abstention from <code>100.00% → 0.00%</code> (<code>−15.34 pp</code> E2E). Plan-A surgical anti-overfit fixes lift 0.3B MCP W4A16 QAT by <code>+11.50 pp</code> (PSD) and <code>+31.67 pp</code> (AR+GBNF).</span>
-              <span data-zh><strong>A4 反事实消融与 Plan-A QAT 防过拟合诊断（0.3B，A100-40GB）。</strong> 移除 25% 反事实训练使 GUI 拒答准确率从 <code>100.00%</code> 坍塌至 <code>0.00%</code>（E2E <code>−15.34 pp</code>）；Plan-A 外科式防过拟合修复使 0.3B MCP QAT 分别回升 <code>+11.50 pp</code>（PSD）与 <code>+31.67 pp</code>（AR+GBNF）。</span>
+              <span data-en><strong>A4 Counterfactual Ablation &amp; Floor-Protected QAT Diagnostic (0.3B, A100-40GB).</strong> Removing 25% counterfactual training collapses GUI abstention from <code>100.00% → 0.00%</code> (<code>−15.34 pp</code> E2E). floor-protection fixes lift 0.3B MCP W4A16 QAT by <code>+11.50 pp</code> (PSD) and <code>+31.67 pp</code> (AR+GBNF).</span>
+              <span data-zh><strong>A4 反事实消融与 保底保护 QAT 诊断（0.3B，A100-40GB）。</strong> 移除 25% 反事实训练使 GUI 拒答准确率从 <code>100.00%</code> 坍塌至 <code>0.00%</code>（E2E <code>−15.34 pp</code>）；保底保护修复使 0.3B MCP QAT 分别回升 <code>+11.50 pp</code>（PSD）与 <code>+31.67 pp</code>（AR+GBNF）。</span>
             </figcaption>
           </figure>
 
           <figure class="fig-plate">
-            <button type="button" class="fig-stage" data-lightbox-index="7" aria-label="Zoom Figure 8: v1.2 Stage-2 Sequence-Likelihood Calibration and Compiled C++ XGrammar + MLX Break-Even">
-              <img src="assets/fig7_v12_calibration_and_breakeven.png" alt="v1.2 Stage-2 sequence-likelihood calibration and compiled C++ XGrammar plus M2 Ultra 4-bit MLX break-even" width="1827" height="712" loading="lazy">
+            <button type="button" class="fig-stage" data-lightbox-index="7" aria-label="Zoom Figure 8: Stage-2 Sequence-Likelihood Calibration and Compiled C++ XGrammar + MLX Break-Even">
+              <img src="assets/fig7_calibration_and_breakeven.png" alt="Stage-2 sequence-likelihood calibration and compiled C++ XGrammar plus M2 Ultra 4-bit MLX break-even" width="1827" height="712" loading="lazy">
               <span class="fig-zoom-hint" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/></svg>
                 <span data-en>Zoom</span><span data-zh>放大</span>
               </span>
             </button>
             <figcaption class="fig-caption">
-              <span data-en><strong>v1.2 Hardening — Stage-2 Calibration &amp; Compiled C++ XGrammar / 4-Bit MLX Break-Even.</strong> Left: zero-CU Stage-2 <code>seq_prod</code> cuts within-PSD 4B BFCL ECE by <code>7.46×</code> (<code>0.3431 → 0.0460</code>) and lifts <code>Cov@≤5%</code> from <code>0.00% → 27.10%</code>, while <code>geom_mean</code> preserves strict <code>Cov@≤1%</code> tail coverage (<code>7.77% &gt; 4.41%</code>). Right: compiled C++ <code>xgrammar==0.2.9</code> projections (<code>1.21×</code> MCP, <code>2.03×</code> GUI, <code>3.52×</code> Abstain; <code>2.31–2.33</code>-tok break-even) alongside real 4-bit M2 Ultra MLX (<code>~5–6</code>-tok break-even, <code>1.10×</code> parallel).</span>
-              <span data-zh><strong>v1.2 硬化实证 —— 阶段 2 校准与编译级 C++ XGrammar / 4-Bit MLX 延迟拐点。</strong> 左图：零成本接入阶段 2 <code>seq_prod</code> 将 PSD 内部 4B BFCL ECE 压降 <code>7.46×</code>（<code>0.3431 → 0.0460</code>），<code>Cov@≤5%</code> 从 <code>0.00%</code> 跃升至 <code>27.10%</code>，而 <code>geom_mean</code> 在严格 <code>Cov@≤1%</code> 尾部占优（<code>7.77% &gt; 4.41%</code>）。右图：编译级 C++ <code>xgrammar==0.2.9</code> 实测加速（MCP <code>1.21×</code>、GUI <code>2.03×</code>、拒答 <code>3.52×</code>；拐点 <code>2.31–2.33</code> tok）与真实 4-bit M2 Ultra MLX 对照（拐点 <code>~5–6</code> tok，并行 <code>1.10×</code>）。</span>
+              <span data-en><strong>Stage-2 Calibration &amp; Compiled C++ XGrammar / 4-Bit MLX Break-Even.</strong> Left: training-free Stage-2 <code>seq_prod</code> cuts within-PSD 4B BFCL ECE by <code>7.46×</code> (<code>0.3431 → 0.0460</code>) and lifts <code>Cov@≤5%</code> from <code>0.00% → 27.10%</code>, while <code>geom_mean</code> preserves strict <code>Cov@≤1%</code> tail coverage (<code>7.77% &gt; 4.41%</code>). Right: compiled C++ <code>xgrammar==0.2.9</code> projections (<code>1.21×</code> MCP, <code>2.03×</code> GUI, <code>3.52×</code> Abstain; <code>2.31–2.33</code>-tok break-even) alongside real 4-bit M2 Ultra MLX (<code>~5–6</code>-tok break-even, <code>1.10×</code> parallel).</span>
+              <span data-zh><strong>阶段 2 校准与编译级 C++ XGrammar / 4-Bit MLX 延迟拐点。</strong> 左图：零成本接入阶段 2 <code>seq_prod</code> 将 PSD 内部 4B BFCL ECE 压降 <code>7.46×</code>（<code>0.3431 → 0.0460</code>），<code>Cov@≤5%</code> 从 <code>0.00%</code> 跃升至 <code>27.10%</code>，而 <code>geom_mean</code> 在严格 <code>Cov@≤1%</code> 尾部占优（<code>7.77% &gt; 4.41%</code>）。右图：编译级 C++ <code>xgrammar==0.2.9</code> 实测加速（MCP <code>1.21×</code>、GUI <code>2.03×</code>、拒答 <code>3.52×</code>；拐点 <code>2.31–2.33</code> tok）与真实 4-bit M2 Ultra MLX 对照（拐点 <code>~5–6</code> tok，并行 <code>1.10×</code>）。</span>
             </figcaption>
           </figure>
         </div>
       </div>
     </section>
 
-    <!-- Honest Scientific Boundaries & Key Insights -->
+    <!-- Scope and Limitations & Key Insights -->
     <section id="boundaries" class="section">
       <div class="container">
         <div class="section-head">
           <div>
             <h2>
-              <span data-en>Honest Scientific Boundaries &amp; Key Insights</span>
-              <span data-zh>坦诚的科学边界与核心机理洞察</span>
+              <span data-en>Scope and Limitations &amp; Key Insights</span>
+              <span data-zh>适用范围与局限及核心机理洞察</span>
             </h2>
             <p class="section-lead">
               <span data-en>We publish negative results, scope boundaries, and pre-fix training regressions alongside positive benchmarks to guide real-world deployment.</span>
@@ -2287,8 +2275,8 @@
               <span data-zh>小目录嵌套 JSON 边界与阶段 2 似然校准</span>
             </h3>
             <p class="boundary-summary">
-              <span data-en>Budget alignment lifts 0.3B PSD QAT to <code>37.61%</code> (parity with canonical 5-ep AR <code>37.18%</code> and B-3a 8-ep AR QAT <code>38.66%</code>, paired McNemar <code>p=0.6353</code>) and 4B PSD QAT to <code>60.08%</code>, yet 4B still candidly trails canonical 4-ep AR (<code>64.92%/65.55%</code>) by <code>−4.84/−5.47 pp</code>. Zero-CU Stage-2 <code>seq_prod</code> cuts within-PSD ECE by <code>7.46×</code> (<code>0.3431 → 0.0460</code>).</span>
-              <span data-zh>预算对齐后 0.3B PSD QAT 升至 <code>37.61%</code>（与标准 5-ep AR <code>37.18%</code> 及 B-3a 8-ep AR QAT <code>38.66%</code> 持平，配对 McNemar <code>p=0.6353</code>）、4B PSD QAT 升至 <code>60.08%</code>，但 4B 仍较标准 4-ep AR（<code>64.92%/65.55%</code>）低 <code>−4.84/−5.47 pp</code>。零成本阶段 2 <code>seq_prod</code> 将 PSD 内部 ECE 压降 <code>7.46×</code>（<code>0.3431 → 0.0460</code>）。</span>
+              <span data-en>Budget alignment lifts 0.3B PSD QAT to <code>37.61%</code> (parity with canonical 5-ep AR <code>37.18%</code> and B-3a 8-ep AR QAT <code>38.66%</code>, paired McNemar <code>p=0.6353</code>) and 4B PSD QAT to <code>60.08%</code>, yet 4B still trails 4-ep AR (<code>64.92%/65.55%</code>) by <code>4.84/5.47 pp</code>. Training-Free Stage-2 <code>seq_prod</code> cuts within-PSD ECE by <code>7.46×</code> (<code>0.3431 → 0.0460</code>).</span>
+              <span data-zh>预算对齐后 0.3B PSD QAT 升至 <code>37.61%</code>（与标准 5-ep AR <code>37.18%</code> 及 B-3a 8-ep AR QAT <code>38.66%</code> 持平，配对 McNemar <code>p=0.6353</code>）、4B PSD QAT 升至 <code>60.08%</code>，但 4B 仍较标准 4-ep AR（<code>64.92%/65.55%</code>）低 <code>4.84/5.47 pp</code>。零成本阶段 2 <code>seq_prod</code> 将 PSD 内部 ECE 压降 <code>7.46×</code>（<code>0.3431 → 0.0460</code>）。</span>
             </p>
             <details class="boundary-details">
               <summary>
@@ -2329,18 +2317,18 @@
                   <span data-zh><code>v3.9_clean</code>（<em>O(N)</em> 后缀键）在 <code>eval_500</code> 达 <code>99.2%</code> 且异构多设备 <code>25/25</code> 全对；<code>v3.10–v3.11b</code> 即使经 QK-RMSNorm 修复 Dead-GELU（<code>s_max: +140.5 → 3.47</code>），仍存在 100% 同房间对角误报。</span>
                 </li>
                 <li>
-                  <span data-en>Phase 14 pure-MLX 4-bit bundle (<code>169.15 MiB</code> disk, <code>428.4 MiB</code> RSS + <code>1,166.6 MiB</code> Metal peak) runs zero-PyTorch inference via <code>examples/demo_mlx_4bit.py</code> with <code>96.88%</code> parity against MPS simulated W4A16.</span>
-                  <span data-zh>Phase 14 纯 MLX 4-bit 包（<code>169.15 MiB</code> 磁盘、<code>428.4 MiB</code> RSS + <code>1,166.6 MiB</code> Metal 峰值）通过 <code>examples/demo_mlx_4bit.py</code> 实现零 PyTorch 推理，与 MPS 伪量化一致性达 <code>96.88%</code>。</span>
+                  <span data-en>Pure-MLX 4-bit bundle (<code>169.15 MiB</code> disk, <code>428.4 MiB</code> RSS + <code>1,166.6 MiB</code> Metal peak) runs zero-PyTorch inference via <code>examples/demo_mlx_4bit.py</code> with <code>96.88%</code> parity against MPS simulated W4A16.</span>
+                  <span data-zh>纯 MLX 4-bit 包（<code>169.15 MiB</code> 磁盘、<code>428.4 MiB</code> RSS + <code>1,166.6 MiB</code> Metal 峰值）通过 <code>examples/demo_mlx_4bit.py</code> 实现零 PyTorch 推理，与 MPS 伪量化一致性达 <code>96.88%</code>。</span>
                 </li>
               </ul>
             </details>
           </article>
 
           <article class="boundary-item">
-            <span class="boundary-tag is-teal">v1.2 Ablations &amp; Changelog · Zero Deferred</span>
+            <span class="boundary-tag is-teal">Ablations &amp; Changelog</span>
             <h3>
-              <span data-en>Complete Same-GPU Ablations &amp; What's New in v1.2</span>
-              <span data-zh>全量同卡消融结论与 v1.2 更新速览</span>
+              <span data-en>Complete Same-GPU Ablations &amp; What's New</span>
+              <span data-zh>全量同卡消融结论与更新速览</span>
             </h3>
             <p class="boundary-summary">
               <span data-en>All 15 previously deferred A100/L4 ablations are now complete. Only <code>cf=0.0</code> (abstain <code>100% → 0%</code>) and <code>a3_freeze_stage1</code> (A100 <code>65.67%</code> QAT vs. Full QAT <code>75.50%</code>, <code>−9.83 pp</code> PTQ-floor fallback; L4 <code>69.17%</code> QAT / <code>64.67%</code> PTQ vs. <code>70.67%</code> BF16) hold consistently across GPUs; single-seed 0.3B <code>margin</code>/<code>RMSNorm</code>/<code>KL</code> deltas lie inside <code>±7.56 pp</code> noise (though A100 <code>a3_no_kl_anchor</code> QAT Non-Esc <code>80.19%</code> trails Full <code>81.48%</code>).</span>
@@ -2348,17 +2336,17 @@
             </p>
             <details class="boundary-details">
               <summary>
-                <span data-en>v1.2 Changelog (Phase 13 + Phase 14)</span>
-                <span data-zh>v1.2 版本更新日志（Phase 13 + Phase 14）</span>
+                <span data-en>Changelog</span>
+                <span data-zh>更新日志</span>
               </summary>
               <ul>
                 <li>
-                  <span data-en><strong>Phase 13 Hardening:</strong> Added 3-seed 0.3B MCP variance study, matched Plan-A 4B AR QAT (<code>95.17%</code>), compiled C++ <code>xgrammar==0.2.9</code> control (<code>1.21×/2.03×/3.52×</code>), budget-aligned 0.3B/4B BFCL v4, same-GPU A100+L4 ablations, and zero-CU Stage-2 calibration (<code>7.46×</code> within-PSD ECE drop).</span>
-                  <span data-zh><strong>Phase 13 顶会硬化：</strong> 补齐 0.3B MCP 三随机种子方差研究、同构 Plan-A 4B AR QAT（<code>95.17%</code>）、编译级 C++ <code>xgrammar==0.2.9</code> 对照（<code>1.21×/2.03×/3.52×</code>）、预算对齐 0.3B/4B BFCL v4、同卡 A100/L4 全量消融及零成本阶段 2 校准（PSD 内部 ECE 降 <code>7.46×</code>）。</span>
+                  <span data-en><strong>Additional controls:</strong> Added 3-seed 0.3B MCP variance study, matched floor-protected 4B AR QAT (<code>95.17%</code>), compiled C++ <code>xgrammar==0.2.9</code> control (<code>1.21×/2.03×/3.52×</code>), budget-aligned 0.3B/4B BFCL v4, same-GPU A100+L4 ablations, and training-free Stage-2 calibration (<code>7.46×</code> within-PSD ECE drop).</span>
+                  <span data-zh><strong>补充对照：</strong> 补齐 0.3B MCP 三随机种子方差研究、同构保底保护 4B AR QAT（<code>95.17%</code>）、编译级 C++ <code>xgrammar==0.2.9</code> 对照（<code>1.21×/2.03×/3.52×</code>）、预算对齐 0.3B/4B BFCL v4、同卡 A100/L4 全量消融及零成本阶段 2 校准（PSD 内部 ECE 降 <code>7.46×</code>）。</span>
                 </li>
                 <li>
-                  <span data-en><strong>Phase 14 Edge Runtime:</strong> Shipped standalone pure-MLX packed 4-bit inference engine (<code>169.15 MiB</code>, zero PyTorch) with M2 Ultra same-hardware AR vs. PSD latency benchmark.</span>
-                  <span data-zh><strong>Phase 14 纯 MLX 端侧：</strong> 新增独立纯 MLX 真实打包 4-bit 推理引擎（<code>169.15 MiB</code>，零 PyTorch）及 M2 Ultra 同硬件 AR vs. PSD 延迟基准。</span>
+                  <span data-en><strong>Edge runtime:</strong> Shipped standalone pure-MLX packed 4-bit inference engine (<code>169.15 MiB</code>, zero PyTorch) with M2 Ultra same-hardware AR vs. PSD latency benchmark.</span>
+                  <span data-zh><strong>纯 MLX 端侧：</strong> 新增独立纯 MLX 真实打包 4-bit 推理引擎（<code>169.15 MiB</code>，零 PyTorch）及 M2 Ultra 同硬件 AR vs. PSD 延迟基准。</span>
                 </li>
               </ul>
             </details>
@@ -2367,20 +2355,20 @@
       </div>
     </section>
 
-    <!-- BibTeX & arXiv Endorsement -->
+    <!-- BibTeX & archive information -->
     <section id="bibtex" class="section">
       <div class="container">
         <div class="section-head">
           <h2>
-            <span data-en>Citation &amp; arXiv Endorsement</span>
-            <span data-zh>论文引用与 arXiv 背书说明</span>
+            <span data-en>Citation &amp; Archive</span>
+            <span data-zh>论文引用与归档说明</span>
           </h2>
         </div>
 
         <div class="cite-grid">
           <div class="bibtex-box">
             <div class="bibtex-bar">
-              <span>BibTeX · Zenodo v1.2.1 (Concept DOI 10.5281/zenodo.25436807)</span>
+              <span>BibTeX · Zenodo v1.2.2 (Concept DOI 10.5281/zenodo.25436807)</span>
               <button type="button" class="copy-btn" id="copy-bibtex-btn">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
@@ -2397,7 +2385,7 @@
   author        = {Zhang, Cong},
   year          = {2026},
   month         = dec,
-  version       = {v1.2.1},
+  version       = {v1.2.2},
   publisher     = {Zenodo},
   doi           = {10.5281/zenodo.25436807},
   url           = {https://doi.org/10.5281/zenodo.25436807},
@@ -2405,21 +2393,21 @@
 }</pre>
           </div>
 
-          <aside id="endorsement" class="endorsement-card">
+          <aside id="archive" class="archive-card">
             <h3>
-              <span data-en>arXiv Endorsement Welcome (cs.CL / cs.LG)</span>
-              <span data-zh>诚邀 arXiv 背书支持（cs.CL / cs.LG）</span>
+              <span data-en>Zenodo-Archived Preprint</span>
+              <span data-zh>Zenodo 归档预印本</span>
             </h3>
             <p>
-              <span data-en>The hardened <code>v1.2</code> manuscript—with Zenodo archival Concept DOI (<code>10.5281/zenodo.25436807</code>), 12 auto-generated tables, 8 publication vector figures, live open-source 0.3B weights, standalone pure-MLX 4-bit edge runtime, and reproducible <code>pdflatex</code> source—is ready for arXiv submission. If you are an eligible arXiv endorser in <code>cs.CL</code> or <code>cs.LG</code> and find this work useful, an endorsement would be warmly appreciated.</span>
-              <span data-zh>硬化版 <code>v1.2</code> 论文源码——已签发 Zenodo 永久概念 DOI（<code>10.5281/zenodo.25436807</code>）、12 份自动生成表格、8 张发表级矢量图、已上线 0.3B 开源权重、纯 MLX 4-bit 端侧引擎与可复现 <code>pdflatex</code> 投稿包——已准备就绪。如您具备 arXiv <code>cs.CL</code> 或 <code>cs.LG</code> 背书资格并认可本研究，非常欢迎通过邮件联系。</span>
+              <span data-en>The <code>v1.2.2</code> manuscript is archived on Zenodo under the Concept DOI (<code>10.5281/zenodo.25436807</code>); please cite it through the DOI. The release includes 12 generated tables, 8 vector figures, open 0.3B weights, the standalone pure-MLX 4-bit edge runtime, and the LaTeX source.</span>
+              <span data-zh><code>v1.2.2</code> 论文已归档于 Zenodo，永久概念 DOI 为 <code>10.5281/zenodo.25436807</code>，请通过该 DOI 引用。发布内容包含 12 份自动生成表格、8 张矢量图、开放的 0.3B 权重、独立的纯 MLX 4-bit 端侧运行时以及 LaTeX 源码。</span>
             </p>
             <p>
-              <span data-en><strong>Open Weights Live (Apache-2.0):</strong> Verified <code>MNN-Pocket-0.3B</code> MCP + PSD checkpoints (<code>BF16</code> + <code>W4A16</code> + <code>2.04 MB</code> FP32 heads; L4 reproduced <code>74.67%</code> BF16 / <code>70.00%</code> W4A16 E2E, <code>0.00%</code> halluc., <code>100.00%</code> abstain; live Apple Silicon MPS <code>demo.py</code> 0-token abstain in <code>105–126 ms</code>) are live on <a href="https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">Hugging Face</a> and <a href="https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">ModelScope</a>.</span>
-              <span data-zh><strong>开源权重已上线（Apache-2.0）：</strong> 经实测验证的 <code>MNN-Pocket-0.3B</code> MCP + PSD 权重（<code>BF16</code> + <code>W4A16</code> + <code>2.04 MB</code> FP32 双外部头；L4 复现 <code>74.67%</code> BF16 / <code>70.00%</code> W4A16 E2E、<code>0.00%</code> 幻觉、<code>100.00%</code> 拒答；Apple Silicon MPS 实机 <code>demo.py</code> 0-token 早退 <code>105–126 ms</code>）现已同步上线 <a href="https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">Hugging Face</a> 与 <a href="https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">ModelScope</a>。</span>
+              <span data-en><strong>Open Weights Live (Apache-2.0):</strong> Verified <code>MNN-Pocket-0.3B</code> MCP + PSD checkpoints (<code>BF16</code> + <code>W4A16</code> + <code>2.04 MB</code> FP32 heads; L4 reproduced <code>74.67%</code> BF16 / <code>70.00%</code> W4A16 E2E, <code>0.00%</code> out-of-catalog halluc., <code>100.00%</code> abstain; live Apple Silicon MPS <code>demo.py</code> 0-token abstain in <code>105–126 ms</code>) are live on <a href="https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">Hugging Face</a> and <a href="https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">ModelScope</a>.</span>
+              <span data-zh><strong>开源权重已上线（Apache-2.0）：</strong> 经实测验证的 <code>MNN-Pocket-0.3B</code> MCP + PSD 权重（<code>BF16</code> + <code>W4A16</code> + <code>2.04 MB</code> FP32 双外部头；L4 复现 <code>74.67%</code> BF16 / <code>70.00%</code> W4A16 E2E、<code>0.00%</code> 目录外幻觉、<code>100.00%</code> 拒答；Apple Silicon MPS 实机 <code>demo.py</code> 0-token 早退 <code>105–126 ms</code>）现已同步上线 <a href="https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">Hugging Face</a> 与 <a href="https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">ModelScope</a>。</span>
             </p>
-            <div class="endorsement-actions">
-              <a class="pill pill-primary" href="mailto:zhangcong1985@gmail.com?subject=arXiv%20Endorsement%20for%20Pointer-Slot%20Decoding%20(PSD)">
+            <div class="archive-actions">
+              <a class="pill pill-primary" href="mailto:zhangcong1985@gmail.com?subject=Pointer-Slot%20Decoding%20(PSD)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
                   <polyline points="22,6 12,13 2,6"/>
@@ -2485,9 +2473,9 @@
         <div class="footer-links">
           <a href="https://github.com/yes999zc/pointer-slot-decoding" target="_blank" rel="noopener">GitHub</a>
           <a href="https://doi.org/10.5281/zenodo.25436807" target="_blank" rel="noopener">Zenodo Concept DOI</a>
-          <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.1/paper_en.pdf" target="_blank" rel="noopener">PDF v1.2.1 (EN)</a>
-          <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.1/paper_zh.pdf" target="_blank" rel="noopener">PDF v1.2.1 (中文)</a>
-          <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.1" target="_blank" rel="noopener">Release v1.2.1</a>
+          <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.2/paper_en.pdf" target="_blank" rel="noopener">PDF v1.2.2 (EN)</a>
+          <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.2.2/paper_zh.pdf" target="_blank" rel="noopener">PDF v1.2.2 (中文)</a>
+          <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.2" target="_blank" rel="noopener">Release v1.2.2</a>
           <a href="https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">Hugging Face</a>
           <a href="https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">ModelScope</a>
           <a href="https://github.com/yes999zc/pointer-slot-decoding/blob/main/LICENSE" target="_blank" rel="noopener">LICENSE</a>
@@ -2659,8 +2647,8 @@
           src: 'assets/fig2_cross_domain_03b_4b.png',
           titleEn: 'Figure 3 — Cross-Domain Pareto Frontier (0.3B → 4B, A100-40GB)',
           titleZh: '图 3 — 0.3B 至 4B 跨领域精度-延迟帕累托前沿（A100-40GB）',
-          capEn: 'Non-escalation accuracy (N=540) vs. warm exec latency p50 across unseen MCP servers (K=32) and unseen GUI apps (K=36). PSD QAT consistently advances toward the upper-left frontier, reaching 100.00% non-escalation accuracy and 0.00% flips on 4B GUI.',
-          capZh: '未见 MCP 服务（K=32）与未见 GUI 应用（K=36）的非升级准确率（N=540）对比热执行延迟 p50。PSD QAT 稳定推向左上方帕累托前沿，4B GUI 取得 100.00% 非升级准确率与 0.00% 翻转率。'
+          capEn: 'Non-escalation accuracy (N=540) vs. warm exec latency p50 across server-disjoint MCP (K=32, isomorphic tool families) and unseen GUI apps (K=36). PSD QAT consistently advances toward the upper-left frontier, reaching 100.00% non-escalation accuracy and 0.00% flips on 4B GUI.',
+          capZh: '服务名互斥 MCP（K=32，同构工具族）与未见 GUI 应用（K=36）的非升级准确率（N=540）对比热执行延迟 p50。PSD QAT 稳定推向左上方帕累托前沿，4B GUI 取得 100.00% 非升级准确率与 0.00% 翻转率。'
         },
         {
           src: 'assets/fig3_latency_3slice.png',
@@ -2674,7 +2662,7 @@
           titleEn: 'Figure 5 — Clean Official BFCL v4 Precision Trajectory (N=476)',
           titleZh: '图 5 — 零泄露官方 BFCL v4 精度轨迹与子集拆解（N=476）',
           capEn: '100.00% parity (0/1,893 disagreements) with bfcl-eval==2026.3.23. Self-OPD QAT recovers +11.34 pp (0.3B) and +2.52 pp (4B) over PTQ and outperforms fair 4B AR QAT (+1.05 pp), while transparently highlighting the remaining gap to AR+GBNF PTQ on small-K nested JSON.',
-          capZh: '与官方 bfcl-eval==2026.3.23 达成 100.00%（0/1,893 分歧）一致。Self-OPD QAT 相对 PTQ 挽回 +11.34 pp（0.3B）与 +2.52 pp（4B）并超越公平 4B AR QAT（+1.05 pp），同时坦诚展示小目录嵌套 JSON 场景相对 AR+GBNF PTQ 的差距。'
+          capZh: '与官方 bfcl-eval==2026.3.23 达成 100.00%（0/1,893 分歧）一致。Self-OPD QAT 相对 PTQ 挽回 +11.34 pp（0.3B）与 +2.52 pp（4B）并超越公平 4B AR QAT（+1.05 pp），同时展示小目录嵌套 JSON 场景相对 AR+GBNF PTQ 的差距。'
         },
         {
           src: 'assets/fig5_prefix_key_transition.png',
@@ -2684,17 +2672,17 @@
           capZh: '真实 4-bit C++ MNN（Apple Silicon CPU，N=60）：前缀键缓存实现 9.74× 阶段 1 / 6.38× 端到端提速（239.18 → 24.56 ms，30 tokens），却因单查询笛卡尔积叠加使 3–4 设备异构指令（M2/multi_hetero）从 25/25（100%）降至 36%–56%。'
         },
         {
-          src: 'assets/fig6_ablations_plana.png',
-          titleEn: 'Figure 7 — 0.3B A4 Counterfactual Ablation & Plan-A Anti-Overfit Diagnostic',
-          titleZh: '图 7 — 0.3B A4 反事实消融与 Plan-A 防过拟合诊断',
-          capEn: 'Removing 25% counterfactual training collapses GUI abstention from 100.00% to 0.00% (−15.34 pp E2E). Plan-A surgical fixes (epochs_3c=1, lr=5e-6, T=2.0, PTQ valid floor, epoch_1_mid) recover +11.50 pp on 0.3B MCP PSD QAT and +31.67 pp on AR+GBNF QAT.',
-          capZh: '移除 25% 反事实训练使 GUI 拒答率从 100.00% 坍塌至 0.00%（E2E −15.34 pp）。Plan-A 外科式防过拟合修复（epochs_3c=1、lr=5e-6、T=2.0、PTQ 验证集下界、epoch_1_mid）使 0.3B MCP 的 PSD QAT 与 AR+GBNF QAT 分别提升 +11.50 pp 与 +31.67 pp。'
+          src: 'assets/fig6_ablations_stabilized.png',
+          titleEn: 'Figure 7 — 0.3B A4 Counterfactual Ablation & Unfloored vs. Floor-Protected QAT',
+          titleZh: '图 7 — 0.3B A4 反事实消融与 保底保护诊断',
+          capEn: 'Removing 25% counterfactual training collapses GUI abstention from 100.00% to 0.00% (−15.34 pp E2E). floor-protection fixes (epochs_3c=1, lr=5e-6, T=2.0, PTQ valid floor, epoch_1_mid) recover +11.50 pp on 0.3B MCP PSD QAT and +31.67 pp on AR+GBNF QAT.',
+          capZh: '移除 25% 反事实训练使 GUI 拒答率从 100.00% 坍塌至 0.00%（E2E −15.34 pp）。保底保护修复（epochs_3c=1、lr=5e-6、T=2.0、PTQ 验证集下界、epoch_1_mid）使 0.3B MCP 的 PSD QAT 与 AR+GBNF QAT 分别提升 +11.50 pp 与 +31.67 pp。'
         },
         {
-          src: 'assets/fig7_v12_calibration_and_breakeven.png',
-          titleEn: 'Figure 8 — v1.2 Stage-2 Calibration & Compiled C++ XGrammar / 4-Bit MLX Break-Even',
-          titleZh: '图 8 — v1.2 阶段 2 似然校准与编译级 C++ XGrammar / 4-Bit MLX 延迟拐点',
-          capEn: 'Left: zero-CU Stage-2 seq_prod cuts within-PSD 4B BFCL ECE by 7.46× (0.3431 → 0.0460), Err@0.9 from 37.24% → 5.63%, and Cov@≤5% from 0.00% → 27.10%, while geom_mean leads strict Cov@≤1% (7.77% vs. 4.41%). Right: compiled C++ xgrammar==0.2.9 speedups (1.21× MCP, 2.03× GUI, 3.52× Abstain; 2.31–2.33-tok break-even) and real 4-bit M2 Ultra MLX (~5–6-tok break-even, 1.10× parallel).',
+          src: 'assets/fig7_calibration_and_breakeven.png',
+          titleEn: 'Figure 8 — Stage-2 Calibration & Compiled C++ XGrammar / 4-Bit MLX Break-Even',
+          titleZh: '图 8 — 阶段 2 似然校准与编译级 C++ XGrammar / 4-Bit MLX 延迟拐点',
+          capEn: 'Left: training-free Stage-2 seq_prod cuts within-PSD 4B BFCL ECE by 7.46× (0.3431 → 0.0460), Err@0.9 from 37.24% → 5.63%, and Cov@≤5% from 0.00% → 27.10%, while geom_mean leads strict Cov@≤1% (7.77% vs. 4.41%). Right: compiled C++ xgrammar==0.2.9 speedups (1.21× MCP, 2.03× GUI, 3.52× Abstain; 2.31–2.33-tok break-even) and real 4-bit M2 Ultra MLX (~5–6-tok break-even, 1.10× parallel).',
           capZh: '左图：零成本阶段 2 seq_prod 将 PSD 内部 4B BFCL ECE 降低 7.46×（0.3431 → 0.0460）、Err@0.9 从 37.24% 降至 5.63%、Cov@≤5% 从 0.00% 升至 27.10%，而 geom_mean 在严格 Cov@≤1% 尾部占优（7.77% vs. 4.41%）。右图：编译级 C++ xgrammar==0.2.9 提速（MCP 1.21×、GUI 2.03×、拒答 3.52×；拐点 2.31–2.33 tok）与真实 4-bit M2 Ultra MLX 对照（拐点 ~5–6 tok，双工具并行 1.10×）。'
         }
       ];

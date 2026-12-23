@@ -26,7 +26,7 @@ Converted via `scripts/export_mlx_4bit.py` (`mlx_lm.convert --quantize --q-bits 
 
 ## 2. Full `N=600` (`K=32`) Benchmark Results (Zero Data Leakage)
 
-Evaluated on the exact deterministic unseen-server `bfcl_mcp` test split (`n_train=2400, n_valid=480, n_test=600, catalog_size=32, counterfactual_ratio=0.25, seed=42`; test servers: `linear`, `asana`, `s3`, `gcs`, `sentry`, `datadog`). Total wall time for all `600` samples: **`92.44 s`**.
+Evaluated on the exact deterministic server-name-disjoint `bfcl_mcp` test split (isomorphic tool-family templates; `n_train=2400, n_valid=480, n_test=600, catalog_size=32, counterfactual_ratio=0.25, seed=42`; test servers: `linear`, `asana`, `s3`, `gcs`, `sentry`, `datadog`). Total wall time for all `600` samples: **`92.44 s`**.
 
 | Variant | Precision / Kernel | E2E Exact (%) | Tool-ID Exact (%) | Raw S1 ID (%) | Arg EM (%) | Parallel Exact (%) | Abstention (%) | Escalate (%) | Halluc. (%) | Near-Neighbor Err (%) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -73,7 +73,7 @@ Measured in an isolated PyTorch-free Python process (`sys.modules["torch"] = Non
 
 - Warm `abstain` exits in **`39.29 ms` p50 (`0` tokens)** — **`2.59×` faster** than warm `exec` (`101.88 ms`) and **`4.50×` faster** than warm parallel `exec` (`176.89 ms`).
 
-### 3.2 Same-Hardware Apple M2 Ultra MLX 4-Bit Control: `AR+GBNF` vs. `PSD` (0 CU, Warm KV)
+### 3.2 Same-Hardware Apple M2 Ultra MLX 4-Bit Control: `AR+GBNF` vs. `PSD` (Warm KV)
 
 To provide a 100% fair **same-hardware** comparison (zero cross-GPU comparison against NVIDIA L4), both `AR+GBNF` and `PSD` were benchmarked interleaved per sample on the **exact same Apple M2 Ultra chip and identical packed 4-bit `model.safetensors`** inside one zero-PyTorch process (`scripts/bench_mlx_ar_vs_psd.py`, artifact: [`experiments/phase14_mlx/mlx_m2ultra_ar_vs_psd_latency.json`](../experiments/phase14_mlx/mlx_m2ultra_ar_vs_psd_latency.json), `torch_imported = false`, `max_additivity_err_ms = 0.0`). Because `model.safetensors` is a PSD-trained checkpoint, `AR+GBNF` is teacher-forced to the **canonical matched `0.3B` MCP target tokens** under live `K+2` `ExactStringTrie` + `PureBalancedJsonGrammar` masking (`ABSTAIN` = `3` tokens, `ESCALATE` = `4` tokens, `exec` = mandatory `tool_id=` Trie tokens + identical canonical JSON argument tokens), isolating pure architectural and decoding latency on the same 4-bit weights.
 

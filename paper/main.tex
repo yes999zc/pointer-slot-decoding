@@ -12,6 +12,7 @@
 \usepackage{microtype}
 \usepackage{xcolor}
 \usepackage{subcaption}
+\usepackage[numbers,sort&compress]{natbib}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
 \usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=teal!70!black,urlcolor=blue!60!black]{hyperref}
@@ -24,7 +25,7 @@
 \renewcommand{\textfraction}{0.08}
 \renewcommand{\floatpagefraction}{0.72}
 
-% Auto-generated numeric macros synced directly with canonical clean JSONs (v1.2_Hardened_03B_4B)
+% Numeric macros generated from the experiment JSONs
 \input{tables/generated_macros}
 
 \title{Pointer-Then-Slot: Bridging Decision Models and Constrained Decoding via Single-KV Causal Execution}
@@ -36,17 +37,17 @@
   \small\texttt{https://github.com/yes999zc/pointer-slot-decoding} \quad|\quad \texttt{https://psd.bakeyzhang.dev}
 }
 
-\date{December 2026 (v1.2.1)}
+\date{December 2026 (v1.2.2)}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Structured execution in LLM agents---grounding user intents to exact tools, devices, or UI controls from dynamic catalogs and emitting valid arguments---currently splits into two incomplete paradigms. \emph{Prefill-only decision models} (e.g., Gemini Decision~2, Kev, Clef, GUI-JEV) score bounded options in a single pass with zero output tokens, yet cannot emit free-form JSON arguments or heterogeneous multi-target chains. Conversely, \emph{autoregressive constrained decoding} (e.g., XGrammar, PTC-Decoder, FACT) guarantees syntax, yet incurs a constraint tax on small models, near-neighbor prefix confusion, catalog-permutation instability, and a $3\times$ unconstrained hallucination surge (\RTwoArBfHalluc{} $\to$ \RTwoArFourBitHalluc{}) under 4-bit post-training quantization (PTQ) at 0.3B scale.
+LLM agents must ground a user request to exact tools, devices, or UI controls in a changing catalog and then emit valid arguments. Prefill-only decision models (e.g., Gemini Decision~2, Kev, Clef, GUI-JEV) score the options in one pass with no decoded tokens, but they cannot write free-form JSON arguments or multi-target chains. Autoregressive constrained decoding (e.g., XGrammar) guarantees syntax, but on small models it suffers near-neighbor confusion, catalog-order instability, and a $3\times$ rise in hallucination under 4-bit quantization (\RTwoArBfHalluc{} $\to$ \RTwoArFourBitHalluc{} at 0.3B).
 
-We formalize \textbf{Pointer-Slot Decoding (PSD)}, a unified single-backbone, single-KV execution architecture built on standard causal self-attention with zero custom 2D masks and zero vocabulary expansion. Stage~1 appends \emph{labeled option sentinels} ahead of a routing token over a cacheable catalog prefix, feeding lightweight FP32 unit-RMSNorm multi-label pointer and boundary-margin ($\Delta_{\text{bnd}}$) cascade heads (\HomeRThreeHeadsMb{} at 0.3B; \FourBHeadsFpMb{} [\FourBHeadsPct{}] at 4B). On \texttt{abstain}/\texttt{escalate}, inference terminates with zero decoded tokens; on \texttt{exec}, Stage~2 deterministically pins chosen slot IDs---supporting single, parallel, and repeated-tool calls (\texttt{\#05=[\{...\},\{...\}]})---inside the exact same KV cache and decodes only compact grammar-constrained arguments, optionally incorporating Stage-2 sequence likelihood into selective confidence estimation.
+We present Pointer-Slot Decoding (PSD), which runs both stages on one standard causal backbone and one KV cache, with no custom attention masks and no vocabulary expansion. A small FP32 pointer head (\HomeRThreeHeadsMb{} at 0.3B) selects catalog slots over a cached prefix and exits with zero decoded tokens when the request should be abstained or escalated. Otherwise the chosen slot IDs are pinned inside the same cache and only the short, grammar-constrained arguments are decoded.
 
-Across four zero-leakage benchmarks spanning a $13.3\times$ parameter range (0.3B and 4B on identical \texttt{NVIDIA A100-SXM4-40GB} hardware, compiled \texttt{xgrammar==0.2.9} masking, plus real packed 4-bit Apple MLX and C++ MNN edge runtimes), we report synchronized 3-slice latency, 3-seed stability, and fair Plan-A full-parameter W4A16 QAT comparisons. On 0.3B MCP ($K=32$), same-GPU 3-seed (\texttt{\{42,43,44\}}) W4A16 QAT \texttt{PSD} and Plan-A \texttt{AR+GBNF} tie in macro E2E (\SeedThreePsdQatEtwoE{} vs.\ \SeedThreeArQatEtwoE{}), while PSD leads non-escalation accuracy (\SeedThreePsdQatNonEsc{} vs.\ \SeedThreeArQatNonEsc{}), Tool-ID (\SeedThreePsdQatId{} vs.\ \SeedThreeArQatId{}), counterfactual abstention (\SeedThreePsdQatAbs{} vs.\ \SeedThreeArQatAbs{}), and cuts 3-seed permutation flips by \SeedThreeFlipRatio{} (\SeedThreePsdQatFlip{} vs.\ \SeedThreeArQatFlip{}, $-$\SeedThreeFlipRedPct{}); 0.3B GUI ($K=36$) shows $+7.00$~pp W4A16 QAT gain (\GuiZeroThreePsdQatEtwoE{} vs.\ \GuiZeroThreeArQatEtwoE{}, \GuiZeroThreeExecWarmSpd{} faster warm execution). Scaling to 4B eliminates 0.3B escalation collapse: even against Plan-A stabilized 4B \texttt{AR+GBNF} QAT (\McpFourBArPlanAQatEtwoE{}), 4B \texttt{PSD} QAT (\McpFourBPsdQatEtwoE{}) leads by \McpFourBPsdQatVsPlanADiff{} E2E ($p=$\McpFourBPsdQatVsPlanAP{}), $+16.00$~pp abstention ($p<10^{-6}$), $+2.50$~pp Tool-ID, and \McpFourBPsdQatVsPlanAFlipRatio{} lower flips (\McpFourBPsdQatFlip{} vs.\ \McpFourBArPlanAQatFlip{}, while candidly trailing Plan-A AR on Arg~EM by \McpFourBPsdQatVsPlanAArgDiff{}); on 4B GUI, \texttt{PSD} QAT reaches \GuiFourBPsdQatNonEsc{} non-escalation accuracy ($540/540$), \GuiFourBPsdQatFlip{} flips, and \GuiFourBExecWarmSpd{} faster warm execution. Under compiled \texttt{xgrammar==0.2.9} on A100 (break-even \XgrBreakEvenMcp{}--\XgrBreakEvenGui{} saved tokens), canonical 4B projections retain \XgrMcpSpd{} (MCP), \XgrGuiSpd{} (GUI), and \XgrAbsSpd{} (Abstain) speedups, whereas a same-hardware Apple M2 Ultra pure-MLX 4-bit control (169.15~MiB edge bundle, 428.4~MiB RSS + 1,166.6~MiB Metal peak, zero PyTorch) shifts the break-even to $\sim 5$--$6$ saved tokens (\MlxFourBitParSpd{} on parallel 2-tool dispatch). On leak-free Official BFCL~v4 ($100.00\%$ parity with \texttt{bfcl-eval==2026.3.23}), Stage-2 budget alignment lifts 0.3B PSD QAT to \VTwelveBfclZeroThreePsdQat{} (0.00~pp 4-bit drop; parity with 8-ep AR QAT \VTwelveBfclZeroThreeArEightQat{}) and 4B PSD QAT to \VTwelveBfclFourBPsdQat{} (matching 6-ep Plan-A AR QAT \VTwelveBfclFourBArSixQat{} while retaining a \VTwelveBfclFourBVsFourEpBf{} / \VTwelveBfclFourBVsFourEpPtq{} small-$K$ slot-syntax gap vs.\ canonical 4-ep optimal AR \BfclFourBArBfAst{} / \BfclFourBArPtqAst{}), and adding Stage-2 sequence likelihood (\texttt{seq\_prod}) yields a \CalFourBEceDrop{} within-PSD ECE reduction (\CalFourBNoneEce{} $\to$ \CalFourBSeqProdEce{}, \texttt{Cov@$\le$5\%} \CalFourBNoneCovFive{} $\to$ \CalFourBSeqProdCovFive{}). Finally, real 4-bit C++ MNN edge experiments uncover an $O(N)$-suffix vs.\ $O(1)$-prefix-key phase transition (\PkVThreeElevenBSpd{} Stage-1 speedup at $N=60$ vs.\ multi-device Cartesian-product superposition).
+We evaluate on four benchmarks at 0.3B and 4B, including real 4-bit Apple MLX and C++ MNN runtimes. On 0.3B MCP, PSD matches the AR+GBNF baseline in 3-seed mean end-to-end accuracy (\SeedThreePsdQatEtwoE{} vs.\ \SeedThreeArQatEtwoE{}), although AR is ahead on the paired McNemar test pooled over two seeds ($p=\SeedThreeMcNemarP{}$). PSD improves abstention (\SeedThreePsdQatAbs{} vs.\ \SeedThreeArQatAbs{}) and cuts permutation flips by \SeedThreeFlipRatio{}. At 4B, PSD reaches \McpFourBPsdQatEtwoE{} against \McpFourBArPlanAQatEtwoE{} for the strongest AR baseline (not significant, $p=\McpFourBPsdQatVsPlanAP{}$) with \McpFourBPsdQatVsPlanAFlipRatio{} fewer flips, but lower argument exact match. On official BFCL~v4 at 4B, PSD is \VTwelveBfclFourBGapFourEpBf{} / \VTwelveBfclFourBGapFourEpPtq{} below the BF16 / PTQ AR+GBNF baselines, which we attribute to small catalogs and our compact argument syntax. Two limits stand out: with $O(1)$ prefix keys, multi-device commands collapse through Cartesian-product errors, and the released 0.3B reference weights were trained on templated English requests only.
 \end{abstract}
 
 \input{sections/01_introduction}
@@ -59,10 +60,13 @@ Across four zero-leakage benchmarks spanning a $13.3\times$ parameter range (0.3
 \input{sections/08_limitations_conclusion}
 
 \IfFileExists{references.bib}{%
-  \bibliographystyle{plain}%
+  \bibliographystyle{plainnat}%
   \bibliography{references}%
 }{%
   \input{\jobname.bbl}%
 }
+
+\appendix
+\input{sections/A_appendix}
 
 \end{document}

@@ -1,10 +1,10 @@
-> **归档提示 / Archive Notice：** 本文档为 `v1.1.1` 归档版本；最新硬化版请阅读 **[Pointer-Slot-Decoding 中文精读版 v1.2](Pointer-Slot-Decoding_中文精读版_v1.2.md)**（含 Phase 13 全量对照与 Phase 14 纯 MLX 4-bit 端侧结果）。
+> **归档提示 / Archive Notice：** 本文档为 `v1.1.1` 归档版本；最新版请阅读 **[Pointer-Slot-Decoding 中文精读版 v1.2](Pointer-Slot-Decoding_中文精读版_v1.2.md)**（含 Phase 13 全量对照与 Phase 14 纯 MLX 4-bit 端侧结果）。
 
 # Pointer-Then-Slot：通过单 KV 因果执行桥接决策模型与受限解码
 
 **英文原标题**：*Pointer-Then-Slot: Bridging Decision Models and Constrained Decoding via Single-KV Causal Execution*  
 **作者**：CONG ZHANG（Independent Researcher / 独立研究者，`bakey.zhang@bd-ae.com` · `zhangcong1985@gmail.com`）  
-**版本**：中文精读版 v1.1.1（与英文 arXiv v1.1.1 PubFigs 稿件及 `paper/tables/*.tex` / `generated_macros.tex` 保持 100% 数值一致）  
+**版本**：中文精读版 v1.1.1（与英文 v1.1.1 稿件及 `paper/tables/*.tex` / `generated_macros.tex` 保持 100% 数值一致）  
 **代码仓库**：`https://github.com/yes999zc/pointer-slot-decoding`（Public）  
 **日期**：2026 年 12 月
 
@@ -146,7 +146,7 @@ $$\text{OPT}_{\text{labeled}}(c_i) = \texttt{<|box\_start|>\#}i \; \text{id}_i \
 
 我们在四个零泄露基准、横跨 $13.3\times$ 参数范围（**0.3B** `MNN-Pocket-0.3B` 与 **4B** `Qwen3-4B`）上开展评测：基准 #2–#4 在同机 `NVIDIA A100-SXM4-40GB` 上以单一种子 `seed=42` 执行；基准 #1 在真实打包 4-bit Apple MLX 与 C++ MNN 端侧运行时评测。
 
-1. **基准 #1：多实体智能家居控制（真实 4-bit Apple MLX & C++ MNN，只读匿名汇总）**：从 `vesta-edge-brain` 零泄露套件只读导入匿名汇总指标（`real_int4_mlx`, `is_real_int4_kernel=True`），涵盖（i）已定稿 Round 3 `eval_120`（10 工具，60 虚拟未见 + 40 匿名真实家庭 + 20 对抗，480 例校准）；（ii）临时版 `v3.8_clean` 17 工具商业 `eval_500`（10 模块 M1–M10，启用域特性 `use_pinyin_channel=true`；因 M8 安全措辞及 V3-5 高置信度错误率 `0.6% > 0.5%` 标记为 `all_redlines_passed=false`）；（iii）真实 4-bit C++ MNN `v3.9_clean` vs. `v3.10`/`v3.11`/`v3.11b` 延迟/精度追踪。
+1. **基准 #1：多实体智能家居控制（真实 4-bit Apple MLX & C++ MNN，只读匿名汇总）**：从某边缘家居自动化运行时的零泄露套件只读导入匿名汇总指标（`real_int4_mlx`, `is_real_int4_kernel=True`），涵盖（i）已定稿 Round 3 `eval_120`（10 工具，60 虚拟未见 + 40 匿名真实家庭 + 20 对抗，480 例校准）；（ii）临时版 `v3.8_clean` 17 工具商业 `eval_500`（10 模块 M1–M10，启用域特性 `use_pinyin_channel=true`；因 M8 安全措辞及 V3-5 高置信度错误率 `0.6% > 0.5%` 标记为 `all_redlines_passed=false`）；（iii）真实 4-bit C++ MNN `v3.9_clean` vs. `v3.10`/`v3.11`/`v3.11b` 延迟/精度追踪。
 2. **基准 #2：近邻多服务器 MCP 目录（$K=32$，零划分 token 泄露）**：严格跨服务器划分（18 服务器 × 12 工具：6 训练 `2,400`、6 验证 `480`、6 未见测试服务器 `linear/asana/s3/gcs/sentry/datadog` `600` 例），含并行双工具（$n=97$）、25% 等长反事实拒答（$n=150$）与 10% 升级（$n=60$）。**合成升级坦诚披露**：因 `escalate` 切片（$n=60/600$）由 2 个重复合成模板生成，我们**同时报告总体（$N=600$）与精确非升级准确率（$N=540$）**。
 3. **基准 #3：跨应用 GUI 控件操作（$K=36$）**：7 个 Web 应用严格划分（3 训练 `2,400`、2 验证 `480`、2 未见测试应用 `calendar_email`、`document_editor` `600` 例），同屏含大量跨卡片重复标签（`[button] Save/Edit/Delete`）。测试集分解为纯点击（$147$）、自由参数/两步链式流（$243$，含 $97$ 条链式）、反事实拒答（$150$）与 2 模板合成升级（$60$）。同样同时报告 $N=600$ 与 $N=540$。
 4. **基准 #4：原生官方 BFCL v4（5 子集、动态 $K$、零泄露）**：采用未修改的上游 Berkeley BFCL v4（`ShishirPatil/gorilla`，无干扰填充，原生 $K \in [2, 37+]$），覆盖 `multiple` ($96$)、`live_multiple` ($181$)、`parallel` ($72$)、`parallel_multiple` ($67$) 与 `irrelevance` ($60$)。按 `schema_disjoint`（`seed=42`）划分为训练 `1,177` / 验证 `240` / 测试 `476`，零模式重叠、零 `bfcl_category=` 提示泄露。经隔离环境官方 `bfcl-eval==2026.3.23` 离线核验，在全部 `1,893` 样本上实现 **`100.00%`（0 分歧）一致性**（上游 2 条数据存在内部模式与真值矛盾，因此双方理论上限均为 `1,891/1,893 = 99.89%`）。
