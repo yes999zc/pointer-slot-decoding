@@ -1,8 +1,8 @@
-# Phase 13 v1.2 Track 2 — Official BFCL v4 Stage-2 Gradient-Budget Alignment Control (0.3B)
-# Exact zero-leak schema_disjoint split (seed=42, n_train=1177, n_valid=240, n_test=476) matching
+# Official BFCL v4 Stage-2 Gradient-Budget Alignment Control (0.3B)
+# Schema-disjoint split (seed=42, n_train=1177, n_valid=240, n_test=476) matching
 # configs/official_bfcl/mnn_pocket_03b_bfcl_official.yaml, aligning Stage-3B argument gradient
 # budget (epochs_3b=5, lr_3b_lora=1.5e-4, lambda_ar=1.0) toward the AR+GBNF baseline while keeping
-# Stage-1 Pointer-KL anchoring (lambda_kl=0.50) and Plan-A Stage-3C QAT safeguards intact.
+# Stage-1 Pointer-KL anchoring (lambda_kl=0.50) and floor-protected Stage-3C QAT safeguards intact.
 experiment_name: mnn_pocket_03b_bfcl_v12_s2_aligned
 benchmark: bfcl_official
 model_name_or_path: taobao-mnn/MNN-Pocket-0.3B
@@ -11,7 +11,7 @@ description: >-
   Controlled 0.3B Official BFCL v4 Stage-2 gradient-budget alignment study testing whether
   aligning PSD Stage-3B argument budget (epochs_3b=5, lr_3b_lora=1.5e-4, lambda_ar=1.0) toward
   AR+GBNF closes the -2.31 pp AST gap against ar_gbnf_ptq_w4a16 (37.18%) on the exact same
-  zero-leak schema_disjoint split.
+  schema_disjoint split.
 paradigms:
   - pointer_only
   - psd

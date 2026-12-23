@@ -184,7 +184,7 @@ def _format_ar_prompt_and_target_ids(
         for new_idx, old_idx in enumerate(order)
     ]
 
-    # Mirror ARConstrainedBaseline._format_prefix_and_suffix byte-for-byte
+    # Match ARConstrainedBaseline._format_prefix_and_suffix prompt formatting
     from ptrslot.core.schema import escape_control_tokens
 
     lines: List[str] = []
@@ -403,7 +403,7 @@ def train_ar_gbnf_lora(
             )
             for s in ep_samples
         ]
-        # Batch shuffle is strictly decoupled from dynamic_shuffle (P1-1 fix)
+        # Batch shuffle is strictly decoupled from dynamic_shuffle
         rng_shuf.shuffle(encoded)
         encoded.sort(key=lambda x: x["seq_len"])
         batches = [

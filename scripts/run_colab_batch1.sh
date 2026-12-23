@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Reusable Colab L4 orchestrator for Pointer-Slot Decoding (PSD) Phase 2B Batch 1.
-# Safety & isolation redlines:
+# Safety & session isolation rules:
 #   - Session name is strictly pinned to `psd-batch1-l4` on `--gpu L4`.
 #   - NEVER touches any `vesta-*` session or runs global `colab stop --all`.
 #   - Uses detached `nohup` execution so websocket blips never interrupt training.
@@ -48,12 +48,12 @@ stop_psd_session() {
 }
 
 check_circuit_breaker() {
-  local start_cu="$1"
+  local initial_balance="$1"
   local cur_cu
   cur_cu="$(get_cu_balance)"
   local burned
-  burned="$(python3 -c "print(round(float('${start_cu}') - float('${cur_cu}'), 3))")"
-  echo "[BATCH1] CU Ledger -> start=${start_cu}, now=${cur_cu}, net_burned=${burned} / limit=${MAX_NET_CU}"
+  burned="$(python3 -c "print(round(float('${initial_balance}') - float('${cur_cu}'), 3))")"
+  echo "[BATCH1] CU Ledger -> start=${initial_balance}, now=${cur_cu}, net_burned=${burned} / limit=${MAX_NET_CU}"
   local exceeded
   exceeded="$(python3 -c "print(1 if float('${burned}') >= float('${MAX_NET_CU}') else 0)")"
   if [ "${exceeded}" -eq 1 ]; then
@@ -83,8 +83,8 @@ echo "================================================================"
 echo "[BATCH1] Pre-flight check & CU recording"
 echo "================================================================"
 "${COLAB_BIN}" sessions
-START_CU="$(get_cu_balance)"
-echo "[BATCH1] Starting CU balance: ${START_CU}"
+INITIAL_BALANCE="$(get_cu_balance)"
+echo "[BATCH1] Starting CU balance: ${INITIAL_BALANCE}"
 
 echo "[BATCH1] Packing minimal code bundle (no weights/data)..."
 tar -czf "${BUNDLE_TAR}" -C "${REPO_ROOT}" \
@@ -177,7 +177,7 @@ while true; do
   STATUS="$("${COLAB_BIN}" exec -s "${SESSION_NAME}" --timeout 40 -f "${TMP_DIR}/poll.py" || true)"
   echo "${STATUS}"
   pull_completed_results
-  check_circuit_breaker "${START_CU}"
+  check_circuit_breaker "${INITIAL_BALANCE}"
   if echo "${STATUS}" | grep -q "DONE=True"; then
     break
   fi
@@ -188,7 +188,7 @@ while true; do
 done
 
 pull_completed_results
-END_CU="$(get_cu_balance)"
+FINAL_BALANCE="$(get_cu_balance)"
 echo "================================================================"
-echo "[BATCH1] ALL TASKS COMPLETED! Start CU=${START_CU}, End CU=${END_CU}"
+echo "[BATCH1] ALL TASKS COMPLETED! Start CU=${INITIAL_BALANCE}, End CU=${FINAL_BALANCE}"
 echo "================================================================"

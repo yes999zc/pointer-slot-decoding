@@ -197,7 +197,7 @@ def format_ar_sample_for_benchmark(
     rng: random.Random,
     eos_id: int,
 ) -> Dict[str, Any]:
-    """Encode an AR+GBNF training sample aligned byte-for-byte with ``ARConstrainedBaseline`` across all 3 benchmarks."""
+    """Encode an AR+GBNF training sample matching ``ARConstrainedBaseline`` prompt formatting across all 3 benchmarks."""
     orig_cands = list(sample.candidates)
     order = list(range(len(orig_cands)))
     if shuffle_candidates and len(order) > 1:
@@ -752,7 +752,7 @@ def train_ar_gbnf_qat_w4a16(
             )
             for s in ep_samples
         ]
-        # Always shuffle training batch order independent of dynamic_shuffle (P1-1 fix)
+        # Always shuffle training batch order independent of dynamic_shuffle
         rng_shuf.shuffle(encoded)
         encoded.sort(key=lambda x: x["seq_len"])
         batches = [encoded[i : i + qat_bs] for i in range(0, len(encoded), qat_bs)]

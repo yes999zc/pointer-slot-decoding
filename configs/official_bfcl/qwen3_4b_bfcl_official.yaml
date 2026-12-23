@@ -7,7 +7,7 @@ model_name_or_path: Qwen/Qwen3-4B
 scale_tag: "4B"
 description: >-
   Primary official BFCL v4 comparison on Qwen3-4B with native dynamic K, 3-4+ parallel &
-  repeated same-tool calls, normalized-schema zero-leakage splits, and official BFCL AST scoring:
+  repeated same-tool calls, normalized-schema disjoint splits, and official BFCL AST scoring:
   PSD (BF16 / W4A16 PTQ / W4A16 Self-OPD QAT) vs AR+GBNF (BF16 / PTQ) + Pointer-Only.
 paradigms:
   - ar_gbnf

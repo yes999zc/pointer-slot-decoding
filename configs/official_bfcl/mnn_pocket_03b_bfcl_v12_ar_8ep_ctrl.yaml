@@ -1,14 +1,14 @@
-# Phase 13 Route B-3a: Official BFCL v4 (0.3B) — 8-Epoch AR+GBNF Fair Control
+# Official BFCL v4 (0.3B) — 8-Epoch AR+GBNF Compute-Matched Control
 # Matches total Stage-3A (3 ep) + Stage-3B (5 ep) = 8 epochs of mnn_pocket_03b_bfcl_v12_s2_aligned.yaml,
-# plus symmetric Plan-A Stage-3C QAT settings (lr_3c_backbone=1e-5, opd_temperature=2.0, ar_gt_weight=0.50).
+# plus symmetric floor-protected Stage-3C QAT settings (lr_3c_backbone=1e-5, opd_temperature=2.0, ar_gt_weight=0.50).
 experiment_name: mnn_pocket_03b_bfcl_v12_ar_8ep_ctrl
 benchmark: bfcl_official
 model_name_or_path: taobao-mnn/MNN-Pocket-0.3B
 scale_tag: "0.3B"
 description: >-
-  Route B-3a fair compute-budget control on official BFCL v4 (0.3B): AR+GBNF trained for
+  Fair compute-budget control on official BFCL v4 (0.3B): AR+GBNF trained for
   8 total LoRA epochs (epochs_3a=3 + epochs_3b=5) matching PSD v12_s2_aligned total epochs,
-  evaluated at BF16 / W4A16 PTQ / W4A16 Self-OPD QAT on the identical zero-leak seed=42 split.
+  evaluated at BF16 / W4A16 PTQ / W4A16 Self-OPD QAT on the identical schema-disjoint seed=42 split.
 paradigms:
   - ar_gbnf
 precision_variants:

@@ -1,4 +1,4 @@
-"""Unit tests for Phase 4A Forensic Remediation & Pre-Flight Gate (C1, C2, C3, C4, M5, M6, P2)."""
+"""Unit tests for prompt leakage checks, BFCL AST parity, latency invariants, and W4A16 QAT evaluation parity."""
 
 from __future__ import annotations
 
@@ -12,8 +12,8 @@ from typing import Any, Dict, Tuple
 import numpy as np
 import pytest
 import torch
+from scripts.remote_run_ar_qat_baselines import apply_8b_convergence_safeguard
 from scripts.remote_run_official_bfcl import build_synthetic_bfcl_official_fixture
-from scripts.remote_run_remediation import apply_8b_convergence_safeguard
 from transformers import Qwen3Config, Qwen3ForCausalLM
 
 from ptrslot.benchmarks.baselines import (
@@ -78,8 +78,8 @@ from tests.conftest import SyntheticByteTokenizer, make_tiny_qwen3
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_c1_bfcl_zero_prompt_category_leakage_and_canary_detection(tmp_path: Path) -> None:
-    """C1: BFCL prompts must contain ZERO category/subset oracle labels; auditor must catch leaks."""
+def test_bfcl_zero_prompt_category_leakage_and_canary_detection(tmp_path: Path) -> None:
+    """Verify Official BFCL v4 schema-disjoint split integrity and zero prompt category leakage."""
     q1, ctx1 = _extract_bfcl_query_and_context([[{"role": "user", "content": "Write a poem."}]], "irrelevance")
     assert q1 == "Write a poem."
     assert ctx1 == ""
@@ -128,9 +128,9 @@ def test_c1_bfcl_zero_prompt_category_leakage_and_canary_detection(tmp_path: Pat
     assert bad_full["prompt_leakage_count"] > 0
 
 
-def test_m6_bfcl_ast_checker_backend_reporting_and_parity_helper(tmp_path: Path) -> None:
-    """M6: AST scorer reports exact backend counts and parity helper works cleanly."""
-    fixture = build_synthetic_bfcl_official_fixture(tmp_path / "bfcl_m6")
+def test_bfcl_ast_checker_backend_reporting_and_parity_helper(tmp_path: Path) -> None:
+    """AST scorer reports exact backend counts and parity helper works cleanly."""
+    fixture = build_synthetic_bfcl_official_fixture(tmp_path / "bfcl_ast_backend")
     subs = load_bfcl_official_subsets(fixture, version="v4", pad_distractors=False)
     samples = [subs["multiple"][0], subs["irrelevance"][0]]
     preds = [
@@ -156,8 +156,8 @@ def test_m6_bfcl_ast_checker_backend_reporting_and_parity_helper(tmp_path: Path)
     assert parity["builtin_ast_acc_pct"] == 100.0
 
 
-def test_c2_latency_outer_sync_never_discarded_and_three_slice_invariants(tmp_path: Path) -> None:
-    """C2: Never discard outer sync wall time; 3 slices strictly separated with exec Stage-2 > 0."""
+def test_latency_outer_sync_never_discarded_and_three_slice_invariants(tmp_path: Path) -> None:
+    """Outer synchronized wall time is preserved; 3 slices remain separated with exec Stage-2 > 0."""
     # 1. Outer synchronized elapsed time must never be discarded when inner timers miss async CUDA work
     s1, s2, e2e = _extract_stage_timings(
         {"stage1_ms": 15.0, "stage2_ms": 10.0, "e2e_ms": 25.0},
@@ -263,8 +263,8 @@ def test_c2_latency_outer_sync_never_discarded_and_three_slice_invariants(tmp_pa
         assert psd_rep["slices"]["overall_natural"]["catalog_overwritten"] is False
 
 
-def test_m5_fast_kv_cache_clone_zero_mutation_and_speed() -> None:
-    """M5: Lightweight tensor-only DynamicCache clone prevents mutation and avoids deepcopy overhead."""
+def test_fast_kv_cache_clone_zero_mutation_and_speed() -> None:
+    """Lightweight tensor-only DynamicCache clone prevents mutation and avoids deepcopy overhead."""
     torch.manual_seed(0)
     tiny = make_tiny_qwen3(vocab_size=320, hidden_size=64)
     tiny.eval()
@@ -281,7 +281,7 @@ def test_m5_fast_kv_cache_clone_zero_mutation_and_speed() -> None:
 
     before = _extract_kv(src_kv)
 
-    # Advance two independent cloned warm branches; source must remain byte-identical
+    # Advance two independent cloned warm branches; source must remain unchanged
     for suffix_ids in ([[6, 7, 8]], [[9, 10]]):
         cloned = _clone_kv_cache(src_kv)
         with torch.no_grad():
@@ -310,8 +310,8 @@ def test_m5_fast_kv_cache_clone_zero_mutation_and_speed() -> None:
     assert dt_fast < dt_deep
 
 
-def test_c3_quantization_provenance_metadata_tags() -> None:
-    """C3: Quantized eval models explicitly tag simulated_bf16_fake_quant vs real_int4_mlx."""
+def test_quantization_provenance_metadata_tags() -> None:
+    """Quantized eval models explicitly tag simulated_bf16_fake_quant vs real_int4_mlx."""
     tiny = make_tiny_qwen3(vocab_size=320, hidden_size=64)
     q_mod = prepare_w4a16_eval_model(tiny, bits=4, group_size=64, quantize_embed=True, device="cpu")
 
@@ -329,8 +329,8 @@ def test_c3_quantization_provenance_metadata_tags() -> None:
 
 
 @pytest.mark.parametrize("qat_mode", ["standard", "bf16_sr_full"])
-def test_c4_fair_ar_gbnf_qat_w4a16_cpu_smoke_both_modes(qat_mode: str) -> None:
-    """C4: Fair full-parameter ar_gbnf_qat_w4a16 executes cleanly in both standard and bf16_sr_full modes."""
+def test_fair_ar_gbnf_qat_w4a16_cpu_smoke_both_modes(qat_mode: str) -> None:
+    """Full-parameter ar_gbnf_qat_w4a16 executes cleanly in both standard and bf16_sr_full modes."""
     torch.manual_seed(42)
     tok = SyntheticByteTokenizer(include_qwen_sentinels=True)
     tiny = make_tiny_qwen3(vocab_size=len(tok), hidden_size=64)
@@ -371,8 +371,8 @@ def test_c4_fair_ar_gbnf_qat_w4a16_cpu_smoke_both_modes(qat_mode: str) -> None:
     assert safe_8b.train.lr_3b_lora >= 8.0e-5
 
 
-def test_p2_widened_temperature_scaling_grid_no_boundary_clamping() -> None:
-    """P1-2: OOF temperature scaling recovers overconfident T up to 10.0 while enforcing t_min >= 0.5 floor."""
+def test_widened_temperature_scaling_grid_no_boundary_clamping() -> None:
+    """OOF temperature scaling recovers overconfident T up to 10.0 while enforcing t_min >= 0.5 floor."""
     rng = np.random.default_rng(123)
     base_z = rng.normal(0.0, 1.2, size=(250, 3))
     probs = np.exp(base_z) / np.exp(base_z).sum(axis=-1, keepdims=True)
@@ -399,13 +399,13 @@ def test_p2_widened_temperature_scaling_grid_no_boundary_clamping() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Round-2 Blind Audit Remediation Tests (P0-3, P0-4, P1-1..P1-6, P2)
+# Quantization, Grammar, and Dataset Invariant Tests
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("tie_word_embeddings", [True, False])
-def test_round2_p03_untied_and_tied_lm_head_qat_eval_parity(tie_word_embeddings: bool) -> None:
-    """P0-3: QAT wrapped module set MUST equal Eval quantized module set for both tied (4B) and untied (8B) lm_head."""
+def test_untied_and_tied_lm_head_qat_eval_parity(tie_word_embeddings: bool) -> None:
+    """QAT wrapped module set equals Eval quantized module set for both tied and untied lm_head."""
     torch.manual_seed(11)
     cfg = Qwen3Config(
         vocab_size=320,
@@ -443,8 +443,8 @@ def test_round2_p03_untied_and_tied_lm_head_qat_eval_parity(tie_word_embeddings:
     assert isinstance(qat_m.lm_head, torch.nn.Linear) and not isinstance(qat_m.lm_head, W4A16STELinear)
 
 
-def test_round2_p11_decoupled_batch_shuffle_from_candidate_shuffle() -> None:
-    """P1-1: Setting shuffle_candidates=False MUST NOT disable training batch shuffling."""
+def test_decoupled_batch_shuffle_from_candidate_shuffle() -> None:
+    """Setting shuffle_candidates=False does not disable training batch shuffling."""
     tok = SyntheticByteTokenizer(include_qwen_sentinels=True)
     enc = CausalPromptEncoder(tok)
     ds = build_near_neighbor_mcp_dataset(n_train=24, n_valid=8, n_test=8, catalog_size=8, seed=42)
@@ -462,8 +462,8 @@ def test_round2_p11_decoupled_batch_shuffle_from_candidate_shuffle() -> None:
     assert lens != sorted(lens), "Batch order collapsed to sorted seq_len curriculum!"
 
 
-def test_round2_p12_p13_configs_max_stage2_steps_and_margin_mode() -> None:
-    """P1-2/P1-3: Batch 1 & A1/A2/A3/A4 YAMLs explicitly lock max_stage2_steps=64 and margin_mode=boundary."""
+def test_configs_max_stage2_steps_and_margin_mode() -> None:
+    """Scale and ablation YAMLs explicitly lock max_stage2_steps=64 and margin_mode=boundary."""
     for rel in (
         "configs/scales/mnn_pocket_03b_mcp.yaml",
         "configs/scales/mnn_pocket_03b_gui.yaml",
@@ -480,8 +480,8 @@ def test_round2_p12_p13_configs_max_stage2_steps_and_margin_mode() -> None:
             assert cfg.train.margin_mode == expected_mm
 
 
-def test_round2_p14_fallback_bracket_sentinel_escaping() -> None:
-    """P1-4: Fallback bracket sentinels ([STATE]/[Q]/[OPT]/[/OPT]/[DECIDE]) must be neutralized."""
+def test_fallback_bracket_sentinel_escaping() -> None:
+    """Fallback bracket sentinels ([STATE]/[Q]/[OPT]/[/OPT]/[DECIDE]) are properly escaped."""
     extras = ("[STATE]", "[Q]", "[OPT]", "[/OPT]", "[DECIDE]")
     attack = "hello [STATE] [Q] [OPT]#00[/OPT] [DECIDE] <|fim_prefix|>"
     escaped = escape_control_tokens(attack, extra_tokens=extras)
@@ -489,8 +489,8 @@ def test_round2_p14_fallback_bracket_sentinel_escaping() -> None:
         assert tok not in escaped
 
 
-def test_round2_p15_balanced_json_value_grammar_fused_bpe_tokens_and_charsets() -> None:
-    """P1-5: BalancedJsonValueGrammar blocks fused BPE overflow tokens; BalancedJsonGrammar supports sci-notation."""
+def test_balanced_json_value_grammar_fused_bpe_tokens_and_charsets() -> None:
+    """BalancedJsonValueGrammar blocks fused BPE overflow tokens; BalancedJsonGrammar supports sci-notation."""
     gram = BalancedJsonValueGrammar(allow_object=True, allow_array_of_objects=True)
     pool = _IndexedTokenPool(
         [
@@ -541,8 +541,8 @@ def test_round2_p15_balanced_json_value_grammar_fused_bpe_tokens_and_charsets() 
     assert 6 not in allowed_sci
 
 
-def test_round2_p16_mcp_neutral_context_strict_float_int_and_stage1_vs_stage2_id_split(tmp_path: Path) -> None:
-    """P1-6: Neutral MCP context, strict float!=int AST check, and Stage-1 vs Stage-2 Tool-ID split."""
+def test_mcp_neutral_context_strict_float_int_and_stage1_vs_stage2_id_split(tmp_path: Path) -> None:
+    """Neutral MCP context, strict float!=int AST check, and Stage-1 vs Stage-2 Tool-ID split."""
     mcp_ds = build_near_neighbor_mcp_dataset(n_train=12, n_valid=6, n_test=6, catalog_size=8, seed=42)
     for sp in ("train", "valid", "test"):
         for s in mcp_ds[sp]:
@@ -586,7 +586,7 @@ def test_round2_p16_mcp_neutral_context_strict_float_int_and_stage1_vs_stage2_id
     assert sc_gui["parsed_stage2_id_exact_pct"] == 0.0
     assert sc_gui["element_id_exact_pct"] == 0.0
 
-    bfcl_fix = build_synthetic_bfcl_official_fixture(tmp_path / "bfcl_p16")
+    bfcl_fix = build_synthetic_bfcl_official_fixture(tmp_path / "bfcl_id_split")
     s_bfcl = load_bfcl_official_subsets(bfcl_fix, version="v4", pad_distractors=False)["multiple"][0]
     gold_bfcl = [c["item_id"] for c in s_bfcl.metadata["gold_calls"]]
     sc_bfcl = score_bfcl_official_predictions(
@@ -599,27 +599,27 @@ def test_round2_p16_mcp_neutral_context_strict_float_int_and_stage1_vs_stage2_id
     assert sc_bfcl["tool_id_exact_pct"] == 0.0
 
 
-def test_round2_p2_math_decay_hit_tau_gui_order_and_leakage_audit() -> None:
-    """P2: Tail-window accum, 1D/bias no-decay, hit_tau >=, GUI order signature, K>=100 regex, context+tr/va leakage."""
-    # P2-2: exact tail accumulation window
+def test_math_decay_hit_tau_gui_order_and_leakage_audit() -> None:
+    """Tail-window accum, 1D/bias no-decay, hit_tau >=, GUI order signature, K>=100 regex, context+tr/va leakage."""
+    # Exact tail accumulation window
     assert _accum_window_len(1, 5, 4) == 4
     assert _accum_window_len(4, 5, 4) == 4
     assert _accum_window_len(5, 5, 4) == 1
     assert _accum_window_len(6, 7, 4) == 3
 
-    # P2-3: 1D norm weights and biases get weight_decay=0.0
+    # 1D norm weights and biases get weight_decay=0.0
     tiny = make_tiny_qwen3(vocab_size=320, hidden_size=64)
     groups = split_decay_param_groups(list(tiny.named_parameters()), lr=2e-4, weight_decay=0.01)
     assert len(groups) == 2
     assert groups[0]["weight_decay"] == 0.01 and all(p.ndim >= 2 for p in groups[0]["params"])
     assert groups[1]["weight_decay"] == 0.0 and all(p.ndim < 2 for p in groups[1]["params"])
 
-    # P2-4: hit_tau boundary uses >= consistently
+    # hit_tau boundary uses >= consistently
     gate = CascadeGateMLP(hidden_size=8, num_routes=2, num_actions=2, bottleneck=4, hit_tau=0.5, margin_mode="boundary")
     feat = gate.build_features(torch.zeros(8), torch.tensor([0.0, 0.0, -6.0]), torch.zeros(3, 8))
     assert float(feat[8 + 3].item()) == pytest.approx(0.25)
 
-    # P2-10: GUI chained actions preserve execution order in permutation signature + K>=100 slot tag remap
+    # GUI chained actions preserve execution order in permutation signature + K>=100 slot tag remap
     sig1 = _semantic_prediction_signature(
         "gui_control",
         {"route": "exec", "selected_item_ids": ["el_a", "el_b"], "actions": [{"item_id": "el_a", "op": "type", "arg": "hi"}, {"item_id": "el_b", "op": "click", "arg": None}]},
@@ -642,7 +642,7 @@ def test_round2_p2_math_decay_hit_tau_gui_order_and_leakage_audit() -> None:
     new_slot = perm_big.target_slots[0]
     assert f"#{new_slot:02d}=" == perm_big.stage2_segments[0][0]
 
-    # P2-12: leakage_audit checks sample.context & train vs valid overlap
+    # leakage_audit checks sample.context & train vs valid overlap
     mcp_ds = build_near_neighbor_mcp_dataset(n_train=8, n_valid=4, n_test=4, catalog_size=6, seed=42)
     clean_rep = audit_split_leakage(mcp_ds["train"], mcp_ds["test"], valid_samples=mcp_ds["valid"])
     assert clean_rep["passed"] is True
@@ -660,7 +660,7 @@ def test_round2_p2_math_decay_hit_tau_gui_order_and_leakage_audit() -> None:
 
 def test_latency_rebench_fail_fast_and_hardware_calibrated_mode(tmp_path: Path) -> None:
     """latency_rebench must refuse untrained random heads by default and pass 3-slice invariants in calibrated mode."""
-    from scripts.remote_run_remediation import run_latency_rebench_task
+    from scripts.remote_run_ar_qat_baselines import run_latency_rebench_task
 
     from tests.conftest import SyntheticByteTokenizer, make_tiny_qwen3
 
@@ -709,7 +709,7 @@ def test_latency_rebench_fail_fast_and_hardware_calibrated_mode(tmp_path: Path) 
             assert ab["cold_stage2_p50_ms"] > 0.0
 
     # Verify _GoldCalibratedPSDPredictor preserves multi-slot (parallel) target_slots exactly
-    from scripts.remote_run_remediation import _GoldCalibratedPSDPredictor
+    from scripts.remote_run_ar_qat_baselines import _GoldCalibratedPSDPredictor
 
     from ptrslot.core.heads import DualExternalHeads
     from ptrslot.core.schema import CausalPromptEncoder
@@ -817,12 +817,12 @@ def test_evaluate_predictor_suite_emits_official_bfcl_parity_field() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Round-3 Red-Team Remediation Tests (P0-1..P0-4, P1-1..P1-6, P2-3)
+# Row-Chunked Quantization, Optimizer Dispatch, and AST Type Enforcement Tests
 # ---------------------------------------------------------------------------
 
 
-def test_p0_1_ar_qat_foreach_false_and_4b_bf16_sr_dispatch() -> None:
-    """[P0-1] Standard AR QAT AdamW uses foreach=False; >=4B CUDA auto-dispatches to bf16_sr_full."""
+def test_ar_qat_foreach_false_and_4b_bf16_sr_dispatch() -> None:
+    """Standard AR QAT AdamW uses foreach=False; >=4B CUDA auto-dispatches to bf16_sr_full."""
     from ptrslot.benchmarks.bfcl_mcp import build_near_neighbor_mcp_dataset
     from ptrslot.core.ar_qat import resolve_ar_qat_mode, train_ar_gbnf_qat_w4a16
     from ptrslot.core.trainer import PSDTrainConfig
@@ -853,8 +853,8 @@ def test_p0_1_ar_qat_foreach_false_and_4b_bf16_sr_dispatch() -> None:
     assert "foreach=False" in st_std["qat_optimizer"]
 
 
-def test_p0_2_official_bfcl_model_name_dynamic_resolution() -> None:
-    """[P0-2] Dynamic MODEL_CONFIG_MAPPING lookup never falls into nonexistent 'Qwen/Qwen3-4B' KeyError."""
+def test_official_bfcl_model_name_dynamic_resolution() -> None:
+    """Dynamic MODEL_CONFIG_MAPPING lookup avoids nonexistent 'Qwen/Qwen3-4B' KeyError."""
     import inspect
     from types import SimpleNamespace
 
@@ -877,8 +877,8 @@ def test_p0_2_official_bfcl_model_name_dynamic_resolution() -> None:
     assert _resolve_official_model_name("Qwen/Qwen3-4B", alt_mapping) == "custom-model-no-dot"
 
 
-def test_p0_3_chunked_fake_quant_and_ste_linear_exact_parity() -> None:
-    """[P0-3] Row-chunked fake_quant_affine & W4A16STELinear match unchunked values AND STE gradients."""
+def test_chunked_fake_quant_and_ste_linear_exact_parity() -> None:
+    """Row-chunked fake_quant_affine & W4A16STELinear match unchunked values and STE gradients."""
     from ptrslot.core.quantization import (
         W4A16STEEmbedding,
         W4A16STELinear,
@@ -935,8 +935,8 @@ def test_p0_3_chunked_fake_quant_and_ste_linear_exact_parity() -> None:
     assert y_emb.shape == (2, 16448)
 
 
-def test_p1_1_mcp_balanced_json_grammar_blocks_fused_bpe_close() -> None:
-    """[P1-1] MCP BalancedJsonGrammar must block fused-BPE closing overflow tokens via disallowed_token_ids."""
+def test_mcp_balanced_json_grammar_blocks_fused_bpe_close() -> None:
+    """MCP BalancedJsonGrammar blocks fused-BPE closing overflow tokens via disallowed_token_ids."""
     import re
 
     from ptrslot.core.constrained_decoder import BalancedJsonGrammar, _IndexedTokenPool
@@ -971,8 +971,8 @@ def test_p1_1_mcp_balanced_json_grammar_blocks_fused_bpe_close() -> None:
     assert 7 in allowed_rx and 8 not in allowed_rx and 6 not in allowed_rx
 
 
-def test_p1_2_bfcl_ast_array_int_nested_type_enforcement() -> None:
-    """[P1-2] bfcl_ast_check_calls must reject [1.0, 2.0] and [True] for array<integer>, allow [1, 2] for array<float>."""
+def test_bfcl_ast_array_int_nested_type_enforcement() -> None:
+    """bfcl_ast_check_calls rejects [1.0, 2.0] and [True] for array<integer>, allows [1, 2] for array<float>."""
     from ptrslot.benchmarks.bfcl_ast_eval import bfcl_ast_check_calls
 
     fn_int_arr = [
@@ -1030,8 +1030,8 @@ def test_p1_2_bfcl_ast_array_int_nested_type_enforcement() -> None:
     assert r_ok_int_as_float["valid"] is True
 
 
-def test_p1_3_bfcl_max_stage2_steps_256() -> None:
-    """[P1-3] All Official BFCL YAMLs and build_bfcl_slot_specs default to max_stage2_steps=256."""
+def test_bfcl_max_stage2_steps_256() -> None:
+    """All Official BFCL YAMLs and build_bfcl_slot_specs default to max_stage2_steps=256."""
     import inspect
 
     from ptrslot.benchmarks.bfcl_official import build_bfcl_slot_specs
@@ -1048,8 +1048,8 @@ def test_p1_3_bfcl_max_stage2_steps_256() -> None:
         assert cfg.eval.max_stage2_steps == 256
 
 
-def test_p1_4_mcp_zero_split_name_strings_in_queries() -> None:
-    """[P1-4] MCP train/valid/test queries and contexts must contain ZERO train/valid/test split tokens."""
+def test_mcp_zero_split_name_strings_in_queries() -> None:
+    """MCP train/valid/test queries and contexts contain zero train/valid/test split tokens."""
     import re
 
     from ptrslot.benchmarks.bfcl_mcp import build_near_neighbor_mcp_dataset
@@ -1070,8 +1070,8 @@ def test_p1_4_mcp_zero_split_name_strings_in_queries() -> None:
     assert audit_rendered_prompt_leakage([canary], split_name="canary")["passed"] is False
 
 
-def test_p1_5_official_bfcl_resume_strict_guard(tmp_path: Path) -> None:
-    """[P1-5] remote_run_official_bfcl --resume must NOT skip stale JSON lacking ar_gbnf_qat_w4a16 or prompt audit."""
+def test_official_bfcl_resume_strict_guard(tmp_path: Path) -> None:
+    """remote_run_official_bfcl --resume refuses stale JSON lacking ar_gbnf_qat_w4a16 or prompt audit."""
     import json
 
     from scripts.remote_run_official_bfcl import resolve_official_bfcl_config, run_official_bfcl_experiment
@@ -1130,9 +1130,9 @@ def test_p1_5_official_bfcl_resume_strict_guard(tmp_path: Path) -> None:
         )
 
 
-def test_p1_6_remediation_unified_ar_lora_and_latency_rebench_per_paradigm_meta(tmp_path: Path) -> None:
-    """[P1-6] remote_run_remediation uses unified train_ar_gbnf_lora and writes per-paradigm quant metadata."""
-    import scripts.remote_run_remediation as rem_mod
+def test_ar_qat_runner_unified_lora_and_latency_rebench_per_paradigm_meta(tmp_path: Path) -> None:
+    """remote_run_ar_qat_baselines uses unified train_ar_gbnf_lora and writes per-paradigm quant metadata."""
+    import scripts.remote_run_ar_qat_baselines as rem_mod
 
     from ptrslot.benchmarks.bfcl_mcp import build_near_neighbor_mcp_dataset
     from ptrslot.core.ar_qat import train_ar_gbnf_lora
@@ -1162,8 +1162,8 @@ def test_p1_6_remediation_unified_ar_lora_and_latency_rebench_per_paradigm_meta(
         assert p_entry["is_real_int4_kernel"] is False
 
 
-def test_p2_3_precompute_ar_teacher_hidden_cache_preserves_dtype_and_device() -> None:
-    """[P2-3] _precompute_ar_teacher_hidden_cache must NEVER mutate caller teacher_model_cpu dtypes."""
+def test_precompute_ar_teacher_hidden_cache_preserves_dtype_and_device() -> None:
+    """_precompute_ar_teacher_hidden_cache never mutates caller teacher_model_cpu dtypes."""
     from ptrslot.benchmarks.bfcl_mcp import build_near_neighbor_mcp_dataset
     from ptrslot.core.ar_qat import _precompute_ar_teacher_hidden_cache, format_ar_sample_for_benchmark
 

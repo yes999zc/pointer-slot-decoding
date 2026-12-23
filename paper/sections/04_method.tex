@@ -25,7 +25,7 @@ Because $\mathbf{x}_{\text{prefix}}$ depends only on the catalog $C$, its KV cac
 \paragraph{Labeled Option Sentinels.}
 In long server-disjoint MCP catalogs ($K=32$, $L \approx 1{,}250$ tokens), bare numeric sentinels (\texttt{<|box\_start|>\#}$i$\texttt{<|box\_end|>}) require a 2-hop retrieval across $\sim 1{,}000$ tokens through the slot index \texttt{\#}$i$ alone, and early probes showed severe Rotary Position Embedding (RoPE) neighbor smearing. We therefore embed the escaped lexical identity inside each sentinel,
 \begin{equation}
-  \text{OPT}_{\text{labeled}}(c_i) = \texttt{<|box\_start|>\#}i \; \text{id}_i \; [\text{label}_i]\texttt{<|box\_end|>},
+  \text{OPT}_{\text{labeled}}(c_i) = \texttt{<|box\_start|>\#}i \; \text{id}_i \; \text{label}_i\texttt{<|box\_end|>},
 \end{equation}
 which anchors each sentinel key to its lexical identity while it attends back to the full schema in $\mathbf{x}_{\text{prefix}}$. Warm prefix KV stays bit-identical and the vocabulary does not grow.
 
@@ -44,7 +44,7 @@ with $W_q, W_k \in \mathbb{R}^{p \times d}$ ($p=256$) and independent Bernoulli 
 \paragraph{Cascade Gate MLP and Multi-Slot Boundary Margin ($\Delta_{\text{bnd}}$).}
 With $\tilde{h}_j = \operatorname{RMS}(h_j)$, the cascade gate concatenates routing activations, pointer statistics, and probability-weighted candidate hidden states:
 \begin{equation}
-  \phi = \Big[\operatorname{RMS}(h_{\text{rt}}) \;;\; p_0 \;;\; \max_{j \ge 1} p_j \;;\; \Delta_{\text{bnd}} \;;\; \frac{1}{4}\sum_{j=1}^{K} \mathbb{I}[p_j > \tau] \;;\; \frac{\sum_{j=1}^{K} p_j \tilde{h}_j}{\max\!\big(1,\, \sum_{j=1}^{K} p_j\big)}\Big],
+  \phi = \Big[\operatorname{RMS}(h_{\text{rt}}) \;;\; p_0 \;;\; \max_{j \ge 1} p_j \;;\; \Delta_{\text{bnd}} \;;\; \frac{1}{4}\sum_{j=1}^{K} \mathbb{I}[p_j \ge \tau] \;;\; \frac{\sum_{j=1}^{K} p_j \tilde{h}_j}{\max\!\big(1,\, \sum_{j=1}^{K} p_j\big)}\Big],
 \end{equation}
 passed into a compact bottleneck MLP (Linear $\to$ LayerNorm $\to$ GELU $\to$ Dropout $\to$ route/action heads; bottleneck $b=28$ at 0.3B, $b=32$ at 4B). A classical top-2 gap $p_{(1)} - p_{(2)}$ collapses to $\approx 0$ on confident parallel 2-tool calls, where $p_{(1)} \approx p_{(2)} \approx 0.99$, and then looks like an ambiguous escalation. We therefore use a multi-slot boundary margin:
 \begin{equation}
@@ -69,8 +69,9 @@ Algorithm~\ref{alg:psd-infer} outlines inference. After Stage~1 populates the sh
 \Require Catalog $C$, query $q$, cached prefix KV $\mathcal{K}_{\text{prefix}}$ (optional), calibrated temperatures $T$, policy $\Pi$
 \State Encode $\mathbf{x}_{\text{prefix}}, \mathbf{x}_{\text{suffix}} \gets \text{CausalPromptEncoder}(C, q)$ with labeled option sentinels
 \State Run single forward pass over $\mathbf{x}_{\text{suffix}}$ extending $\mathcal{K}_{\text{prefix}}$ $\to$ shared KV cache $\mathcal{K}_{\text{S1}}$ and $(h_{\text{dec}}, H_{\text{opts}}, h_{\text{rt}})$
-\State Compute calibrated pointer probabilities $\mathbf{p} \gets \sigma(\text{PointerHead}(h_{\text{dec}}, H_{\text{opts}}) / T_{\text{ptr}})$
-\State Compute calibrated route/action $(\hat{r}, \hat{a}) \gets \text{CascadeGateMLP}(h_{\text{rt}}, \mathbf{p}, H_{\text{opts}}; T_{\text{rt}}, T_{\text{act}})$
+\State Compute raw pointer logits $\mathbf{z} \gets \text{PointerHead}(h_{\text{dec}}, H_{\text{opts}})$ and uncalibrated probabilities $\mathbf{p}^{\text{raw}} \gets \sigma(\mathbf{z})$
+\State Compute raw route/action logits $(\mathbf{u}_{\text{rt}}, \mathbf{u}_{\text{act}}) \gets \text{CascadeGateMLP}(h_{\text{rt}}, \mathbf{p}^{\text{raw}}, H_{\text{opts}})$
+\State Apply validation temperatures: $\mathbf{p} \gets \sigma(\mathbf{z} / T_{\text{ptr}})$, $\hat{r} \gets \arg\max \operatorname{softmax}(\mathbf{u}_{\text{rt}} / T_{\text{rt}})$, $\hat{a} \gets \arg\max \operatorname{softmax}(\mathbf{u}_{\text{act}} / T_{\text{act}})$
 \If{$\hat{r} \neq \texttt{exec}$}
   \State \Return $(\hat{r}, \emptyset, \emptyset)$ \Comment{No Stage-2 decoded tokens}
 \EndIf
@@ -94,4 +95,4 @@ PSD trains in three stages:
 \end{itemize}
 
 \paragraph{Counterfactual deletion, dynamic shuffling, and joint calibration.}
-We augment 25\% of positive training samples with length-preserving counterfactual candidate-deletion pairs (removing target slots and backfilling same-split distractors so catalog length $K$ is unchanged) and dynamically permute candidate order per epoch. Post-training temperature scaling~\citep{guo2017calibration} searches a 241-point log-spaced grid ($T \in [0.05, 10.0]$ in the unfloored QAT baseline; $T \in [0.5, 10.0]$ and $T \ge 1.0$ when validation accuracy is 100\% in the Floor-Protected QAT protocol) alongside valid-only \texttt{PointerSelectionPolicy} threshold selection. Stage-1 pointer and route confidence alone ignores Stage-2 argument uncertainty and is overconfident when free JSON generation fails. For \texttt{exec} calls we therefore also compute a Stage-2 joint confidence from the constrained Stage-2 token log-probabilities $\{\ell_t\}_{t=1}^{L}$, without retraining: $c_{\text{joint}} = c_{\text{S1}} \cdot \exp(\frac{1}{L}\sum_t \ell_t)$ (\texttt{geom\_mean}, length-normalized) or $c_{\text{joint}} = c_{\text{S1}} \cdot \exp(\sum_t \ell_t)$ (\texttt{seq\_prod}, exact sequence likelihood). We set $c_{\text{S1}} = 0$ for degenerate \texttt{exec} outputs with empty slots.
+We augment 25\% of positive training samples with length-preserving counterfactual candidate-deletion pairs (removing target slots and backfilling same-split distractors so catalog length $K$ is unchanged) and dynamically permute candidate order per epoch. Post-training temperature scaling~\citep{guo2017calibration} searches a 241-point log-spaced grid ($T \in [0.05, 10.0]$ in the unfloored QAT baseline; $T \in [0.5, 10.0]$ and $T \ge 1.0$ when validation accuracy is 100\% in the Floor-Protected QAT protocol) alongside valid-only \texttt{PointerSelectionPolicy} threshold selection. With calibrated route probabilities $p_{\text{rt}}$ and calibrated pointer probabilities $p_0, p_{1:K}$, Stage-1 confidence is $c_{\text{S1}} = p_{\text{rt}}(\texttt{exec})\prod_{i \in \mathcal{S}} p_{1+i}$ for non-empty $\texttt{exec}$ ($c_{\text{S1}} = 0$ if $\mathcal{S} = \emptyset$), $p_{\text{rt}}(\texttt{abstain}) \cdot p_0$ for $\texttt{abstain}$, and $p_{\text{rt}}(\texttt{escalate}) \cdot \max(p_0, 1 - \max_{j \ge 1} p_j)$ for $\texttt{escalate}$. Stage-1 confidence alone ignores Stage-2 argument uncertainty and is overconfident when free JSON generation fails. For \texttt{exec} calls we therefore also compute a Stage-2 joint confidence from the constrained Stage-2 token log-probabilities $\{\ell_t\}_{t=1}^{L}$, without retraining: $c_{\text{joint}} = c_{\text{S1}} \cdot \exp(\frac{1}{L}\sum_t \ell_t)$ (\texttt{geom\_mean}, length-normalized) or $c_{\text{joint}} = c_{\text{S1}} \cdot \exp(\sum_t \ell_t)$ (\texttt{seq\_prod}, exact sequence likelihood).

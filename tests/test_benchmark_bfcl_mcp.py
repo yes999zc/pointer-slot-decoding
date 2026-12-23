@@ -87,7 +87,7 @@ def test_mcp_dataset_builder_structure_counterfactuals_and_zero_leakage() -> Non
             cf_ids = {c.item_id for c in cf.candidates}
             assert parent_tgt_ids.isdisjoint(cf_ids)
 
-    # Zero-leakage audit across (train + valid) vs test AND train vs valid
+    # Split-leakage audit across (train + valid) vs test AND train vs valid
     report_test = audit_split_leakage(ds["train"], ds["test"], valid_samples=ds["valid"])
     assert report_test["passed"] is True, f"Leakage detected vs test: {report_test}"
     assert all(v == 0 for v in report_test["checks"].values())

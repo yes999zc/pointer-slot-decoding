@@ -1,8 +1,8 @@
-"""Automated verification tests for the PSD v1.0_Clean_03B_4B paper asset pipeline and manuscript.
+"""Automated verification tests for the PSD paper asset pipeline and manuscript.
 
 Verifies:
   1. ``experiments/scripts/generate_paper_assets.py --verify`` exits 0 on the real repo,
-     all 9 LaTeX tables/macros and 7 vector PDFs (< 200 KB) exist and match canonical clean JSONs.
+     all 12 LaTeX tables/macros and 8 vector PDFs (< 200 KB) exist and match source JSONs.
   2. Every ``\\cite{...}`` key in ``paper/main.tex``, ``paper/sections/*.tex``, and
      ``paper/tables/*.tex`` exists in ``paper/references.bib`` (and every entry is cited).
   3. Every ``\\input{...}`` and ``\\includegraphics{...}`` target exists on disk.
@@ -11,8 +11,8 @@ Verifies:
      ``paper/tables/generated_macros.tex``.
   6. Balanced LaTeX braces, balanced ``\\begin``/``\\end`` environments, tabular column parity,
      and zero unescaped raw underscores in text mode across all ``.tex`` files.
-  7. Strict v1.0_Clean_03B_4B scope lock: zero cancelled ``8B`` references or stale placeholders,
-     explicit ``simulated_bf16_fake_quant`` provenance, clean 4B/0.3B numbers, and drift detection.
+  7. Scope lock: zero cancelled ``8B`` references or stale placeholders,
+     explicit ``simulated_bf16_fake_quant`` provenance, 4B/0.3B numbers, and drift detection.
 """
 
 from __future__ import annotations
@@ -281,26 +281,26 @@ def test_v1_clean_03b_4b_scope_lock_and_drift_detection(tmp_path: Path) -> None:
         for tok in forbidden_tokens:
             assert tok not in body, f"Forbidden token {tok!r} found in {fpath}"
 
-    # 2. Verify canonical clean 0.3B + 4B numbers and mandatory disclosures
+    # 2. Verify 0.3B + 4B numbers and mandatory disclosures
     cross_tex = (PAPER_DIR / "tables" / "tab_main_cross_domain.tex").read_text(encoding="utf-8")
     assert "97.17\\%" in cross_tex  # 4B MCP PSD QAT
-    assert "95.17\\%" in cross_tex  # 4B MCP Plan-A AR QAT
+    assert "95.17\\%" in cross_tex  # 4B MCP stabilized AR QAT
     assert "91.00\\%" in cross_tex  # 4B MCP prior unfloored AR QAT
     assert "100.00\\%" in cross_tex  # 4B GUI PSD QAT non-esc N=540
-    assert "75.50\\%" in cross_tex  # 0.3B MCP PSD QAT r2_fixed
-    assert "88.00\\%" in cross_tex  # 0.3B GUI PSD QAT r2_fixed
+    assert "75.50\\%" in cross_tex  # 0.3B MCP PSD QAT
+    assert "88.00\\%" in cross_tex  # 0.3B GUI PSD QAT
     assert "simulated BF16 fake quantization" in cross_tex
 
     bfcl_tex = (PAPER_DIR / "tables" / "tab_official_bfcl.tex").read_text(encoding="utf-8")
-    assert "65.55\\%" in bfcl_tex  # 4B AR PTQ honestly displayed
-    assert "64.92\\%" in bfcl_tex  # 4B AR BF16 honestly displayed
-    assert "60.08\\%" in bfcl_tex  # 4B PSD QAT v1.2 B-3b
-    assert "59.87\\%" in bfcl_tex  # 4B AR QAT v1.2 B-3b
-    assert "58.61\\%" in bfcl_tex  # 4B PSD QAT canonical
-    assert "57.56\\%" in bfcl_tex  # 4B AR QAT canonical
-    assert "37.61\\%" in bfcl_tex  # 0.3B PSD QAT v1.2 Track 2
-    assert "37.18\\%" in bfcl_tex  # 0.3B AR PTQ honestly displayed
-    assert "34.87\\%" in bfcl_tex  # 0.3B PSD QAT canonical
+    assert "65.55\\%" in bfcl_tex  # 4B AR PTQ
+    assert "64.92\\%" in bfcl_tex  # 4B AR BF16
+    assert "60.08\\%" in bfcl_tex  # 4B PSD QAT Stage-2 aligned
+    assert "59.87\\%" in bfcl_tex  # 4B AR QAT Stage-2 aligned
+    assert "58.61\\%" in bfcl_tex  # 4B PSD QAT matched-epoch
+    assert "57.56\\%" in bfcl_tex  # 4B AR QAT matched-epoch
+    assert "37.61\\%" in bfcl_tex  # 0.3B PSD QAT Stage-2 aligned
+    assert "37.18\\%" in bfcl_tex  # 0.3B AR PTQ
+    assert "34.87\\%" in bfcl_tex  # 0.3B PSD QAT matched-epoch
 
     s3_tex = (PAPER_DIR / "tables" / "tab_3seed_mcp.tex").read_text(encoding="utf-8")
     assert "71.78$\\pm$6.02\\%" in s3_tex

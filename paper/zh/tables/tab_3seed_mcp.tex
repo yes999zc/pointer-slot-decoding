@@ -1,0 +1,21 @@
+\begin{table*}[!htbp]
+\centering
+\caption{同卡（A100-40GB）0.3B MCP（$K=32$，固定测试集 $N=600$）三随机种子（\texttt{seed} $\in \{42,43,44\}$，PSD 与 AR+GBNF 对称采用保底保护 Self-OPD QAT）宏均值 $\pm$ 标准差（$\text{ddof}=1$）。精确配对 McNemar 检验在种子 \texttt{\{43,44\}} 上合并计算（$N=1{,}200$；早期 \texttt{seed=42} 日志早于逐样本 \texttt{per\_sample\_e2e\_ok} 字段）。在 0.3B 容量下，两者三随机种子端到端宏均值相当，而 PSD 在全部三种精度下的非升级准确率、工具标识准确率、拒答率与目录排列稳定性（翻转率低 $1.44\times$--$1.59\times$）均更优。}
+\label{tab:3seed-mcp}
+\vspace{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+\textbf{精度} & \textbf{PSD 端到端} & \textbf{AR 端到端} & \textbf{PSD 非升级} & \textbf{AR 非升级} & \textbf{PSD 工具标识} & \textbf{AR 工具标识} & \textbf{拒答(P/A)} & \textbf{升级(P/A)} & \textbf{翻转(P/A)} & \textbf{McNemar $p$} \\
+\midrule
+\textbf{BF16} & 73.89$\pm$7.56\% & 76.89$\pm$4.63\% & \textbf{81.91$\pm$8.73\%} & 79.88$\pm$1.56\% & \textbf{83.55$\pm$4.38\%} & 81.45$\pm$4.57\% & \textbf{98.89\%} / 72.22\% & 1.67\% / 50.00\% & \textbf{10.45\%} / 16.65\% (1.59$\times$) & $b_{10}=153, b_{01}=249$, $p=1.94\times 10^{-6}$ \\
+\textbf{W4A16 PTQ} & 69.28$\pm$3.80\% & 70.05$\pm$4.44\% & \textbf{76.98$\pm$4.22\%} & 73.21$\pm$2.38\% & \textbf{81.72$\pm$2.71\%} & 77.00$\pm$7.40\% & \textbf{98.67\%} / 75.55\% & 0.00\% / 41.67\% & \textbf{12.11\%} / 17.47\% (1.44$\times$) & $b_{10}=157, b_{01}=217$, $p=0.0022$ \\
+\textbf{W4A16 QAT} & 71.78$\pm$6.02\% & 72.00$\pm$6.44\% & \textbf{78.95$\pm$6.06\%} & 75.68$\pm$3.34\% & \textbf{82.67$\pm$2.91\%} & 77.78$\pm$7.90\% & \textbf{98.44\%} / 79.11\% & 7.22\% / 38.89\% & \textbf{10.59\%} / 15.84\% (1.49$\times$) & $b_{10}=149, b_{01}=216$, $p=0.0005$ \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{3pt}
+\begin{minipage}{\textwidth}\footnotesize
+注：在 \texttt{seed=43} 的 QAT 中，AR+GBNF 的 77 例端到端差值可拆分为两部分：40 例（51.9\%）来自 0.3B 三路路由向两路坍塌（升级率 PSD 0.00\% 对 AR 66.67\%），37 例（48.1\%）来自非升级样本的阶段~2 参数精确匹配波动（61.79\% 对 80.00\%）。扩展至 4B 后，0.3B 的升级坍塌消失（4B PSD QAT 升级率为 100.00\%）。
+\end{minipage}
+\end{table*}

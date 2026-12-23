@@ -1,9 +1,9 @@
-# Phase 14: True Packed 4-Bit Apple Silicon MLX Edge Benchmark Report (`0.3B MCP + PSD`)
+# Packed 4-Bit Apple Silicon MLX Edge Benchmark Report (`0.3B MCP + PSD`)
 
 **Date:** 2026-12-22  
 **Hardware:** Apple M2 Ultra (64 GB unified memory, macOS arm64, Metal GPU)  
 **Runtime Stack:** Pure Apple MLX (`mlx 0.33.0` / `0.31.2`, `mlx-lm 0.32.2` / `0.31.3`, `safetensors`, `numpy`, **zero PyTorch at inference**)  
-**Source Checkpoint:** Verified `0.3B MCP + PSD` release (`Bask2021/pointer-slot-decoding-0.3b-mcp`, `SHA256SUMS.txt` 30/30 OK), explicitly labeled **`psd_w4a16 (PTQ-floor)`** because Stage-3C's `ptq_valid_floor` guard retained the stronger Stage-3B backbone (`fused_model` and `qat_fused_model` are byte-identical with `max_abs_diff = 0.0`; `fused_heads` and `qat_fused_heads` tensors have `max_abs_diff = 0.0`, paired with `qat_fused_heads/heads_meta.json` W4A16 calibration & selection policy).
+**Source Checkpoint:** Verified `0.3B MCP + PSD` release (`Bask2021/pointer-slot-decoding-0.3b-mcp`, `SHA256SUMS.txt` 30/30 OK), labeled **`psd_w4a16 (PTQ-floor)`** because Stage-3C's `ptq_valid_floor` guard retained the stronger Stage-3B backbone (`fused_model` and `qat_fused_model` have `max_abs_diff = 0.0`; `fused_heads` and `qat_fused_heads` tensors have `max_abs_diff = 0.0`, paired with `qat_fused_heads/heads_meta.json` W4A16 calibration & selection policy).
 
 ---
 
@@ -34,8 +34,8 @@ Evaluated on the exact deterministic server-name-disjoint `bfcl_mcp` test split 
 | `psd_w4a16 (PTQ-floor)` (L4 reference) | Simulated BF16 fake-quant | 70.00 | 80.50 | 82.17 | 69.23 | 58.76 | 100.00 | 0.00 | 0.00 | 0.00 |
 | `psd_bf16` (L4 reference) | Full BF16 (`~578 MiB`) | 74.67 | 82.17 | 82.50 | 75.38 | 73.20 | 100.00 | 6.67 | 0.00 | 0.00 |
 
-> **Honest `0.3B` Capacity & Checkpoint Disclosure:**
-> - **Checkpoint provenance (`psd_w4a16 (PTQ-floor)`):** Because Stage-3C fell back to `ptq_valid_floor` on the released L4 checkpoint, this exported MLX bundle represents `psd_w4a16 (PTQ-floor)`. Compared against the Phase 13 A100 `r2_fixed` `0.3B` `psd_qat_w4a16` run (`75.50%` E2E, `21.67%` Escalate), this MLX 4-bit PTQ-floor export trails by **`-6.67 pp`**, while falling within one standard deviation of the 3-seed (`42, 43, 44`) A100 `0.3B` `psd_qat_w4a16` macro mean (**`71.78 ± 6.02%`**).
+> **`0.3B` Capacity & Checkpoint Notes:**
+> - **Checkpoint provenance (`psd_w4a16 (PTQ-floor)`):** Because Stage-3C fell back to `ptq_valid_floor` on the released L4 checkpoint, this exported MLX bundle represents `psd_w4a16 (PTQ-floor)`. Compared against the A100 floor-protected `0.3B` `psd_qat_w4a16` run (`75.50%` E2E, `21.67%` Escalate), this MLX 4-bit PTQ-floor export trails by `-6.67 pp`, while falling within one standard deviation of the 3-seed (`42, 43, 44`) A100 `0.3B` `psd_qat_w4a16` macro mean (`71.78 ± 6.02%`).
 > - **`0.3B` 2-way route collapse (`Escalate = 0.00%`):** At `0.3B` edge capacity, both the packed MLX 4-bit bundle and the L4 simulated W4A16 reference collapse the 3-way router (`exec` / `abstain` / `escalate`) to 2-way (`exec` / `abstain`), scoring `0.00%` on the `60` escalation queries while achieving `100.00%` on all `150` counterfactual abstentions (`0.00%` hallucination, `0.00%` near-neighbor errors). Scaling to `4B` eliminates this collapse (`100.00%` Escalate on `4B PSD QAT`).
 
 ### Direct Local Apple Silicon Parity (`N=64` Stratified Slice)
@@ -71,7 +71,7 @@ Measured in an isolated PyTorch-free Python process (`sys.modules["torch"] = Non
 | Exec (All: Single + Parallel) | Cold Prefill | 32 | 87.09 | 58.24 | 157.40 | 436.57 | 22.69 |
 | Abstain (Counterfactual) | Cold Prefill | 32 | 143.45 | 0.00 | 143.45 | 467.87 | 0.0 |
 
-- Warm `abstain` exits in **`39.29 ms` p50 (`0` tokens)** — **`2.59×` faster** than warm `exec` (`101.88 ms`) and **`4.50×` faster** than warm parallel `exec` (`176.89 ms`).
+- Warm `abstain` exits in `39.29 ms` p50 (`0` tokens), which is `2.59×` faster than warm `exec` (`101.88 ms`) and `4.50×` faster than warm parallel `exec` (`176.89 ms`).
 
 ### 3.2 Same-Hardware Apple M2 Ultra MLX 4-Bit Control: `AR+GBNF` vs. `PSD` (Warm KV)
 
@@ -92,8 +92,8 @@ To provide a 100% fair **same-hardware** comparison (zero cross-GPU comparison a
 | **Overall Natural Mix (`65/25/10`)** | 32 | `AR+GBNF` (matched) | `19.00` (`5.78 + 13.22`) | `14.69` | `81.81` | `94.99` | `251.56` | — |
 | **Overall Natural Mix (`65/25/10`)** | 32 | **`PSD` (matched / live)** | **`13.22`** / `15.41` (`0 + Arg`) | `39.53` / `41.21` | **`58.83`** / `48.15` | `96.84` / **`84.96`** | **`233.96`** / `340.72` | `0.98×` / **`1.12×`** |
 
-**Honest Same-Hardware Takeaway (Apple M2 Ultra `800 GB/s` Unified Memory):**
-- **Stage-2 decode is consistently faster for PSD across every slice:** PSD eliminates `3.0–12.4` autoregressive route/tool-ID tokens per request (`0.00 ms` vs. `15.57 ms` on `abstain`, `71.27 ms` vs. `94.52 ms` on single-tool `exec`, `181.85 ms` vs. `226.64 ms` on parallel `exec`, and `58.83 ms` vs. `81.81 ms` — **`1.39×` faster Stage 2** — on natural `65/25/10` traffic), while cutting live grammar-mask overhead roughly in half (`2.42 ms` vs. `6.70 ms` p50 on natural traffic; `8.47 ms` vs. `17.74 ms` on parallel exec).
+**Same-Hardware Summary (Apple M2 Ultra `800 GB/s` Unified Memory):**
+- **Stage-2 decode is faster for PSD across every slice:** PSD eliminates `3.0–12.4` autoregressive route/tool-ID tokens per request (`0.00 ms` vs. `15.57 ms` on `abstain`, `71.27 ms` vs. `94.52 ms` on single-tool `exec`, `181.85 ms` vs. `226.64 ms` on parallel `exec`, and `58.83 ms` vs. `81.81 ms`, or `1.39×` faster Stage 2, on natural `65/25/10` traffic), while cutting live grammar-mask overhead roughly in half (`2.42 ms` vs. `6.70 ms` p50 on natural traffic; `8.47 ms` vs. `17.74 ms` on parallel exec).
 - **Warm Stage-1 suffix trade-off defines the M2 Ultra break-even (~5–6 saved tokens):** Because PSD's `entity_first` query-conditioned sentinel suffix is `~361` tokens vs. AR's `~45` tokens, warm Stage-1 adds `+24.8 ms` (`39.5 ms` vs. `14.7 ms`). On M2 Ultra's `800 GB/s` bus where 0.3B 4-bit decodes at `~4.5 ms/token`, exact 3-token `ABSTAIN` (`30.46 ms`) is faster than PSD's `39.49 ms` 0-token exit (`0.77×`), single-tool / natural traffic reaches **E2E parity** (`96.84 ms` vs. `94.99 ms` matched; `84.96 ms` live PSD, `1.12×`) with **`1.08×` faster p95 tail**, and parallel 2-tool dispatch (`12.38` saved tokens) gives PSD a clean **`1.10×` E2E win** (`221.54 ms` vs. `243.48 ms`).
 
 ---

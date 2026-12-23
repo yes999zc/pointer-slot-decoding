@@ -1,4 +1,4 @@
-\begin{table}[t]
+\begin{table}[!htbp]
 \centering
 \caption{0.3B ablations (counterfactual/shuffle $2\times 2$ matrix, same-GPU A100 vs.\ L4 component/training ablations) and floor-protected QAT diagnostic (unified \texttt{margin\_mode=boundary}). \textbf{Panel~A}: $2\times 2$ counterfactual/shuffle matrix on GUI ($K=36$, BF16). \textbf{Panel~B}: Architecture and Stage-3 training ablations on 0.3B MCP ($K=32$) across A100 (\texttt{sm\_80}) and L4 (\texttt{sm\_89}); \texttt{freeze\_stage1} degrades consistently on both GPUs, whereas single-seed 0.3B BF16 variance ($\pm 7.5$~pp, Table~\ref{tab:3seed-mcp}) makes single-seed \texttt{margin}/\texttt{RMSNorm}/\texttt{KL} E2E deltas inconclusive without multi-seed averaging. \textbf{Panel~C}: Before/after Stage-3C anti-overfit diagnostic on 0.3B MCP.}
 \label{tab:ablations}

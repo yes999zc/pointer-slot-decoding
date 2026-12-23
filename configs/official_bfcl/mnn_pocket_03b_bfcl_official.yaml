@@ -7,7 +7,7 @@ model_name_or_path: taobao-mnn/MNN-Pocket-0.3B
 scale_tag: "0.3B"
 description: >-
   Ultra-fast edge 0.3B reference on official BFCL v4 with native dynamic K, 3-4+ parallel &
-  repeated same-tool calls, normalized-schema zero-leakage splits, and official BFCL AST scoring:
+  repeated same-tool calls, normalized-schema disjoint splits, and official BFCL AST scoring:
   PSD (BF16 / W4A16 PTQ / W4A16 Self-OPD QAT) vs AR+GBNF (BF16 / PTQ) + Pointer-Only.
 paradigms:
   - ar_gbnf

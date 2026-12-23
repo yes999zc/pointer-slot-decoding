@@ -8,7 +8,7 @@ Provides:
     spanning 18 servers (including ``github``, ``gitlab``, ``linear``, ``jira``, ``slack``,
     ``discord``, ``notion``, ``gcal``, ``postgres``, ``s3``, ``stripe``, ``sentry`` plus
     cross-server sibling pairs) with strictly disjoint server namespaces across
-    ``train``, ``valid``, and ``test`` (zero-leakage verified by ``leakage_audit.py``).
+    ``train``, ``valid``, and ``test`` (disjointness verified by ``leakage_audit.py``).
   - Stage 2 constrained slot grammar and scoring utilities:
     ``serialize_mcp_stage2_segments``, ``build_mcp_slot_grammar``, ``build_mcp_slot_specs``,
     ``parse_mcp_stage2``, and ``score_mcp_predictions``.
