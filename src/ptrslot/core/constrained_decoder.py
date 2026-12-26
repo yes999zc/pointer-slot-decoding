@@ -44,6 +44,7 @@ class _IndexedTokenPool(list):
         with_quote: List[Tuple[int, str]] = []
         without_quote_ids: List[int] = []
         with_json_close: List[Tuple[int, str]] = []
+        with_json_close_map: Dict[int, str] = {}
         for tid, tstr in self:
             if not tstr:
                 continue
@@ -55,11 +56,59 @@ class _IndexedTokenPool(list):
                 without_quote_ids.append(tid)
             if "}" in tstr or "]" in tstr:
                 with_json_close.append((tid, tstr))
+                with_json_close_map[tid] = tstr
         self.by_first_char: Dict[str, List[Tuple[int, str]]] = by_first_char
         self.exact_str_to_ids: Dict[str, List[int]] = exact_str_to_ids
         self.with_quote: List[Tuple[int, str]] = with_quote
         self.without_quote_ids: List[int] = without_quote_ids
         self.with_json_close: List[Tuple[int, str]] = with_json_close
+        self.with_json_close_map: Dict[int, str] = with_json_close_map
+        self._json_close_state_cache: Dict[
+            Tuple[str, int, int, bool, bool, bool],
+            Tuple[Tuple[int, ...], Tuple[Tuple[int, str], ...]],
+        ] = {}
+        self._json_close_tensor_cache: Dict[
+            Tuple[str, Tuple[str, int, int, bool, bool, bool]],
+            torch.Tensor,
+        ] = {}
+        self._json_start_allowed_cache: Dict[Tuple[bool, bool], List[int]] = {}
+
+    def get_json_close_buckets(
+        self,
+        state: Tuple[str, int, int, bool, bool, bool],
+    ) -> Tuple[Tuple[int, ...], Tuple[Tuple[int, str], ...]]:
+        """Return cached ``(always_bad_ids, maybe_close_tokens)`` for a 6-tuple JSON depth state."""
+        cached = self._json_close_state_cache.get(state)
+        if cached is not None:
+            return cached
+        always_bad: List[int] = []
+        maybe_close: List[Tuple[int, str]] = []
+        for tid, tstr in self.with_json_close:
+            cls = _classify_json_close_token_for_state(state, tstr)
+            if cls == "always_bad":
+                always_bad.append(tid)
+            elif cls == "check_complete":
+                maybe_close.append((tid, tstr))
+        res = (tuple(always_bad), tuple(maybe_close))
+        if len(self._json_close_state_cache) < 256:
+            self._json_close_state_cache[state] = res
+        return res
+
+    def get_json_close_always_bad_tensor(
+        self,
+        state: Tuple[str, int, int, bool, bool, bool],
+        device: torch.device,
+    ) -> torch.Tensor:
+        """Return cached on-device ``LongTensor`` of ``always_bad_ids`` for ``state``."""
+        key = (str(device), state)
+        cached = self._json_close_tensor_cache.get(key)
+        if cached is not None:
+            return cached
+        always_bad, _ = self.get_json_close_buckets(state)
+        t = torch.tensor(always_bad, dtype=torch.long, device=device)
+        if len(self._json_close_tensor_cache) < 256:
+            self._json_close_tensor_cache[key] = t
+        return t
 
 
 _TOKEN_POOL_CACHE: Dict[Tuple[int, int, int, Tuple[int, ...], Optional[str]], Tuple[_IndexedTokenPool, _IndexedTokenPool]] = {}
@@ -261,6 +310,95 @@ def _scan_json_value_state(s: str) -> Tuple[str, int, int, bool, bool]:
     return root, brace_d, bracket_d, in_str, closed_early
 
 
+def _classify_json_close_token_for_state(
+    state: Tuple[str, int, int, bool, bool, bool],
+    tok_str: str,
+) -> str:
+    """Classify a token containing ``}`` or ``]`` solely from the 6-tuple JSON depth state.
+
+    Returns:
+      - ``"always_bad"``: causes negative depth or trailing characters after root close.
+      - ``"check_complete"``: lands on exact root close at the final char (requires full JSON check).
+      - ``"always_ok"``: cannot close or underflow the root JSON value.
+    """
+    root, brace_d, bracket_d, in_str, esc, closed_early = state
+    if closed_early or not root:
+        return "always_bad"
+    n = len(tok_str)
+    for i, ch in enumerate(tok_str):
+        if esc:
+            esc = False
+            continue
+        if in_str:
+            if ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch == "{":
+            brace_d += 1
+        elif ch == "}":
+            brace_d -= 1
+            if brace_d < 0:
+                return "always_bad"
+            if root == "{" and brace_d == 0:
+                return "always_bad" if i < n - 1 else "check_complete"
+        elif ch == "[":
+            bracket_d += 1
+        elif ch == "]":
+            bracket_d -= 1
+            if bracket_d < 0:
+                return "always_bad"
+            if root == "[" and bracket_d == 0:
+                return "always_bad" if i < n - 1 else "check_complete"
+    return "always_ok"
+
+
+def _compute_disallowed_json_close_ids(
+    cur_json: str,
+    state: Tuple[str, int, int, bool, bool, bool],
+    token_pool: Sequence[Tuple[int, str]],
+    *,
+    allow_object: bool,
+    allow_array_of_objects: bool,
+    device: Optional[torch.device] = None,
+) -> Tuple[Optional[List[int]], Optional[torch.Tensor]]:
+    """Compute exact disallowed closing-token IDs using cached state buckets + optional GPU tensor."""
+    if isinstance(token_pool, _IndexedTokenPool):
+        always_bad, maybe_close = token_pool.get_json_close_buckets(state)
+        extra_bad = [
+            tid
+            for tid, tstr in maybe_close
+            if not json_value_balanced_complete(
+                cur_json + tstr,
+                allow_object=allow_object,
+                allow_array_of_objects=allow_array_of_objects,
+            )
+        ]
+        if not always_bad and not extra_bad:
+            return None, None
+        if device is not None and always_bad:
+            base_tensor = token_pool.get_json_close_always_bad_tensor(state, device)
+            return (extra_bad or None), base_tensor
+        return list(always_bad) + extra_bad, None
+
+    cand_pool = [(tid, tstr) for tid, tstr in token_pool if ("}" in tstr or "]" in tstr)]
+    bad = [
+        tid
+        for tid, tstr in cand_pool
+        if _token_violates_json_value_close(
+            cur_json,
+            state,
+            tstr,
+            allow_object=allow_object,
+            allow_array_of_objects=allow_array_of_objects,
+        )
+    ]
+    return (bad or None), None
+
+
 def _token_violates_json_value_close(
     cur_text: str,
     state: Tuple[str, int, int, bool, bool, bool],
@@ -438,6 +576,76 @@ class BalancedJsonGrammar:
     def allow_eos(self, cur_text: str) -> bool:
         return self.should_stop(cur_text)
 
+    def _has_active_allowlist(self, cur_text: str) -> bool:
+        if self.should_stop(cur_text):
+            return True
+        if self.lead_enum_trie is not None:
+            lead_node = self.lead_enum_trie.walk(cur_text)
+            if lead_node is not None and not lead_node.is_end:
+                return True
+        if self.field_prefix_regex:
+            cur_json = self.json_prefix + cur_text
+            for marker in self.field_prefix_regex:
+                if marker in cur_json:
+                    after = cur_json.split(marker, 1)[1]
+                    if "," not in after and "}" not in after:
+                        return True
+        return False
+
+    def fast_check_raw_top(
+        self,
+        raw_top: int,
+        cur_text: str,
+        token_pool: Sequence[Tuple[int, str]],
+        eos_id: int,
+    ) -> Optional[bool]:
+        """O(1) bit-exact fast check for greedy ``raw_top`` token when no allowlist is active.
+
+        Returns ``True`` if ``raw_top`` cannot violate the JSON close constraint, ``False`` if it
+        violates it, or ``None`` if an allowlist constraint must be evaluated.
+        """
+        if not isinstance(token_pool, _IndexedTokenPool) or self._has_active_allowlist(cur_text):
+            return None
+        if raw_top == eos_id:
+            return self.allow_eos(cur_text)
+        tstr = token_pool.with_json_close_map.get(raw_top)
+        if tstr is None:
+            return True
+        cur_json = self.json_prefix + cur_text
+        state = _scan_json_value_state_full(cur_json)
+        if not state[0]:
+            return True
+        return not _token_violates_json_value_close(
+            cur_json,
+            state,
+            tstr,
+            allow_object=True,
+            allow_array_of_objects=False,
+        )
+
+    def disallowed_token_ids_with_tensor(
+        self,
+        cur_text: str,
+        token_pool: Sequence[Tuple[int, str]],
+        eos_id: int,
+        device: Optional[torch.device] = None,
+    ) -> Tuple[Optional[List[int]], Optional[torch.Tensor]]:
+        del eos_id
+        if self._has_active_allowlist(cur_text):
+            return None, None
+        cur_json = self.json_prefix + cur_text
+        state = _scan_json_value_state_full(cur_json)
+        if not state[0]:
+            return None, None
+        return _compute_disallowed_json_close_ids(
+            cur_json,
+            state,
+            token_pool,
+            allow_object=True,
+            allow_array_of_objects=False,
+            device=device,
+        )
+
     def disallowed_token_ids(
         self,
         cur_text: str,
@@ -449,42 +657,8 @@ class BalancedJsonGrammar:
         Returns ``None`` when an allowlist constraint (``should_stop``, ``lead_enum_trie``, or
         ``field_prefix_regex``) is active so ``allowed_token_ids`` runs instead.
         """
-        del eos_id
-        if self.should_stop(cur_text):
-            return None
-
-        if self.lead_enum_trie is not None:
-            lead_node = self.lead_enum_trie.walk(cur_text)
-            if lead_node is not None and not lead_node.is_end:
-                return None
-
-        cur_json = self.json_prefix + cur_text
-        for marker in self.field_prefix_regex:
-            if marker in cur_json:
-                after = cur_json.split(marker, 1)[1]
-                if "," not in after and "}" not in after:
-                    return None
-
-        state = _scan_json_value_state_full(cur_json)
-        if not state[0]:
-            return None
-        cand_pool = (
-            token_pool.with_json_close
-            if isinstance(token_pool, _IndexedTokenPool)
-            else [(tid, tstr) for tid, tstr in token_pool if ("}" in tstr or "]" in tstr)]
-        )
-        bad = [
-            tid
-            for tid, tstr in cand_pool
-            if _token_violates_json_value_close(
-                cur_json,
-                state,
-                tstr,
-                allow_object=True,
-                allow_array_of_objects=False,
-            )
-        ]
-        return bad or None
+        bad, _ = self.disallowed_token_ids_with_tensor(cur_text, token_pool, eos_id, device=None)
+        return bad
 
     def allowed_token_ids(
         self,
@@ -588,6 +762,54 @@ class BalancedJsonValueGrammar:
     def allow_eos(self, cur_text: str) -> bool:
         return self.should_stop(cur_text)
 
+    def fast_check_raw_top(
+        self,
+        raw_top: int,
+        cur_text: str,
+        token_pool: Sequence[Tuple[int, str]],
+        eos_id: int,
+    ) -> Optional[bool]:
+        """O(1) bit-exact fast check for greedy ``raw_top`` when ``cur_text`` is non-empty and open."""
+        if not isinstance(token_pool, _IndexedTokenPool) or not cur_text or self.should_stop(cur_text):
+            return None
+        if raw_top == eos_id:
+            return self.allow_eos(cur_text)
+        tstr = token_pool.with_json_close_map.get(raw_top)
+        if tstr is None:
+            return True
+        state = _scan_json_value_state_full(cur_text)
+        if not state[0]:
+            return True
+        return not _token_violates_json_value_close(
+            cur_text,
+            state,
+            tstr,
+            allow_object=self.allow_object,
+            allow_array_of_objects=self.allow_array_of_objects,
+        )
+
+    def disallowed_token_ids_with_tensor(
+        self,
+        cur_text: str,
+        token_pool: Sequence[Tuple[int, str]],
+        eos_id: int,
+        device: Optional[torch.device] = None,
+    ) -> Tuple[Optional[List[int]], Optional[torch.Tensor]]:
+        del eos_id
+        if not cur_text or self.should_stop(cur_text):
+            return None, None
+        state = _scan_json_value_state_full(cur_text)
+        if not state[0]:
+            return None, None
+        return _compute_disallowed_json_close_ids(
+            cur_text,
+            state,
+            token_pool,
+            allow_object=self.allow_object,
+            allow_array_of_objects=self.allow_array_of_objects,
+            device=device,
+        )
+
     def disallowed_token_ids(
         self,
         cur_text: str,
@@ -595,30 +817,8 @@ class BalancedJsonValueGrammar:
         eos_id: int,
     ) -> Optional[List[int]]:
         """Disallow ANY fused BPE token containing ``}`` or ``]`` that overflows depth or trails past close."""
-        del eos_id
-        if not cur_text or self.should_stop(cur_text):
-            return None
-        state = _scan_json_value_state_full(cur_text)
-        root = state[0]
-        if not root:
-            return None
-        cand_pool = (
-            token_pool.with_json_close
-            if isinstance(token_pool, _IndexedTokenPool)
-            else [(tid, tstr) for tid, tstr in token_pool if ("}" in tstr or "]" in tstr)]
-        )
-        bad = [
-            tid
-            for tid, tstr in cand_pool
-            if _token_violates_json_value_close(
-                cur_text,
-                state,
-                tstr,
-                allow_object=self.allow_object,
-                allow_array_of_objects=self.allow_array_of_objects,
-            )
-        ]
-        return bad or None
+        bad, _ = self.disallowed_token_ids_with_tensor(cur_text, token_pool, eos_id, device=None)
+        return bad
 
     def allowed_token_ids(
         self,
@@ -629,6 +829,11 @@ class BalancedJsonValueGrammar:
         if self.should_stop(cur_text):
             return [eos_id]
         if not cur_text:
+            cache_key = (self.allow_object, self.allow_array_of_objects)
+            if isinstance(token_pool, _IndexedTokenPool):
+                cached_start = token_pool._json_start_allowed_cache.get(cache_key)
+                if cached_start is not None:
+                    return cached_start or None
             start_chars: List[str] = []
             if self.allow_object:
                 start_chars.append("{")
@@ -645,6 +850,7 @@ class BalancedJsonValueGrammar:
                             allow_array_of_objects=self.allow_array_of_objects,
                         ):
                             allowed.append(tid)
+                token_pool._json_start_allowed_cache[cache_key] = allowed
             else:
                 for tid, tstr in token_pool:
                     if _is_valid_json_value_start_token(
@@ -763,6 +969,21 @@ class SingleKVSlotDecoder:
             self.filtered_tokens = self.all_tokens if token_pool_filter_re is None else _IndexedTokenPool(raw_filt)
             if len(_TOKEN_POOL_CACHE) < 32:
                 _TOKEN_POOL_CACHE[cache_key] = (self.all_tokens, self.filtered_tokens)
+        self._blocked_special_tensors: Dict[str, torch.Tensor] = {}
+
+    def _get_blocked_special_tensor(self, device: torch.device, vlen: int) -> Optional[torch.Tensor]:
+        if not self.blocked_special_ids:
+            return None
+        key = f"{device}:{vlen}"
+        cached = self._blocked_special_tensors.get(key)
+        if cached is not None:
+            return cached
+        valid_bids = sorted(bid for bid in self.blocked_special_ids if 0 <= bid < vlen)
+        if not valid_bids:
+            return None
+        t = torch.tensor(valid_bids, dtype=torch.long, device=device)
+        self._blocked_special_tensors[key] = t
+        return t
 
     def _encode_prefix(self, text: str) -> List[int]:
         return list(self.tok.encode(escape_control_tokens(text), add_special_tokens=False))
@@ -791,8 +1012,11 @@ class SingleKVSlotDecoder:
         allow_eos: bool,
         *,
         disallowed_ids: Optional[Sequence[int]] = None,
+        disallowed_tensor: Optional[torch.Tensor] = None,
+        raw_top: Optional[int] = None,
     ) -> Tuple[int, bool]:
-        raw_top = int(torch.argmax(logits_1d).item())
+        if raw_top is None:
+            raw_top = int(torch.argmax(logits_1d).item())
         vlen = int(logits_1d.shape[0])
 
         if allowed_ids is not None:
@@ -806,16 +1030,22 @@ class SingleKVSlotDecoder:
         # Fast-path: if raw_top is not blocked and not disallowed (and not forbidden EOS), avoid cloning logits
         disallowed_set = set(disallowed_ids) if disallowed_ids else None
         if (
-            raw_top not in self.blocked_special_ids
+            disallowed_tensor is None
+            and raw_top not in self.blocked_special_ids
             and (allow_eos or raw_top != self.eos_id)
             and (disallowed_set is None or raw_top not in disallowed_set)
         ):
             return raw_top, False
 
         masked = logits_1d.clone()
-        for bid in self.blocked_special_ids:
-            if 0 <= bid < vlen:
-                masked[bid] = -1e9
+        blocked_t = self._get_blocked_special_tensor(logits_1d.device, vlen)
+        if blocked_t is not None:
+            masked[blocked_t] = -1e9
+        if disallowed_tensor is not None and disallowed_tensor.numel() > 0:
+            if int(disallowed_tensor.max().item()) < vlen:
+                masked[disallowed_tensor] = -1e9
+            else:
+                masked[disallowed_tensor[disallowed_tensor < vlen]] = -1e9
         if disallowed_ids:
             bad_valid = [tid for tid in disallowed_ids if 0 <= tid < vlen]
             if bad_valid:
@@ -824,6 +1054,61 @@ class SingleKVSlotDecoder:
             masked[self.eos_id] = -1e9
         nxt = int(torch.argmax(masked).item())
         return nxt, (nxt != raw_top)
+
+    def _select_next_token_for_grammar(
+        self,
+        logits_1d: torch.Tensor,
+        grammar: Any,
+        cur_text: str,
+        token_pool: Sequence[Tuple[int, str]],
+        *,
+        raw_top: Optional[int] = None,
+    ) -> Tuple[int, bool]:
+        """Select next token using O(1) fast-path check + cached state-key GPU masks (100% bit-exact)."""
+        if raw_top is None:
+            raw_top = int(torch.argmax(logits_1d).item())
+
+        fast_fn = getattr(grammar, "fast_check_raw_top", None)
+        if callable(fast_fn):
+            fast_ok = fast_fn(raw_top, cur_text, token_pool, self.eos_id)
+            if fast_ok is True and raw_top not in self.blocked_special_ids:
+                return raw_top, False
+            if fast_ok is False:
+                dis_t_fn = getattr(grammar, "disallowed_token_ids_with_tensor", None)
+                if callable(dis_t_fn):
+                    dis_extra, dis_tensor = dis_t_fn(cur_text, token_pool, self.eos_id, device=logits_1d.device)
+                    return self._select_next_token(
+                        logits_1d,
+                        None,
+                        allow_eos=grammar.allow_eos(cur_text),
+                        disallowed_ids=dis_extra,
+                        disallowed_tensor=dis_tensor,
+                        raw_top=raw_top,
+                    )
+
+        disallowed: Optional[List[int]] = None
+        disallowed_tensor: Optional[torch.Tensor] = None
+        dis_t_fn = getattr(grammar, "disallowed_token_ids_with_tensor", None)
+        if callable(dis_t_fn):
+            disallowed, disallowed_tensor = dis_t_fn(cur_text, token_pool, self.eos_id, device=logits_1d.device)
+        else:
+            dis_fn = getattr(grammar, "disallowed_token_ids", None)
+            if callable(dis_fn):
+                disallowed = dis_fn(cur_text, token_pool, self.eos_id)
+
+        if disallowed is not None or disallowed_tensor is not None:
+            allowed = None
+        else:
+            allowed = grammar.allowed_token_ids(cur_text, token_pool, self.eos_id)
+
+        return self._select_next_token(
+            logits_1d,
+            allowed,
+            allow_eos=grammar.allow_eos(cur_text),
+            disallowed_ids=disallowed,
+            disallowed_tensor=disallowed_tensor,
+            raw_top=raw_top,
+        )
 
     @torch.no_grad()
     def decode_slots(
@@ -866,25 +1151,16 @@ class SingleKVSlotDecoder:
             assert last_logits is not None, "Either header_prefix or spec.prefix must produce >=1 token"
 
             gen_ids: List[int] = []
+            cur_text = ""
             for _step in range(spec.max_steps):
-                # Cumulative decode preserves multi-byte UTF-8 characters split across BPE tokens
-                cur_text = self.tok.decode(gen_ids, skip_special_tokens=False) if gen_ids else ""
                 if spec.grammar.should_stop(cur_text):
                     break
 
-                disallowed: Optional[List[int]] = None
-                dis_fn = getattr(spec.grammar, "disallowed_token_ids", None)
-                if callable(dis_fn):
-                    disallowed = dis_fn(cur_text, self.filtered_tokens, self.eos_id)
-                if disallowed is not None:
-                    allowed = None
-                else:
-                    allowed = spec.grammar.allowed_token_ids(cur_text, self.filtered_tokens, self.eos_id)
-                nxt_id, intervened = self._select_next_token(
+                nxt_id, intervened = self._select_next_token_for_grammar(
                     last_logits,
-                    allowed,
-                    allow_eos=spec.grammar.allow_eos(cur_text),
-                    disallowed_ids=disallowed,
+                    spec.grammar,
+                    cur_text,
+                    self.filtered_tokens,
                 )
                 if intervened:
                     interventions += 1
@@ -892,16 +1168,16 @@ class SingleKVSlotDecoder:
                 if nxt_id == self.eos_id:
                     break
                 if record_logprobs:
-                    probs = torch.softmax(last_logits.float(), dim=-1)
-                    token_logprobs.append(math.log(max(float(probs[nxt_id].item()), 1e-9)))
+                    lp = float(torch.log_softmax(last_logits.float(), dim=-1)[nxt_id].item())
+                    token_logprobs.append(max(lp, math.log(1e-9)))
                 gen_ids.append(nxt_id)
                 last_logits, kv = self._advance_kv(model, kv, [nxt_id], dev)
 
-                new_text = self.tok.decode(gen_ids, skip_special_tokens=False)
-                if spec.grammar.should_stop(new_text):
+                cur_text = self.tok.decode(gen_ids, skip_special_tokens=False)
+                if spec.grammar.should_stop(cur_text):
                     break
 
-            decoded_slot = self.tok.decode(gen_ids, skip_special_tokens=False) if gen_ids else ""
+            decoded_slot = cur_text if gen_ids else ""
             slot_outputs[spec.slot_id] = decoded_slot
             full_parts.append(decoded_slot)
 

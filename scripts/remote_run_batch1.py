@@ -56,6 +56,7 @@ from ptrslot.benchmarks.runner import (  # noqa: E402
     DatasetConfig,
     EvalConfig,
     ExperimentConfig,
+    attach_qat_selection_provenance,
     evaluate_predictor_suite,
     load_benchmark_splits,
     load_config_yaml,
@@ -597,8 +598,15 @@ def _gpu_metadata(device: torch.device) -> Dict[str, Any]:
             "gpu_name": torch.cuda.get_device_name(device),
             "vram_gb": round(props.total_memory / (1024**3), 2),
             "peak_allocated_gb": round(torch.cuda.max_memory_allocated(device) / (1024**3), 3),
+            "peak_reserved_gb": round(torch.cuda.max_memory_reserved(device) / (1024**3), 3),
         }
-    return {"device": str(device), "gpu_name": "cpu", "vram_gb": 0.0, "peak_allocated_gb": 0.0}
+    return {
+        "device": str(device),
+        "gpu_name": "cpu",
+        "vram_gb": 0.0,
+        "peak_allocated_gb": 0.0,
+        "peak_reserved_gb": 0.0,
+    }
 
 
 def _eval_psd_precisions(
@@ -726,6 +734,11 @@ def _build_summary_dict(
     device: torch.device,
     extra_meta: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
+    if isinstance(paradigms, dict):
+        if "psd_qat_w4a16" in paradigms and isinstance(paradigms["psd_qat_w4a16"], dict):
+            attach_qat_selection_provenance(paradigms["psd_qat_w4a16"], training_summary.get("stage_3c"))
+        if "ar_gbnf_qat_w4a16" in paradigms and isinstance(paradigms["ar_gbnf_qat_w4a16"], dict):
+            attach_qat_selection_provenance(paradigms["ar_gbnf_qat_w4a16"], training_summary.get("ar_qat"))
     out: Dict[str, Any] = {
         "schema_version": RESULTS_SCHEMA_VERSION,
         "experiment_name": config.experiment_name,

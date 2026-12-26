@@ -75,18 +75,21 @@ from ptrslot.benchmarks.bfcl_ast_eval import compute_bfcl_quantization_drop  # n
 from ptrslot.benchmarks.bfcl_official import (  # noqa: E402
     BFCL_ACTION_LABELS,
     BFCL_ROUTE_LABELS,
+    BFCLSyntaxMode,
     audit_bfcl_schema_leakage,
     build_official_bfcl_splits,
     load_bfcl_official_subsets,
 )
 from ptrslot.benchmarks.runner import (  # noqa: E402
     ExperimentConfig,
+    attach_qat_selection_provenance,
     evaluate_predictor_suite,
     load_benchmark_splits,
     load_config_yaml,
 )
 from ptrslot.core.ar_qat import (  # noqa: E402
     BF16StochasticAdamW,
+    _is_better_ar_valid,
     resolve_ar_qat_mode,
     train_ar_gbnf_qat_w4a16,
 )
@@ -1018,6 +1021,9 @@ def train_bfcl_ar_lora(
     train_cfg: PSDTrainConfig,
     device: torch.device,
     epochs_override: Optional[int] = None,
+    snapshot_epochs: Sequence[int] = (),
+    snapshot_out: Optional[Dict[int, Dict[str, Any]]] = None,
+    save_adapter_dir: Optional[Path | str] = None,
 ) -> Tuple[nn.Module, Dict[str, Any]]:
     """Train compute-matched LoRA AR+GBNF baseline on official BFCL with repeated & parallel call support."""
     t0 = time.perf_counter()
@@ -1025,6 +1031,7 @@ def train_bfcl_ar_lora(
     pad_id = int(getattr(tokenizer, "pad_token_id", 0) or 0)
     eos_id = int(getattr(tokenizer, "eos_token_id", 0) or 0)
     n_epochs = int(epochs_override) if epochs_override is not None else int(train_cfg.epochs_3a + train_cfg.epochs_3b)
+    snapshot_set = {int(e) for e in snapshot_epochs if 1 <= int(e) < n_epochs}
 
     lora_cfg = LoraConfig(
         r=train_cfg.lora_r,
@@ -1066,6 +1073,7 @@ def train_bfcl_ar_lora(
     scheduler = _make_cosine_scheduler(optimizer, max(1, steps_per_ep * n_epochs))
 
     history: List[Dict[str, Any]] = []
+    best_valid: Optional[Dict[str, float]] = None
     best_seq_exact = -1.0
     best_lora_state: Optional[Dict[str, torch.Tensor]] = None
 
@@ -1144,31 +1152,46 @@ def train_bfcl_ar_lora(
         seq_exact = v_seq_ok / max(v_seq_tot, 1)
         tok_acc = v_tok_ok / max(v_tok_tot, 1)
         ep_sec = round(time.perf_counter() - ep_t0, 2)
+        val_metrics = {
+            "loss_ar": round(v_loss / max(len(valid_batches), 1), 4),
+            "tok_acc": round(tok_acc, 4),
+            "seq_exact": round(seq_exact, 4),
+        }
         history.append(
             {
                 "epoch": ep,
                 "train_loss": round(loss_sum / max(n_batches, 1), 4),
                 "n_train_samples": len(ep_samples),
-                "valid": {
-                    "loss_ar": round(v_loss / max(len(valid_batches), 1), 4),
-                    "tok_acc": round(tok_acc, 4),
-                    "seq_exact": round(seq_exact, 4),
-                },
+                "valid": val_metrics,
                 "wall_sec": ep_sec,
             }
         )
         _log(
             f"[AR+GBNF LoRA bfcl_official] ep {ep}/{n_epochs} "
-            f"train_loss={history[-1]['train_loss']:.4f} val_tok={tok_acc:.4f} val_seq={seq_exact:.4f} ({ep_sec}s)"
+            f"train_loss={history[-1]['train_loss']:.4f} val_loss={val_metrics['loss_ar']:.4f} "
+            f"val_tok={tok_acc:.4f} val_seq={seq_exact:.4f} ({ep_sec}s)"
         )
-        if seq_exact >= best_seq_exact:
-            best_seq_exact = seq_exact
+        if _is_better_ar_valid(val_metrics, best_valid, tie_eps=0.005):
+            best_valid = dict(val_metrics)
+            best_seq_exact = float(val_metrics["seq_exact"])
             best_lora_state = {
                 k: v.detach().cpu().clone() for k, v in peft_model.state_dict().items() if "lora_" in k
+            }
+        if ep in snapshot_set and snapshot_out is not None and best_lora_state is not None:
+            snapshot_out[ep] = {
+                "epoch": ep,
+                "total_scheduled_epochs": n_epochs,
+                "best_valid_seq_exact": round(best_seq_exact, 4),
+                "best_valid_loss_ar": float(best_valid["loss_ar"]) if best_valid is not None else None,
+                "lora_state": {k: v.clone() for k, v in best_lora_state.items()},
             }
 
     if best_lora_state is not None:
         peft_model.load_state_dict(best_lora_state, strict=False)
+    if save_adapter_dir is not None:
+        adapter_path = Path(save_adapter_dir)
+        adapter_path.mkdir(parents=True, exist_ok=True)
+        peft_model.save_pretrained(adapter_path)
     if train_cfg.gradient_checkpointing:
         _set_gradient_checkpointing(peft_model, False)
     fused_ar = peft_model.merge_and_unload()
@@ -1181,6 +1204,7 @@ def train_bfcl_ar_lora(
         "epochs": n_epochs,
         "wall_sec": round(time.perf_counter() - t0, 3),
         "best_valid_seq_exact": round(best_seq_exact, 4),
+        "best_valid_loss_ar": float(best_valid["loss_ar"]) if best_valid is not None else None,
         "history": history,
     }
 
@@ -1214,6 +1238,13 @@ def run_official_bfcl_experiment(
     run_training: bool = True,
     run_ar_qat: bool = True,
     save_fused_ckpt: bool = False,
+    save_lora_adapters: bool = False,
+    save_qat_backbone: bool = False,
+    artifact_dir: Optional[Path] = None,
+    ar_eval_snapshot_epochs: Sequence[int] = (),
+    bfcl_syntax_mode: Optional[BFCLSyntaxMode] = None,
+    allow_lora_ste_fallback: bool = True,
+    allow_ar_qat_mode_switch: bool = True,
 ) -> Dict[str, Any]:
     """Run full official BFCL evaluation (AR+GBNF BF16/PTQ/QAT + Pointer-Only + PSD BF16/PTQ/QAT)."""
     out_path = out_dir / config.experiment_name / "results_summary.json"
@@ -1244,12 +1275,21 @@ def run_official_bfcl_experiment(
         torch.cuda.reset_peak_memory_stats(device)
 
     cfg = copy.deepcopy(config)
+    if bfcl_syntax_mode is not None:
+        cfg.dataset.bfcl_syntax_mode = bfcl_syntax_mode
     cfg.train = apply_l4_microbatch_tuning(cfg.train, micro_batch_size)
     if gradient_checkpointing is not None:
         cfg.train.gradient_checkpointing = bool(gradient_checkpointing)
     if gc_3c_only:
         cfg.train.gradient_checkpointing = False
 
+    torch.backends.cuda.matmul.allow_tf32 = False
+    torch.backends.cudnn.allow_tf32 = False
+    _log(
+        f"[{cfg.experiment_name}] TF32 policy: "
+        f"cuda.matmul.allow_tf32={bool(torch.backends.cuda.matmul.allow_tf32)} "
+        f"cudnn.allow_tf32={bool(torch.backends.cudnn.allow_tf32)}"
+    )
     set_deterministic_seed(cfg.train.seed)
 
     model_load_source = model_path_override or cfg.model_name_or_path
@@ -1284,8 +1324,11 @@ def run_official_bfcl_experiment(
         backbone_params_count=int(sentinel_and_heads["backbone_params"]),
         device=device,
     )
+    _gpu_vram_gb_meta = _get_cuda_total_vram_gb(device)
+    _is_high_vram_meta = _gpu_vram_gb_meta is not None and _gpu_vram_gb_meta >= 75.0
     effective_gc_3c_only = bool(
-        gc_3c_only or (resolved_qat_mode == "bf16_sr_full" and not bool(cfg.train.gradient_checkpointing))
+        gc_3c_only
+        or (resolved_qat_mode == "bf16_sr_full" and not _is_high_vram_meta and not bool(cfg.train.gradient_checkpointing))
     )
 
     _log(
@@ -1299,17 +1342,56 @@ def run_official_bfcl_experiment(
     training_summary: Dict[str, Any] = {}
     ar_qat_oom_fallback = False
 
-    # 1. AR+GBNF (BF16 + W4A16 PTQ)
+    # 1. AR+GBNF (BF16 + W4A16 PTQ + optional intermediate epoch snapshots + W4A16 QAT)
+    task_artifact_dir = Path(artifact_dir) if artifact_dir is not None else (ckpt_dir / cfg.experiment_name)
     if "ar_gbnf" in cfg.paradigms:
+        ar_snapshots: Dict[int, Dict[str, Any]] = {}
         if run_training and train_samples and valid_samples:
-            ar_fused_gpu, ar_stats = train_bfcl_ar_lora(
-                base_model_cpu,
-                tokenizer,
-                train_samples,
-                valid_samples,
-                train_cfg=cfg.train,
-                device=device,
-            )
+            ar_adapter_out = (task_artifact_dir / "ar_lora_adapter") if save_lora_adapters else None
+            ar_lora_cfg = copy.deepcopy(cfg.train)
+            ar_lora_oom_fallback = False
+            while True:
+                ar_snapshots.clear()
+                ar_lora_oom = False
+                try:
+                    ar_fused_gpu, ar_stats = train_bfcl_ar_lora(
+                        base_model_cpu,
+                        tokenizer,
+                        train_samples,
+                        valid_samples,
+                        train_cfg=ar_lora_cfg,
+                        device=device,
+                        snapshot_epochs=ar_eval_snapshot_epochs,
+                        snapshot_out=ar_snapshots,
+                        save_adapter_dir=ar_adapter_out,
+                    )
+                except torch.cuda.OutOfMemoryError as exc:
+                    traceback.clear_frames(exc.__traceback__)
+                    ar_lora_oom = True
+                if not ar_lora_oom:
+                    break
+                cleanup_cuda()
+                ar_lora_oom_fallback = True
+                if not ar_lora_cfg.gradient_checkpointing:
+                    ar_lora_cfg.gradient_checkpointing = True
+                    _log(
+                        f"[{cfg.experiment_name}] AR LoRA OOM -> retrying with grad_ckpt=True "
+                        f"(bs={ar_lora_cfg.batch_size}, ga={ar_lora_cfg.grad_accum})"
+                    )
+                elif ar_lora_cfg.batch_size > 1:
+                    eff_b = int(ar_lora_cfg.batch_size) * int(ar_lora_cfg.grad_accum)
+                    ar_lora_cfg.batch_size = max(1, ar_lora_cfg.batch_size // 2)
+                    ar_lora_cfg.grad_accum = max(1, eff_b // ar_lora_cfg.batch_size)
+                    _log(
+                        f"[{cfg.experiment_name}] AR LoRA OOM -> halving bs={ar_lora_cfg.batch_size}, "
+                        f"ga={ar_lora_cfg.grad_accum} (grad_ckpt=True)"
+                    )
+                else:
+                    raise torch.cuda.OutOfMemoryError(
+                        f"[{cfg.experiment_name}] AR LoRA OOM at minimum config (bs=1, grad_ckpt=True)"
+                    )
+            if ar_lora_oom_fallback:
+                ar_stats["oom_fallback"] = True
             training_summary["ar_lora"] = ar_stats
             ar_eval_mode = "lora_finetuned_constrained"
         else:
@@ -1390,7 +1472,9 @@ def run_official_bfcl_experiment(
             )
             if run_training and train_samples and valid_samples:
                 ar_qat_cfg = copy.deepcopy(cfg.train)
-                if gc_3c_only or ar_qat_mode == "bf16_sr_full":
+                gpu_vram_gb = _get_cuda_total_vram_gb(device)
+                is_high_vram = gpu_vram_gb is not None and gpu_vram_gb >= 75.0
+                if gc_3c_only or (ar_qat_mode == "bf16_sr_full" and not is_high_vram):
                     ar_qat_cfg.gradient_checkpointing = True
                 if qat_micro_batch_size is not None and qat_micro_batch_size > 0:
                     qbs = int(qat_micro_batch_size)
@@ -1403,60 +1487,74 @@ def run_official_bfcl_experiment(
                             f"qat_micro_batch_size={qbs}; using floor-div grad_accum={ar_qat_cfg.grad_accum} "
                             f"(effective qat batch={qbs * ar_qat_cfg.grad_accum})."
                         )
-                _log(
-                    f"[{cfg.experiment_name}] Fair AR+GBNF Stage-3C W4A16 Self-OPD QAT "
-                    f"(mode={ar_qat_mode}, ep={ar_qat_cfg.epochs_3c}, lr={ar_qat_cfg.lr_3c_backbone})..."
-                )
-                ar_qat_oom = False
-                try:
-                    ar_qat_trained_gpu, ar_qat_stats = train_ar_gbnf_qat_w4a16(
-                        ar_fused_cpu,
-                        tokenizer,
-                        train_samples,
-                        valid_samples,
-                        benchmark="bfcl_official",
-                        train_cfg=ar_qat_cfg,
-                        device=device,
-                        qat_mode=ar_qat_mode,
+                cur_ar_qat_mode: Literal["standard", "bf16_sr_full"] = ar_qat_mode
+                while True:
+                    _log(
+                        f"[{cfg.experiment_name}] Fair AR+GBNF Stage-3C W4A16 Self-OPD QAT "
+                        f"(mode={cur_ar_qat_mode}, ep={ar_qat_cfg.epochs_3c}, lr={ar_qat_cfg.lr_3c_backbone}, "
+                        f"qat_bs={ar_qat_cfg.qat_batch_size}, ga={ar_qat_cfg.grad_accum}, "
+                        f"grad_ckpt={ar_qat_cfg.gradient_checkpointing})..."
                     )
-                except torch.cuda.OutOfMemoryError as exc:
-                    traceback.clear_frames(exc.__traceback__)
-                    ar_qat_oom = True
-                if ar_qat_oom:
+                    ar_qat_oom = False
+                    try:
+                        ar_qat_trained_gpu, ar_qat_stats = train_ar_gbnf_qat_w4a16(
+                            ar_fused_cpu,
+                            tokenizer,
+                            train_samples,
+                            valid_samples,
+                            benchmark="bfcl_official",
+                            train_cfg=ar_qat_cfg,
+                            device=device,
+                            qat_mode=cur_ar_qat_mode,
+                        )
+                    except torch.cuda.OutOfMemoryError as exc:
+                        traceback.clear_frames(exc.__traceback__)
+                        ar_qat_oom = True
+                    if not ar_qat_oom:
+                        break
                     cleanup_cuda()
-                    fallback_bs = max(1, ar_qat_cfg.qat_batch_size // 2)
-                    if (
-                        ar_qat_mode == "bf16_sr_full"
-                        and fallback_bs == ar_qat_cfg.qat_batch_size
-                        and bool(ar_qat_cfg.gradient_checkpointing)
-                    ):
+                    ar_qat_oom_fallback = True
+                    if not ar_qat_cfg.gradient_checkpointing:
+                        ar_qat_cfg.gradient_checkpointing = True
+                        _log(
+                            f"[{cfg.experiment_name}] AR QAT {cur_ar_qat_mode} OOM with grad_ckpt=False -> "
+                            f"retrying {cur_ar_qat_mode} with grad_ckpt=True "
+                            f"(qat_bs={ar_qat_cfg.qat_batch_size}, grad_accum={ar_qat_cfg.grad_accum})"
+                        )
+                    elif ar_qat_cfg.qat_batch_size > 1:
+                        fallback_bs = max(1, ar_qat_cfg.qat_batch_size // 2)
+                        eff_qat = int(ar_qat_cfg.qat_batch_size) * int(ar_qat_cfg.grad_accum)
+                        ar_qat_cfg.qat_batch_size = fallback_bs
+                        ar_qat_cfg.grad_accum = max(1, eff_qat // fallback_bs)
+                        ar_qat_cfg.gradient_checkpointing = True
+                        _log(
+                            f"[{cfg.experiment_name}] AR QAT {cur_ar_qat_mode} OOM -> halving micro-batch "
+                            f"(qat_bs={ar_qat_cfg.qat_batch_size}, grad_accum={ar_qat_cfg.grad_accum}, grad_ckpt=True)"
+                        )
+                    elif allow_ar_qat_mode_switch and cur_ar_qat_mode != "bf16_sr_full":
+                        cur_ar_qat_mode = "bf16_sr_full"
+                        ar_qat_cfg.gradient_checkpointing = True
+                        _log(
+                            f"[{cfg.experiment_name}] AR QAT OOM at qat_bs=1 (allow_ar_qat_mode_switch=True) -> "
+                            "switching to bf16_sr_full (qat_bs=1, grad_ckpt=True)"
+                        )
+                    else:
                         raise RuntimeError(
                             f"[{cfg.experiment_name}] AR QAT OOM already at minimum config "
-                            f"(bf16_sr_full, qat_bs={ar_qat_cfg.qat_batch_size}, grad_ckpt=True); "
-                            "refusing identical retry."
+                            f"({cur_ar_qat_mode}, qat_bs={ar_qat_cfg.qat_batch_size}, grad_ckpt=True); "
+                            "refusing silent mode switch or identical retry."
                         )
-                    ar_qat_oom_fallback = True
-                    eff_qat = int(ar_qat_cfg.qat_batch_size) * int(ar_qat_cfg.grad_accum)
-                    ar_qat_cfg.qat_batch_size = fallback_bs
-                    ar_qat_cfg.grad_accum = max(1, eff_qat // fallback_bs)
-                    ar_qat_cfg.gradient_checkpointing = True
-                    _log(
-                        f"[{cfg.experiment_name}] AR QAT {ar_qat_mode} OOM -> retrying with bf16_sr_full "
-                        f"(qat_bs={ar_qat_cfg.qat_batch_size}, grad_accum={ar_qat_cfg.grad_accum}, grad_ckpt=True)"
-                    )
-                    ar_qat_trained_gpu, ar_qat_stats = train_ar_gbnf_qat_w4a16(
-                        ar_fused_cpu,
-                        tokenizer,
-                        train_samples,
-                        valid_samples,
-                        benchmark="bfcl_official",
-                        train_cfg=ar_qat_cfg,
-                        device=device,
-                        qat_mode="bf16_sr_full",
-                    )
+                if ar_qat_oom_fallback:
                     ar_qat_stats["oom_fallback"] = True
                 training_summary["ar_qat"] = ar_qat_stats
-                ar_qat_cpu = ar_qat_trained_gpu.to(device="cpu")
+                ar_qat_cpu = ar_qat_trained_gpu.to(device="cpu", dtype=eval_dtype)
+                if save_qat_backbone:
+                    ar_qat_dir = task_artifact_dir / "ar_qat_fused_model"
+                    ar_qat_dir.mkdir(parents=True, exist_ok=True)
+                    ar_qat_cpu.save_pretrained(ar_qat_dir, safe_serialization=True)
+                    if hasattr(tokenizer, "save_pretrained"):
+                        tokenizer.save_pretrained(ar_qat_dir)
+                    _log(f"[{cfg.experiment_name}] Saved AR QAT backbone -> {ar_qat_dir}")
                 del ar_qat_trained_gpu
                 cleanup_cuda()
                 ar_qat_eval_mode = "full_param_self_opd_qat_constrained"
@@ -1487,6 +1585,7 @@ def run_official_bfcl_experiment(
                 "bfcl_official", ar_pred_qat, test_samples, cfg.eval, precision="qat_w4a16"
             )
             ar_qat_entry["eval_mode"] = ar_qat_eval_mode
+            attach_qat_selection_provenance(ar_qat_entry, training_summary.get("ar_qat"))
             paradigms["ar_gbnf_qat_w4a16"] = ar_qat_entry
             _log(
                 f"[{cfg.experiment_name}] ar_gbnf QAT -> ast_acc={ar_qat_entry['metrics']['ast_acc_pct']}%"
@@ -1496,6 +1595,91 @@ def run_official_bfcl_experiment(
                 del ar_qat_cpu
             cleanup_cuda()
 
+        # Evaluate any captured intermediate AR LoRA epoch snapshots (e.g. epoch 4 during a 6-epoch run)
+        if ar_snapshots:
+            snap_lora_cfg = LoraConfig(
+                r=cfg.train.lora_r,
+                lora_alpha=cfg.train.lora_alpha,
+                lora_dropout=cfg.train.lora_dropout,
+                bias="none",
+                target_modules=list(cfg.train.lora_target_modules),
+            )
+            for snap_ep in sorted(ar_snapshots.keys()):
+                snap_info = ar_snapshots[snap_ep]
+                _log(
+                    f"[{cfg.experiment_name}] Evaluating intermediate AR+GBNF snapshot at epoch {snap_ep} "
+                    f"(best_valid_seq_exact={snap_info['best_valid_seq_exact']})..."
+                )
+                snap_peft = get_peft_model(copy.deepcopy(base_model_cpu), snap_lora_cfg)
+                snap_peft.load_state_dict(snap_info["lora_state"], strict=False)
+                snap_cpu = snap_peft.merge_and_unload()
+                snap_cpu.eval()
+                del snap_peft
+
+                snap_meta = {
+                    "snapshot_epoch": int(snap_ep),
+                    "total_scheduled_epochs": int(snap_info["total_scheduled_epochs"]),
+                    "best_valid_seq_exact": float(snap_info["best_valid_seq_exact"]),
+                    "best_valid_loss_ar": snap_info.get("best_valid_loss_ar"),
+                }
+
+                snap_eval_cfg = copy.deepcopy(cfg.eval)
+                snap_eval_cfg.run_permutation = False
+                snap_eval_cfg.run_latency = False
+
+                snap_gpu = snap_cpu.to(device=device, dtype=eval_dtype)
+                snap_pred_bf16 = ARConstrainedBaseline(
+                    snap_gpu,
+                    tokenizer,
+                    benchmark="bfcl_official",
+                    constrain_mode="gbnf_trie",
+                    max_id_steps=cfg.eval.max_ar_id_steps,
+                    max_arg_steps=cfg.eval.max_stage2_steps,
+                    max_calls=cfg.eval.max_ar_calls,
+                    device=device,
+                )
+                snap_bf16_entry = evaluate_predictor_suite(
+                    "bfcl_official", snap_pred_bf16, test_samples, snap_eval_cfg, precision="bf16"
+                )
+                snap_bf16_entry["eval_mode"] = ar_eval_mode
+                snap_bf16_entry["snapshot_meta"] = snap_meta
+                paradigms[f"ar_gbnf_ep{snap_ep}"] = snap_bf16_entry
+                snap_gpu.to("cpu")
+                del snap_gpu, snap_pred_bf16
+                cleanup_cuda()
+
+                if "ptq_w4a16" in cfg.precision_variants:
+                    snap_ptq_gpu = prepare_w4a16_eval_model(
+                        snap_cpu,
+                        bits=cfg.train.quant_bits,
+                        group_size=cfg.train.quant_group_size,
+                        quantize_embed=cfg.train.quantize_embed,
+                        device=device,
+                        eval_dtype=eval_dtype,
+                    )
+                    snap_pred_ptq = ARConstrainedBaseline(
+                        snap_ptq_gpu,
+                        tokenizer,
+                        benchmark="bfcl_official",
+                        constrain_mode="gbnf_trie",
+                        max_id_steps=cfg.eval.max_ar_id_steps,
+                        max_arg_steps=cfg.eval.max_stage2_steps,
+                        max_calls=cfg.eval.max_ar_calls,
+                        device=device,
+                    )
+                    snap_ptq_entry = evaluate_predictor_suite(
+                        "bfcl_official", snap_pred_ptq, test_samples, snap_eval_cfg, precision="ptq_w4a16"
+                    )
+                    snap_ptq_entry["eval_mode"] = ar_eval_mode
+                    snap_ptq_entry["snapshot_meta"] = snap_meta
+                    paradigms[f"ar_gbnf_ptq_w4a16_ep{snap_ep}"] = snap_ptq_entry
+                    del snap_ptq_gpu, snap_pred_ptq
+                    cleanup_cuda()
+
+                del snap_cpu
+                cleanup_cuda()
+            ar_snapshots.clear()
+
         del ar_fused_cpu
         cleanup_cuda()
 
@@ -1504,44 +1688,123 @@ def run_official_bfcl_experiment(
     need_qat = ("psd" in cfg.paradigms) and ("qat_w4a16" in cfg.precision_variants)
 
     if need_stage1:
+        # Re-seed deterministically so PSD initialization and training are invariant to prior AR runs
+        set_deterministic_seed(cfg.train.seed)
         encoder = PSDTrainer.build_encoder(cfg.train, tokenizer)
         trainer = PSDTrainer(cfg.train, encoder, pad_id=pad_id, device=device)
         hidden_size = int(getattr(getattr(base_model_cpu, "config", None), "hidden_size"))
 
         if run_training and train_samples and valid_samples:
-            heads = trainer.build_heads(hidden_size=hidden_size, num_routes=num_routes, num_actions=num_actions).to(device)
-            peft_model = trainer.attach_single_lora(copy.deepcopy(base_model_cpu)).to(device)
-
-            _log(f"[{cfg.experiment_name}] Stage 3A ({cfg.train.epochs_3a} ep)...")
-            s3a = trainer.run_stage_3a(peft_model, heads, train_samples, valid_samples)
+            s3a_cfg = copy.deepcopy(cfg.train)
+            s3a_oom_fallback = False
+            while True:
+                set_deterministic_seed(s3a_cfg.seed)
+                s3a_trainer = PSDTrainer(s3a_cfg, encoder, pad_id=pad_id, device=device)
+                heads = s3a_trainer.build_heads(
+                    hidden_size=hidden_size, num_routes=num_routes, num_actions=num_actions
+                ).to(device)
+                peft_model = s3a_trainer.attach_single_lora(copy.deepcopy(base_model_cpu)).to(device)
+                _log(
+                    f"[{cfg.experiment_name}] Stage 3A ({s3a_cfg.epochs_3a} ep, "
+                    f"bs={s3a_cfg.batch_size}, ga={s3a_cfg.grad_accum}, gc={s3a_cfg.gradient_checkpointing})..."
+                )
+                s3a_oom = False
+                try:
+                    s3a = s3a_trainer.run_stage_3a(peft_model, heads, train_samples, valid_samples)
+                except torch.cuda.OutOfMemoryError as exc:
+                    traceback.clear_frames(exc.__traceback__)
+                    s3a_oom = True
+                if not s3a_oom:
+                    break
+                del peft_model, heads
+                cleanup_cuda()
+                s3a_oom_fallback = True
+                if not s3a_cfg.gradient_checkpointing:
+                    s3a_cfg.gradient_checkpointing = True
+                    _log(f"[{cfg.experiment_name}] Stage 3A OOM -> retrying cleanly with grad_ckpt=True")
+                elif s3a_cfg.batch_size > 1:
+                    eff_b = int(s3a_cfg.batch_size) * int(s3a_cfg.grad_accum)
+                    s3a_cfg.batch_size = max(1, s3a_cfg.batch_size // 2)
+                    s3a_cfg.grad_accum = max(1, eff_b // s3a_cfg.batch_size)
+                    _log(
+                        f"[{cfg.experiment_name}] Stage 3A OOM -> retrying cleanly with "
+                        f"bs={s3a_cfg.batch_size}, ga={s3a_cfg.grad_accum}, grad_ckpt=True"
+                    )
+                else:
+                    raise torch.cuda.OutOfMemoryError(
+                        f"[{cfg.experiment_name}] Stage 3A OOM at minimum config (bs=1, grad_ckpt=True)"
+                    )
+            if s3a_oom_fallback:
+                s3a["oom_fallback"] = True
             training_summary["stage_3a"] = s3a
             _log(
                 f"[{cfg.experiment_name}] Stage 3A done in {s3a['wall_sec']}s "
                 f"(best_score={s3a['best_score']}, peak_vram={_gpu_metadata(device)['peak_allocated_gb']}GB)"
             )
 
-            t3a_m, t3a_h = trainer._clone_frozen_teacher(peft_model, heads)
-            _log(f"[{cfg.experiment_name}] Stage 3B ({cfg.train.epochs_3b} ep, lambda_kl={cfg.train.lambda_kl})...")
-            s3b_oom = False
-            try:
-                s3b = trainer.run_stage_3b(peft_model, heads, t3a_m, t3a_h, train_samples, valid_samples)
-            except torch.cuda.OutOfMemoryError as exc:
-                traceback.clear_frames(exc.__traceback__)
-                s3b_oom = True
-            if s3b_oom:
-                cleanup_cuda()
-                _log(f"[{cfg.experiment_name}] Stage 3B OOM with grad_ckpt=False -> retrying Stage 3B with grad_ckpt=True")
-                s3b_cfg = copy.deepcopy(cfg.train)
-                s3b_cfg.gradient_checkpointing = True
+            # Preserve exact-dtype (FP32) trainable LoRA + heads snapshots on CPU BEFORE Stage-3B
+            # so OOM retries never load BF16-truncated weights from frozen teacher t3a_m.
+            s3a_lora_snap_cpu = {
+                k: v.detach().cpu().clone() for k, v in peft_model.state_dict().items() if "lora_" in k
+            }
+            s3a_heads_snap_cpu = {k: v.detach().cpu().clone() for k, v in heads.state_dict().items()}
+            t3a_m, t3a_h = s3a_trainer._clone_frozen_teacher(peft_model, heads)
+            s3b_cfg = copy.deepcopy(s3a_cfg)
+            s3b_oom_fallback = False
+            while True:
                 s3b_trainer = PSDTrainer(s3b_cfg, encoder, pad_id=pad_id, device=device)
-                s3b = s3b_trainer.run_stage_3b(peft_model, heads, t3a_m, t3a_h, train_samples, valid_samples)
+                _log(
+                    f"[{cfg.experiment_name}] Stage 3B ({s3b_cfg.epochs_3b} ep, lambda_kl={s3b_cfg.lambda_kl}, "
+                    f"bs={s3b_cfg.batch_size}, ga={s3b_cfg.grad_accum}, gc={s3b_cfg.gradient_checkpointing})..."
+                )
+                s3b_oom = False
+                try:
+                    s3b = s3b_trainer.run_stage_3b(peft_model, heads, t3a_m, t3a_h, train_samples, valid_samples)
+                except torch.cuda.OutOfMemoryError as exc:
+                    traceback.clear_frames(exc.__traceback__)
+                    s3b_oom = True
+                if not s3b_oom:
+                    break
+                cleanup_cuda()
+                s3b_oom_fallback = True
+                # Restore exact-dtype (FP32) post-3A LoRA + heads snapshots before clean retry
+                peft_model.load_state_dict(s3a_lora_snap_cpu, strict=False)
+                heads.load_state_dict(s3a_heads_snap_cpu, strict=True)
+                if not s3b_cfg.gradient_checkpointing:
+                    s3b_cfg.gradient_checkpointing = True
+                    _log(
+                        f"[{cfg.experiment_name}] Stage 3B OOM -> restored exact-dtype post-3A weights and "
+                        f"retrying with grad_ckpt=True"
+                    )
+                elif s3b_cfg.batch_size > 1:
+                    eff_b = int(s3b_cfg.batch_size) * int(s3b_cfg.grad_accum)
+                    s3b_cfg.batch_size = max(1, s3b_cfg.batch_size // 2)
+                    s3b_cfg.grad_accum = max(1, eff_b // s3b_cfg.batch_size)
+                    _log(
+                        f"[{cfg.experiment_name}] Stage 3B OOM -> restored exact-dtype post-3A weights and "
+                        f"retrying with bs={s3b_cfg.batch_size}, ga={s3b_cfg.grad_accum}, grad_ckpt=True"
+                    )
+                else:
+                    raise torch.cuda.OutOfMemoryError(
+                        f"[{cfg.experiment_name}] Stage 3B OOM at minimum config (bs=1, grad_ckpt=True)"
+                    )
+            if s3b_oom_fallback:
+                s3b["oom_fallback"] = True
             training_summary["stage_3b"] = s3b
             _log(
                 f"[{cfg.experiment_name}] Stage 3B done in {s3b['wall_sec']}s "
                 f"(best_score={s3b['best_score']}, peak_vram={_gpu_metadata(device)['peak_allocated_gb']}GB)"
             )
-            del t3a_m, t3a_h
+            del t3a_m, t3a_h, s3a_lora_snap_cpu, s3a_heads_snap_cpu
             cleanup_cuda()
+
+            task_ckpt = task_artifact_dir
+            task_ckpt.mkdir(parents=True, exist_ok=True)
+            if save_lora_adapters:
+                psd_adapter_dir = task_ckpt / "psd_lora_adapter"
+                psd_adapter_dir.mkdir(parents=True, exist_ok=True)
+                peft_model.save_pretrained(psd_adapter_dir)
+                _log(f"[{cfg.experiment_name}] Saved PSD LoRA adapter -> {psd_adapter_dir}")
 
             fused_model = peft_model.merge_and_unload()
             fused_model.eval()
@@ -1551,8 +1814,6 @@ def run_official_bfcl_experiment(
             del peft_model, heads, fused_model
             cleanup_cuda()
 
-            task_ckpt = ckpt_dir / cfg.experiment_name
-            task_ckpt.mkdir(parents=True, exist_ok=True)
             fused_heads_cpu.save_safetensors(task_ckpt / "fused_heads.safetensors")
             if save_fused_ckpt:
                 psd_ckpt_dir = task_ckpt / "fused_model"
@@ -1565,7 +1826,9 @@ def run_official_bfcl_experiment(
             qat_heads_cpu: Optional[DualExternalHeads] = None
             if need_qat:
                 qat_cfg = copy.deepcopy(cfg.train)
-                if gc_3c_only or resolved_qat_mode == "bf16_sr_full":
+                gpu_vram_gb = _get_cuda_total_vram_gb(device)
+                is_high_vram = gpu_vram_gb is not None and gpu_vram_gb >= 75.0
+                if gc_3c_only or (resolved_qat_mode == "bf16_sr_full" and not is_high_vram):
                     qat_cfg.gradient_checkpointing = True
                 if qat_micro_batch_size is not None and qat_micro_batch_size > 0:
                     qbs = int(qat_micro_batch_size)
@@ -1585,48 +1848,54 @@ def run_official_bfcl_experiment(
                     f"qat_accum={qat_cfg.grad_accum}, grad_ckpt={qat_cfg.gradient_checkpointing})..."
                 )
                 if resolved_qat_mode == "bf16_sr_full":
-                    s3c_oom = False
-                    try:
-                        qat_model_gpu, qat_heads_gpu, s3c = run_stage_3c_qat_bf16_sr(
-                            qat_trainer, fused_model_cpu, fused_heads_cpu, train_samples, valid_samples
-                        )
-                    except torch.cuda.OutOfMemoryError as exc:
-                        traceback.clear_frames(exc.__traceback__)
-                        s3c_oom = True
-                    if s3c_oom:
+                    s3c_oom_fallback = False
+                    while True:
+                        qat_trainer = PSDTrainer(qat_cfg, encoder, pad_id=pad_id, device=device)
+                        s3c_oom = False
+                        try:
+                            qat_model_gpu, qat_heads_gpu, s3c = run_stage_3c_qat_bf16_sr(
+                                qat_trainer, fused_model_cpu, fused_heads_cpu, train_samples, valid_samples
+                            )
+                        except torch.cuda.OutOfMemoryError as exc:
+                            traceback.clear_frames(exc.__traceback__)
+                            s3c_oom = True
+                        if not s3c_oom:
+                            break
                         cleanup_cuda()
-                        need_lora_ste_fallback = False
-                        if qat_cfg.qat_batch_size > 1:
+                        s3c_oom_fallback = True
+                        if not qat_cfg.gradient_checkpointing:
+                            qat_cfg.gradient_checkpointing = True
+                            _log(
+                                f"[{cfg.experiment_name}] Stage 3C bf16_sr_full OOM -> retrying with "
+                                f"grad_ckpt=True (qat_bs={qat_cfg.qat_batch_size}, grad_accum={qat_cfg.grad_accum})"
+                            )
+                        elif qat_cfg.qat_batch_size > 1:
                             fallback_bs = max(1, qat_cfg.qat_batch_size // 2)
                             eff_qat = int(qat_cfg.qat_batch_size) * int(qat_cfg.grad_accum)
                             qat_cfg.qat_batch_size = fallback_bs
                             qat_cfg.grad_accum = max(1, eff_qat // fallback_bs)
                             qat_cfg.gradient_checkpointing = True
-                            qat_trainer = PSDTrainer(qat_cfg, encoder, pad_id=pad_id, device=device)
                             _log(
                                 f"[{cfg.experiment_name}] Stage 3C bf16_sr_full OOM -> retrying bf16_sr_full "
-                                f"with halved micro-batch (qat_bs={qat_cfg.qat_batch_size}, grad_accum={qat_cfg.grad_accum}, grad_ckpt=True)"
+                                f"with halved micro-batch (qat_bs={qat_cfg.qat_batch_size}, "
+                                f"grad_accum={qat_cfg.grad_accum}, grad_ckpt=True)"
                             )
-                            try:
-                                qat_model_gpu, qat_heads_gpu, s3c = run_stage_3c_qat_bf16_sr(
-                                    qat_trainer, fused_model_cpu, fused_heads_cpu, train_samples, valid_samples
-                                )
-                                s3c["oom_fallback"] = True
-                            except torch.cuda.OutOfMemoryError as exc2:
-                                traceback.clear_frames(exc2.__traceback__)
-                                need_lora_ste_fallback = True
-                        else:
-                            need_lora_ste_fallback = True
-                        if need_lora_ste_fallback:
-                            cleanup_cuda()
+                        elif allow_lora_ste_fallback:
                             _log(
                                 f"[{cfg.experiment_name}] Stage 3C bf16_sr_full OOM at qat_bs={qat_cfg.qat_batch_size} -> falling back cleanly to lora_ste"
                             )
                             qat_model_gpu, qat_heads_gpu, s3c = run_stage_3c_qat_lora_ste(
                                 qat_trainer, fused_model_cpu, fused_heads_cpu, train_samples, valid_samples
                             )
-                            s3c["oom_fallback"] = True
                             resolved_qat_mode = "lora_ste"
+                            break
+                        else:
+                            raise RuntimeError(
+                                f"[{cfg.experiment_name}] Stage 3C bf16_sr_full OOM at minimum config "
+                                f"(qat_bs=1, grad_ckpt=True); refusing silent downgrade to lora_ste."
+                            )
+                    if s3c_oom_fallback:
+                        s3c["oom_fallback"] = True
                 elif resolved_qat_mode == "lora_ste":
                     qat_model_gpu, qat_heads_gpu, s3c = run_stage_3c_qat_lora_ste(
                         qat_trainer, fused_model_cpu, fused_heads_cpu, train_samples, valid_samples
@@ -1668,6 +1937,13 @@ def run_official_bfcl_experiment(
                 qat_heads_cpu = qat_heads_gpu.to("cpu")
                 qat_heads_cpu.save_safetensors(task_ckpt / "qat_heads.safetensors")
                 qat_model_cpu = qat_model_gpu.to(device="cpu", dtype=eval_dtype)
+                if save_qat_backbone:
+                    psd_qat_dir = task_ckpt / "psd_qat_fused_model"
+                    psd_qat_dir.mkdir(parents=True, exist_ok=True)
+                    qat_model_cpu.save_pretrained(psd_qat_dir, safe_serialization=True)
+                    if hasattr(tokenizer, "save_pretrained"):
+                        tokenizer.save_pretrained(psd_qat_dir)
+                    _log(f"[{cfg.experiment_name}] Saved PSD QAT backbone -> {psd_qat_dir}")
                 del qat_model_gpu, qat_heads_gpu
                 cleanup_cuda()
         else:
@@ -1715,6 +1991,7 @@ def run_official_bfcl_experiment(
                 precision="bf16",
                 max_stage2_steps=cfg.eval.max_stage2_steps,
                 device=device,
+                bfcl_syntax_mode=cfg.dataset.bfcl_syntax_mode,
             )
             psd_bf16.fit_calibration_and_policy(
                 valid_samples,
@@ -1753,6 +2030,7 @@ def run_official_bfcl_experiment(
                 precision="ptq_w4a16",
                 max_stage2_steps=cfg.eval.max_stage2_steps,
                 device=device,
+                bfcl_syntax_mode=cfg.dataset.bfcl_syntax_mode,
             )
             psd_ptq.fit_calibration_and_policy(
                 valid_samples,
@@ -1792,6 +2070,7 @@ def run_official_bfcl_experiment(
                 precision="qat_w4a16",
                 max_stage2_steps=cfg.eval.max_stage2_steps,
                 device=device,
+                bfcl_syntax_mode=cfg.dataset.bfcl_syntax_mode,
             )
             psd_qat.fit_calibration_and_policy(
                 valid_samples,
@@ -1799,9 +2078,11 @@ def run_official_bfcl_experiment(
                 fit_policy=cfg.eval.fit_policy,
                 tau=cfg.eval.tau,
             )
-            paradigms["psd_qat_w4a16"] = evaluate_predictor_suite(
+            psd_qat_entry = evaluate_predictor_suite(
                 "bfcl_official", psd_qat, test_samples, cfg.eval, precision="qat_w4a16"
             )
+            attach_qat_selection_provenance(psd_qat_entry, training_summary.get("stage_3c"))
+            paradigms["psd_qat_w4a16"] = psd_qat_entry
             _log(
                 f"[{cfg.experiment_name}] psd_qat_w4a16 -> ast_acc={paradigms['psd_qat_w4a16']['metrics']['ast_acc_pct']}% "
                 f"subsets={paradigms['psd_qat_w4a16']['metrics']['subset_ast_acc_pct']}"
@@ -1841,7 +2122,25 @@ def run_official_bfcl_experiment(
             "qat_mode": resolved_qat_mode,
             "ar_qat_oom_fallback": bool(ar_qat_oom_fallback),
             "gc_3c_only": bool(effective_gc_3c_only),
+            "bfcl_syntax_mode": str(cfg.dataset.bfcl_syntax_mode),
+            "ar_eval_snapshot_epochs": [int(e) for e in ar_eval_snapshot_epochs],
             "model_load_source": model_load_source,
+            "tf32_policy": {
+                "cuda_matmul_allow_tf32": bool(torch.backends.cuda.matmul.allow_tf32),
+                "cudnn_allow_tf32": bool(torch.backends.cudnn.allow_tf32),
+            },
+            "qat_selection_policy": {
+                "selection_floor": "ptq_valid_floor",
+                "psd_valid_metric": "ptr_exact + route_acc + action_acc + s2_seq_exact",
+                "psd_valid_tie_eps": 1e-6,
+                "ar_valid_metric": "seq_exact (tie-broken by lower loss_ar)",
+                "ar_valid_tie_eps": 0.005,
+                "note": (
+                    "PSD compares composite 4-head validation score (tie_eps=1e-6) whereas AR+GBNF "
+                    "compares seq_exact with tie_eps=0.005 (breaking near-ties by lower loss_ar); "
+                    "both enforce strict ptq_valid_floor before replacing PTQ."
+                ),
+            },
         },
     )
     summary["quantization_drop"] = quant_drop
@@ -2164,6 +2463,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         help="Optional opt-out to skip fair full-parameter AR+GBNF W4A16 QAT (enabled by default).",
     )
     ap.add_argument(
+        "--bfcl-syntax-mode",
+        choices=("compact_slot", "standard_json"),
+        default=None,
+        help="Override dataset.bfcl_syntax_mode for Stage-2 syntax ablations (default: compact_slot).",
+    )
+    ap.add_argument(
+        "--ar-eval-snapshot-epochs",
+        type=int,
+        nargs="*",
+        default=(),
+        help="Intermediate AR LoRA epoch(s) to snapshot and evaluate (e.g. --ar-eval-snapshot-epochs 4).",
+    )
+    ap.add_argument(
         "--save-fused-ckpt",
         action="store_true",
         help="Persist fused HF model checkpoints (fused_model/ & ar_fused_model/) under --ckpt-dir.",
@@ -2205,6 +2517,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         run_training=not bool(args.skip_training),
         run_ar_qat=not bool(args.skip_ar_qat),
         save_fused_ckpt=bool(args.save_fused_ckpt),
+        ar_eval_snapshot_epochs=tuple(int(e) for e in (args.ar_eval_snapshot_epochs or ())),
+        bfcl_syntax_mode=args.bfcl_syntax_mode,
     )
     return 0
 

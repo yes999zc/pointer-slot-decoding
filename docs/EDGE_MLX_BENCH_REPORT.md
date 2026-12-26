@@ -24,7 +24,9 @@ Converted via `scripts/export_mlx_4bit.py` (`mlx_lm.convert --quantize --q-bits 
 
 ---
 
-## 2. Full `N=600` (`K=32`) Benchmark Results (Zero Data Leakage)
+## 2. Full `N=600` (`K=32`) Quantization-Parity Regression Check (Synthetic MCP)
+
+> **Post-Audit Scope Note (`v1.3.0`):** The deterministic server-name-disjoint `bfcl_mcp` split below is a **synthetic template-family benchmark** used here strictly to verify **packed 4-bit MLX vs. PyTorch W4A16 numerical/execution parity** (not an academic SOTA claim). For clean-room 8-subset Official BFCL v4 results and failure-mode analysis, see `README.md` and `tech_report_en.pdf`.
 
 Evaluated on the exact deterministic server-name-disjoint `bfcl_mcp` test split (isomorphic tool-family templates; `n_train=2400, n_valid=480, n_test=600, catalog_size=32, counterfactual_ratio=0.25, seed=42`; test servers: `linear`, `asana`, `s3`, `gcs`, `sentry`, `datadog`). Total wall time for all `600` samples: **`92.44 s`**.
 

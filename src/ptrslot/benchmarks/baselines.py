@@ -31,6 +31,7 @@ from ptrslot.benchmarks.bfcl_mcp import (
 from ptrslot.benchmarks.bfcl_official import (
     BFCL_ACTION_LABELS,
     BFCL_ROUTE_LABELS,
+    BFCLSyntaxMode,
     build_bfcl_slot_grammar,
     build_bfcl_slot_specs,
     parse_bfcl_stage2,
@@ -391,10 +392,12 @@ def _batched_constrained_generate(
     final_logits = cur_logits.clone() if need_final_logits else None
 
     gen_ids: List[List[int]] = [[] for _ in range(bsz)]
+    cur_texts: List[str] = [""] * bsz
     interventions: List[int] = [0] * bsz
     log_probs: List[List[float]] = [[] for _ in range(bsz)]
     done: List[bool] = [False] * bsz
     cur_pos: List[int] = list(lengths)
+    min_lp = math.log(1e-9)
 
     for _step in range(int(max_steps)):
         any_active = False
@@ -402,30 +405,27 @@ def _batched_constrained_generate(
         step_mask = [0] * bsz
         step_pos = [0] * bsz
         advanced_indices: List[int] = []
+        lp_pick_rows: List[int] = []
+        lp_pick_toks: List[int] = []
+
+        # Single batched GPU argmax across all rows (1 CUDA sync instead of bsz syncs)
+        raw_tops = torch.argmax(cur_logits, dim=-1).tolist()
 
         for i in range(bsz):
             if done[i]:
                 continue
             gram = grammars[i]
-            cur_text = decoder.tok.decode(gen_ids[i], skip_special_tokens=False) if gen_ids[i] else ""
+            cur_text = cur_texts[i]
             if gram.should_stop(cur_text):
                 done[i] = True
                 continue
 
-            disallowed: Optional[List[int]] = None
-            dis_fn = getattr(gram, "disallowed_token_ids", None)
-            if callable(dis_fn):
-                disallowed = dis_fn(cur_text, token_pool, decoder.eos_id)
-            if disallowed is not None:
-                allowed = None
-            else:
-                allowed = gram.allowed_token_ids(cur_text, token_pool, decoder.eos_id)
-
-            nxt_id, intervened = decoder._select_next_token(
+            nxt_id, intervened = decoder._select_next_token_for_grammar(
                 cur_logits[i],
-                allowed,
-                allow_eos=gram.allow_eos(cur_text),
-                disallowed_ids=disallowed,
+                gram,
+                cur_text,
+                token_pool,
+                raw_top=int(raw_tops[i]),
             )
             if intervened:
                 interventions[i] += 1
@@ -434,10 +434,11 @@ def _batched_constrained_generate(
                 continue
 
             if record_logprobs:
-                probs = torch.softmax(cur_logits[i], dim=-1)
-                log_probs[i].append(math.log(max(float(probs[nxt_id].item()), 1e-9)))
+                lp_pick_rows.append(i)
+                lp_pick_toks.append(nxt_id)
             gen_ids[i].append(nxt_id)
             new_text = decoder.tok.decode(gen_ids[i], skip_special_tokens=False)
+            cur_texts[i] = new_text
             hit_stop = gram.should_stop(new_text)
             if hit_stop:
                 done[i] = True
@@ -450,6 +451,13 @@ def _batched_constrained_generate(
                 advanced_indices.append(i)
                 if not hit_stop:
                     any_active = True
+
+        if record_logprobs and lp_pick_rows:
+            row_idx_t = torch.tensor(lp_pick_rows, dtype=torch.long, device=device)
+            tok_idx_t = torch.tensor(lp_pick_toks, dtype=torch.long, device=device)
+            step_lps = torch.log_softmax(cur_logits[row_idx_t], dim=-1).gather(1, tok_idx_t.unsqueeze(1)).squeeze(1)
+            for row_i, lp_val in zip(lp_pick_rows, step_lps.tolist()):
+                log_probs[row_i].append(max(float(lp_val), min_lp))
 
         if not advanced_indices:
             break
@@ -1351,6 +1359,7 @@ class PSDPredictor(_Stage1BasePredictor):
         max_stage2_steps: int = 48,
         device: Optional[torch.device | str] = None,
         stage2_confidence_mode: Stage2ConfidenceMode = "none",
+        bfcl_syntax_mode: BFCLSyntaxMode = "compact_slot",
     ) -> None:
         super().__init__(
             model,
@@ -1363,6 +1372,7 @@ class PSDPredictor(_Stage1BasePredictor):
         self.precision: PrecisionVariant = precision
         self.max_stage2_steps = int(max_stage2_steps)
         self.stage2_confidence_mode: Stage2ConfidenceMode = stage2_confidence_mode
+        self.bfcl_syntax_mode: BFCLSyntaxMode = bfcl_syntax_mode
         self.decoder = SingleKVSlotDecoder(tokenizer, eos_id=encoder.eos_id)
 
     @torch.no_grad()
@@ -1391,6 +1401,7 @@ class PSDPredictor(_Stage1BasePredictor):
                     s1["selected_slots"],
                     max_steps=self.max_stage2_steps,
                     slot_width=self.encoder.slot_width,
+                    syntax_mode=self.bfcl_syntax_mode,
                 )
             elif self.benchmark == "bfcl_mcp":
                 header, specs = build_mcp_slot_specs(
@@ -1567,6 +1578,7 @@ class PSDPredictor(_Stage1BasePredictor):
                     s1["selected_slots"],
                     max_steps=self.max_stage2_steps,
                     slot_width=self.encoder.slot_width,
+                    syntax_mode=self.bfcl_syntax_mode,
                 )
             elif self.benchmark == "bfcl_mcp":
                 header, specs = build_mcp_slot_specs(
@@ -1715,10 +1727,17 @@ class PSDPredictor(_Stage1BasePredictor):
         return [r if r is not None else self.predict(samples[i]) for i, r in enumerate(results)]
 
 
-def _default_eval_batch_size(device: torch.device) -> int:
-    if device.type == "cuda" and torch.cuda.is_available():
-        total_bytes = int(torch.cuda.get_device_properties(device).total_memory)
-        if total_bytes >= 40 * (1024**3):
+def _default_eval_batch_size(device: torch.device, *, total_vram_bytes: Optional[int] = None) -> int:
+    if device.type == "cuda" and (total_vram_bytes is not None or torch.cuda.is_available()):
+        total_bytes = (
+            int(total_vram_bytes)
+            if total_vram_bytes is not None
+            else int(torch.cuda.get_device_properties(device).total_memory)
+        )
+        # G4 96GB / H100 80GB (>= 75 GiB) -> 64; A100 40GB reports 39.56 GiB (>= 38 GiB) -> 32
+        if total_bytes >= 75 * (1024**3):
+            return 64
+        if total_bytes >= 38 * (1024**3):
             return 32
     return 12
 

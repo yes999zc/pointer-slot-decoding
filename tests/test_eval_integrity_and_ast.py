@@ -1142,6 +1142,7 @@ def test_ar_qat_runner_unified_lora_and_latency_rebench_per_paradigm_meta(tmp_pa
     assert "mnn_pocket_03b_mcp_ar_qat" in rem_mod.FAIR_AR_QAT_TASK_CONFIGS
     assert "mnn_pocket_03b_gui_ar_qat" in rem_mod.FAIR_AR_QAT_TASK_CONFIGS
 
+    torch.manual_seed(42)
     tok = SyntheticByteTokenizer(include_qwen_sentinels=True)
     tiny = make_tiny_qwen3(vocab_size=len(tok), hidden_size=64)
     splits = build_near_neighbor_mcp_dataset(n_train=4, n_valid=4, n_test=10, catalog_size=6, seed=42)

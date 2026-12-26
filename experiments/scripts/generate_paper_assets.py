@@ -582,11 +582,13 @@ def build_generated_macros_tex(src: LoadedSources) -> str:
     s3_fl_a = statistics.mean(_p_flip(x) for x in s3_ar_q)
     s3_fl_ratio = s3_fl_a / s3_fl_p
     s3_fl_red = (1.0 - s3_fl_p / s3_fl_a) * 100.0
-    s3_mc_q = _mcnemar_exact(
-        src.b2_s43_psd["paradigms"]["psd_qat_w4a16"]["per_sample_e2e_ok"]
-        + src.b2_s44_psd["paradigms"]["psd_qat_w4a16"]["per_sample_e2e_ok"],
-        src.b2_s43_ar["paradigms"]["ar_gbnf_qat_w4a16"]["per_sample_e2e_ok"]
-        + src.b2_s44_ar["paradigms"]["ar_gbnf_qat_w4a16"]["per_sample_e2e_ok"],
+    s3_mc_q_s43 = _mcnemar_exact(
+        src.b2_s43_psd["paradigms"]["psd_qat_w4a16"]["per_sample_e2e_ok"],
+        src.b2_s43_ar["paradigms"]["ar_gbnf_qat_w4a16"]["per_sample_e2e_ok"],
+    )
+    s3_mc_q_s44 = _mcnemar_exact(
+        src.b2_s44_psd["paradigms"]["psd_qat_w4a16"]["per_sample_e2e_ok"],
+        src.b2_s44_ar["paradigms"]["ar_gbnf_qat_w4a16"]["per_sample_e2e_ok"],
     )
 
     # Official BFCL v4 budget-aligned runs
@@ -652,7 +654,6 @@ def build_generated_macros_tex(src: LoadedSources) -> str:
         ("HomeRThreeQatRss", f"{r3v['qat_4bit']['peak_rss_mb']:.2f}~MB"),
         ("HomeRThreeQatWarmPfifty", _fmt_ms_unit(r3v["qat_4bit"]["warm_e2e_p50_ms"])),
         ("HomeRThreeDiskQatMb", f"{r3v['qat_4bit']['disk_mb']:.2f}~MB"),
-        ("HomeVThreeVersionTag", "provisional 17-tool suite"),
         ("HomeVThreeBfEtwoE", _fmt_pct(v3v["fused_bf16"]["eval_500"]["e2e_accuracy_pct"], 1)),
         ("HomeVThreePtqEtwoE", _fmt_pct(v3v["ptq_4bit"]["eval_500"]["e2e_accuracy_pct"], 1)),
         ("HomeVThreeQatPolicyEtwoE", _fmt_pct(v3v["qat_4bit_policy"]["eval_500"]["e2e_accuracy_pct"], 1)),
@@ -802,7 +803,12 @@ def build_generated_macros_tex(src: LoadedSources) -> str:
         ("SeedThreeArQatFlip", _fmt_pct(s3_fl_a)),
         ("SeedThreeFlipRatio", f"{s3_fl_ratio:.2f}$\\times$"),
         ("SeedThreeFlipRedPct", f"{s3_fl_red:.1f}\\%"),
-        ("SeedThreeMcNemarP", _fmt_p_tex(s3_mc_q["p"])),
+        ("SeedThreeMcNemarSFourThreeP", f"{s3_mc_q_s43['p']:.2e}".replace("e-0", r"\times 10^{-") + "}"),
+        ("SeedThreeMcNemarSFourFourP", f"{s3_mc_q_s44['p']:.4f}"),
+        ("SeedThreeMcNemarSFourThreeBOneZero", str(s3_mc_q_s43["b10"])),
+        ("SeedThreeMcNemarSFourThreeBZeroOne", str(s3_mc_q_s43["b01"])),
+        ("SeedThreeMcNemarSFourFourBOneZero", str(s3_mc_q_s44["b10"])),
+        ("SeedThreeMcNemarSFourFourBZeroOne", str(s3_mc_q_s44["b01"])),
         # XGrammar token-matched projections
         ("XgrMcpSpd", f"{xgr_mcp_be['canonical_4b_projection']['projected_speedup_x']:.2f}$\\times$"),
         ("XgrGuiSpd", f"{xgr_gui_be['canonical_4b_projection']['projected_speedup_x']:.2f}$\\times$"),
@@ -941,36 +947,28 @@ def build_tab_main_home_tex(src: LoadedSources) -> str:
     r3 = src.home["round3_eval120_10tool"]
     r3v = r3["variants"]
     r3c = r3["calibration_eval120"]
-    v3 = src.home["v3_commercial_eval500_17tool"]
-    v3v = v3["variants"]
 
     return "\n".join(
         [
             r"\begin{table}[!htbp]",
             r"\centering",
-            r"\caption{Benchmark~\#1 (Smart-Home Multi-Entity Control, MNN-Pocket-0.3B, 2.04~MB FP32 heads, real packed 4-bit Apple MLX, anonymized aggregates from an edge home-automation runtime). Panel~A reports the finalized \texttt{eval\_120} set with both raw Stage-2 output (\texttt{e2e\_raw}) and post-decoder-fix (\texttt{e2e\_fixed}) accuracy. Panel~B reports the provisional 17-tool \texttt{eval\_500} suite with a domain-specific pinyin channel. This suite misses two internal release thresholds: safety-refusal phrasing reaches 85.0\% exact wording with no prompt-injection penetration, and the high-confidence error rate is $0.6\%$ against a limit of $0.5\%$.}",
+            r"\caption{Motivating edge deployment case study (Benchmark~\#1, smart-home multi-entity control, MNN-Pocket-0.3B with 2.04~MB FP32 heads, real packed 4-bit Apple MLX; read-only anonymized aggregates on the 10-tool \texttt{eval\_120} set: 60 unseen virtual homes, 40 anonymized real-home cases, and 20 adversarial cases). Both raw Stage-2 output and post-decoder-fix accuracy are reported.}",
             r"\label{tab:main-home}",
             r"\vspace{4pt}",
             r"\resizebox{\textwidth}{!}{%",
             r"\begin{tabular}{@{}lccccccccc@{}}",
             r"\toprule",
-            r"\textbf{Variant (Real MLX Runtime)} & \textbf{E2E Raw} & \textbf{E2E Fixed} & \textbf{Entity / M1} & \textbf{Halluc.} & \textbf{3-Seed Flip$^*$} & \textbf{OOF ECE$^\ddagger$} & \textbf{Disk (MB)} & \textbf{Peak RSS} & \textbf{Warm p50} \\",
+            r"\textbf{Variant (Real MLX Runtime)} & \textbf{E2E Raw} & \textbf{E2E Fixed} & \textbf{Entity Exact} & \textbf{Halluc.} & \textbf{3-Seed Flip$^*$} & \textbf{OOF ECE$^\ddagger$} & \textbf{Disk (MB)} & \textbf{Peak RSS} & \textbf{Warm p50} \\",
             r"\midrule",
-            r"\multicolumn{10}{@{}l}{\textit{Panel A: Finalized \texttt{eval\_120} Suite (10 tools; 60 unseen virtual, 40 anonymized real-home, 20 adversarial)}} \\",
             f"PSD BF16 & {_fmt_pct(r3v['bf16']['e2e_raw']['pct'])} & {_fmt_pct(r3v['bf16']['e2e_decoder_fixed']['pct'])} & {_fmt_pct(r3v['bf16']['entity_exact']['pct'])} & 0.00\\% & {_fmt_pct(r3v['bf16']['entity_3seed_pairwise_flip_pct'])} & {_fmt_num(r3c['colab_bf16 — E2E 联合 (未改 / 修解码器)']['after_valid_T_decoder_fixed']['ece'], 4)} & {r3v['bf16']['disk_mb']:.2f} & {r3v['bf16']['peak_rss_mb']:.2f}~MB & {_fmt_ms_unit(r3v['bf16']['warm_e2e_p50_ms'])} \\\\",
             f"PSD 4-bit PTQ & {_fmt_pct(r3v['ptq_4bit']['e2e_raw']['pct'])} & {_fmt_pct(r3v['ptq_4bit']['e2e_decoder_fixed']['pct'])} & {_fmt_pct(r3v['ptq_4bit']['entity_exact']['pct'])} & 0.00\\% & {_fmt_pct(r3v['ptq_4bit']['entity_3seed_pairwise_flip_pct'])} & {_fmt_num(r3c['colab_ptq_4bit — E2E 联合 (未改 / 修解码器)']['after_valid_T_decoder_fixed']['ece'], 4)} & {r3v['ptq_4bit']['disk_mb']:.2f} & {r3v['ptq_4bit']['peak_rss_mb']:.2f}~MB & {_fmt_ms_unit(r3v['ptq_4bit']['warm_e2e_p50_ms'])} \\\\",
             f"PSD 4-bit Self-OPD QAT & {_fmt_pct(r3v['qat_4bit']['e2e_raw']['pct'], bold=True)} & {_fmt_pct(r3v['qat_4bit']['e2e_decoder_fixed']['pct'], bold=True)} & {_fmt_pct(r3v['qat_4bit']['entity_exact']['pct'], bold=True)} & 0.00\\% & {_fmt_pct(r3v['qat_4bit']['entity_3seed_pairwise_flip_pct'], bold=True)} & {_fmt_num(r3c['colab_qat_4bit — E2E 联合']['after_valid_T_decoder_fixed']['ece'], 4, bold=True)} & {r3v['qat_4bit']['disk_mb']:.2f} & {r3v['qat_4bit']['peak_rss_mb']:.2f}~MB & {_fmt_ms_unit(r3v['qat_4bit']['warm_e2e_p50_ms'], bold=True)} \\\\",
-            r"\midrule",
-            r"\multicolumn{10}{@{}l}{\textit{Panel B: Provisional 17-Tool Extended \texttt{eval\_500} Suite (10 modules, pinyin channel enabled)}} \\",
-            f"PSD BF16 & -- & {_fmt_pct(v3v['fused_bf16']['eval_500']['e2e_accuracy_pct'], 1)} & {_fmt_pct(v3v['fused_bf16']['eval_500']['modules']['M1_real_home']['accuracy_pct'])} & 0.00\\% & {_fmt_pct(v3v['fused_bf16']['eval_500']['position_bias_m9']['pairwise_flip_rate_pct'], 1)} & {_fmt_num(v3v['fused_bf16']['eval_500']['calibration']['e2e_joint_after_valid_T']['ece'], 4)} & {v3v['fused_bf16']['disk_mb']:.2f} & {v3v['fused_bf16']['eval_peak_rss_mb']:.2f}~MB & {_fmt_ms_unit(v3v['fused_bf16']['eval_500']['latency_real_home']['warm_e2e_p50_ms'])} \\\\",
-            f"PSD 4-bit PTQ & -- & {_fmt_pct(v3v['ptq_4bit']['eval_500']['e2e_accuracy_pct'], 1)} & {_fmt_pct(v3v['ptq_4bit']['eval_500']['modules']['M1_real_home']['accuracy_pct'])} & 0.00\\% & {_fmt_pct(v3v['ptq_4bit']['eval_500']['position_bias_m9']['pairwise_flip_rate_pct'], 1)} & {_fmt_num(v3v['ptq_4bit']['eval_500']['calibration']['e2e_joint_after_valid_T']['ece'], 4)} & {v3v['ptq_4bit']['disk_mb']:.2f} & {v3v['ptq_4bit']['standalone_rss_benchmark']['peak_rss_mb']:.2f}~MB & {_fmt_ms_unit(v3v['ptq_4bit']['standalone_rss_benchmark']['latency_ms']['warm_e2e_p50'])} \\\\",
-            f"PSD 4-bit QAT + Policy & -- & {_fmt_pct(v3v['qat_4bit_policy']['eval_500']['e2e_accuracy_pct'], 1, bold=True)} & {_fmt_pct(v3v['qat_4bit_policy']['eval_500']['modules']['M1_real_home']['accuracy_pct'], bold=True)} & 0.00\\% & {_fmt_pct(v3v['qat_4bit_policy']['eval_500']['position_bias_m9']['pairwise_flip_rate_pct'], 1, bold=True)} & {_fmt_num(v3v['qat_4bit_policy']['eval_500']['calibration']['e2e_joint_after_valid_T']['ece'], 4, bold=True)} & {v3v['qat_4bit_policy']['disk_mb']:.2f} & {v3v['qat_4bit_policy']['standalone_rss_benchmark']['peak_rss_mb']:.2f}~MB & {_fmt_ms_unit(v3v['qat_4bit_policy']['standalone_rss_benchmark']['latency_ms']['warm_e2e_p50'], bold=True)} \\\\",
             r"\bottomrule",
             r"\end{tabular}%",
             r"}",
             r"\vspace{3pt}",
             r"\begin{minipage}{\textwidth}\footnotesize",
-            r"$^*$In Panel~A, \textbf{3-Seed Flip} reports Stage-1 \emph{entity} pairwise flip (\texttt{entity\_3seed\_pairwise\_flip\_pct}; e.g.\ \textbf{0.00\%} for 4-bit QAT vs.\ \textbf{2.50\%} full E2E pairwise flip \texttt{e2e\_3seed\_pairwise\_flip\_pct}). $^\ddagger$Panel~A \textbf{OOF ECE} reports post-decoder-fix E2E ECE (\texttt{after\_valid\_T\_decoder\_fixed}; e.g.\ \textbf{0.0183} for 4-bit QAT vs.\ \textbf{0.0517} raw \texttt{after\_valid\_T\_raw}). In Panel~B, the BF16 row reports RSS and warm latency from the \texttt{eval\_500} harness ($1{,}582$ cached prefix tokens), whereas the 4-bit PTQ and 4-bit QAT+Policy rows report isolated \texttt{standalone\_rss\_benchmark} measurements ($1{,}037$ cached prefix tokens, \texttt{torch\_imported=False}).",
+            r"$^*$\textbf{3-Seed Flip} reports Stage-1 \emph{entity} pairwise flip (0.00\% for 4-bit QAT; full E2E pairwise flip is 2.50\%). $^\ddagger$\textbf{OOF ECE} reports post-decoder-fix E2E ECE (0.0183 for 4-bit QAT; raw Stage-2 ECE is 0.0517). Because private household catalogs cannot be redistributed, this table is included as a motivating deployment observation rather than an independently reproducible benchmark.",
             r"\end{minipage}",
             r"\end{table}",
             "",
@@ -1037,7 +1035,7 @@ def build_tab_main_cross_domain_tex(src: LoadedSources) -> str:
     lines = [
         r"\begin{table}[!htbp]",
         r"\centering",
-        r"\caption{Single-GPU (NVIDIA A100-SXM4-40GB) cross-domain evaluation on Benchmark~\#2 (Server-Disjoint MCP, $K=32$; isomorphic tool families) and Benchmark~\#3 (Unseen GUI Apps, $K=36$) across 0.3B (Floor-Protected QAT protocol, \texttt{seed=42}; see Table~\ref{tab:3seed-mcp} for 3-seed \texttt{\{42,43,44\}} macro statistics) and 4B (\texttt{bf16\_sr\_full}). For 4B MCP, we include both unfloored AR+GBNF QAT (91.00\%) and the floor-protected stabilized AR+GBNF QAT fairness control (95.17\%, \texttt{lr=5e-6}, $T=2.0$, \texttt{ptq\_valid\_floor}). Both overall ($N=600$) and non-escalation ($N=540$) accuracy are reported alongside synchronized warm \texttt{exec} and \texttt{abstain} p50 latency. Out-of-catalog hallucination is $0.00\%$ for all rows.}",
+        r"\caption{Single-GPU (NVIDIA A100-SXM4-40GB) cross-domain evaluation on Benchmark~\#2 (Server-Disjoint MCP, $K=32$; isomorphic tool families) and Benchmark~\#3 (Unseen GUI Apps, $K=36$) at 0.3B (floor-protected QAT, \texttt{seed=42}; 3-seed summary in Table~\ref{tab:3seed-mcp}) and 4B (single seed). For 4B MCP, we report both unfloored AR+GBNF QAT (91.00\%) and the floor-protected AR+GBNF QAT control (95.17\%). Both overall ($N=600$) and non-escalation ($N=540$) accuracy are listed alongside synchronized warm execution and abstention p50 latency. Out-of-catalog hallucination is $0.00\%$ for all rows.}",
         r"\label{tab:main-cross-domain}",
         r"\vspace{4pt}",
         r"\resizebox{\textwidth}{!}{%",
@@ -1048,20 +1046,20 @@ def build_tab_main_cross_domain_tex(src: LoadedSources) -> str:
         r"\multicolumn{11}{@{}l}{\textit{Benchmark \#2: Multi-Server MCP ($K=32$), MNN-Pocket-0.3B (Floor-Protected QAT protocol, \texttt{seed=42}; 3-seed in Table~\ref{tab:3seed-mcp})}} \\",
         *_rows_for_block(mcp03, False, "psd_bf16", "psd_bf16"),
         r"\midrule",
-        r"\multicolumn{11}{@{}l}{\textit{Benchmark \#2: Multi-Server MCP ($K=32$), Qwen3-4B (\texttt{bf16\_sr\_full} QAT, incl.\ Floor-Protected AR QAT control)}} \\",
+        r"\multicolumn{11}{@{}l}{\textit{Benchmark \#2: Multi-Server MCP ($K=32$), Qwen3-4B (full-parameter QAT, incl.\ floor-protected AR QAT control)}} \\",
         *mcp4_rows,
         r"\midrule",
-        r"\multicolumn{11}{@{}l}{\textit{Benchmark \#3: GUI Element Control ($K=36$), MNN-Pocket-0.3B (Floor-Protected QAT protocol, \texttt{margin\_mode=boundary})}} \\",
+        r"\multicolumn{11}{@{}l}{\textit{Benchmark \#3: GUI Element Control ($K=36$), MNN-Pocket-0.3B (floor-protected QAT, boundary margin)}} \\",
         *_rows_for_block(gui03, True, "psd_bf16", "psd_bf16"),
         r"\midrule",
-        r"\multicolumn{11}{@{}l}{\textit{Benchmark \#3: GUI Element Control ($K=36$), Qwen3-4B (\texttt{bf16\_sr\_full} QAT, \texttt{margin\_mode=boundary})}} \\",
+        r"\multicolumn{11}{@{}l}{\textit{Benchmark \#3: GUI Element Control ($K=36$), Qwen3-4B (full-parameter QAT, boundary margin)}} \\",
         *_rows_for_block(gui4, True, "ar_gbnf_qat_w4a16", "psd_qat_w4a16"),
         r"\bottomrule",
         r"\end{tabular}%",
         r"}",
         r"\vspace{3pt}",
         r"\begin{minipage}{\textwidth}\footnotesize",
-        r"$^\dagger$All CUDA W4A16 PTQ/QAT rows use simulated BF16 fake quantization (group-64 affine fake quantization in BF16 compute, not a packed INT4 kernel); latency in ms (w.p50 = warm p50). Note that Pointer-Only (BF16) Exec w.p50 (e.g.\ 71.7~ms on 4B GUI) equals PSD Abst.\ w.p50 (71.4~ms) because Pointer-Only executes Stage-1 prefill only with 0 decoded Stage-2 tokens. $^\ddagger$The floor-protected 4B AR+GBNF QAT control uses stronger stabilization (\texttt{lr=5e-6}, $T=2.0$, \texttt{ptq\_valid\_floor}) than 4B PSD QAT (\texttt{lr=1.5e-5}, $T=1.0$, unfloored); PSD QAT shows a directional E2E edge ($+2.00$~pp, $p=0.0712$, not significant at $\alpha=0.05$) and Non-Esc ($+2.22$~pp, $p=0.0706$), while significantly leading Abstain ($+16.00$~pp, $p<10^{-6}$), Tool-ID ($+2.50$~pp, $p=0.0101$), and flips ($3.18\times$ lower), whereas floor-protected AR QAT leads Arg EM ($98.72\%$ vs.\ $95.64\%$, $p=0.0095$) and ECE ($0.0119$ vs.\ $0.0283$).",
+        r"$^\dagger$All CUDA W4A16 PTQ/QAT rows use simulated BF16 fake quantization (group-64 affine fake quantization in BF16 compute, not a packed INT4 kernel); latency is in ms (w.p50 = warm p50). On 0.3B MCP (\texttt{seed=42}), the AR+GBNF (W4A16 QAT) row matches its W4A16 PTQ row identically because the validation-floor guard reverted QAT to the PTQ weights. Pointer-Only (BF16) Exec w.p50 (e.g.\ 71.7~ms on 4B GUI) equals PSD Abst.\ w.p50 (71.4~ms) because Pointer-Only runs Stage-1 prefill only with zero decoded Stage-2 tokens. $^\ddagger$The floor-protected 4B AR+GBNF QAT control uses lower learning rate ($5\times 10^{-6}$), higher distillation temperature ($T=2.0$), and a PTQ validation floor compared to unfloored 4B PSD QAT ($1.5\times 10^{-5}$, $T=1.0$); single-seed 4B MCP $p$-values ($0.0712$ E2E, $0.0706$ Non-Esc, $0.0101$ Tool-ID, $0.0095$ Arg EM, $<10^{-6}$ Abstain) are two-proportion $z$-tests over aggregate counts rather than paired McNemar tests.",
         r"\end{minipage}",
         r"\end{table}",
         "",
@@ -1075,6 +1073,7 @@ def build_tab_3seed_mcp_tex(src: LoadedSources) -> str:
     s44_p, s44_a = src.b2_s44_psd, src.b2_s44_ar
 
     rows: List[str] = []
+    mc_notes: List[str] = []
     for pk_p, pk_a, plbl in (
         ("psd_bf16", "ar_gbnf", "BF16"),
         ("psd_ptq_w4a16", "ar_gbnf_ptq_w4a16", "W4A16 PTQ"),
@@ -1086,43 +1085,49 @@ def build_tab_3seed_mcp_tex(src: LoadedSources) -> str:
         e2e_a = [x["metrics"]["e2e_exact_pct"] for x in ar_list]
         ne_p = [_compute_non_esc_pct(x["metrics"])[0] for x in ps_list]
         ne_a = [_compute_non_esc_pct(x["metrics"])[0] for x in ar_list]
-        id_p = [x["metrics"]["tool_id_exact_pct"] for x in ps_list]
-        id_a = [x["metrics"]["tool_id_exact_pct"] for x in ar_list]
+        id_p = statistics.mean(x["metrics"]["tool_id_exact_pct"] for x in ps_list)
+        id_a = statistics.mean(x["metrics"]["tool_id_exact_pct"] for x in ar_list)
         abs_p = statistics.mean(x["metrics"]["abstention_acc_pct"] for x in ps_list)
         abs_a = statistics.mean(x["metrics"]["abstention_acc_pct"] for x in ar_list)
-        esc_p = statistics.mean(x["metrics"]["escalation_acc_pct"] for x in ps_list)
-        esc_a = statistics.mean(x["metrics"]["escalation_acc_pct"] for x in ar_list)
         fl_p = statistics.mean(_p_flip(x) for x in ps_list)
         fl_a = statistics.mean(_p_flip(x) for x in ar_list)
-        mc = _mcnemar_exact(
-            s43_p["paradigms"][pk_p]["per_sample_e2e_ok"] + s44_p["paradigms"][pk_p]["per_sample_e2e_ok"],
-            s43_a["paradigms"][pk_a]["per_sample_e2e_ok"] + s44_a["paradigms"][pk_a]["per_sample_e2e_ok"],
+        mc43 = _mcnemar_exact(
+            s43_p["paradigms"][pk_p]["per_sample_e2e_ok"],
+            s43_a["paradigms"][pk_a]["per_sample_e2e_ok"],
         )
+        mc44 = _mcnemar_exact(
+            s44_p["paradigms"][pk_p]["per_sample_e2e_ok"],
+            s44_a["paradigms"][pk_a]["per_sample_e2e_ok"],
+        )
+        mc_notes.append(
+            f"{plbl}: s43 ($b_{{10}}={mc43['b10']}, b_{{01}}={mc43['b01']}$), "
+            f"s44 ($b_{{10}}={mc44['b10']}, b_{{01}}={mc44['b01']}$)"
+        )
+        p43_s = _fmt_p_tex(mc43["p"])
+        p44_s = _fmt_p_tex(mc44["p"])
         rows.append(
             f"\\textbf{{{plbl}}} & "
             f"{statistics.mean(e2e_p):.2f}$\\pm${statistics.stdev(e2e_p):.2f}\\% & "
             f"{statistics.mean(e2e_a):.2f}$\\pm${statistics.stdev(e2e_a):.2f}\\% & "
             f"\\textbf{{{statistics.mean(ne_p):.2f}$\\pm${statistics.stdev(ne_p):.2f}\\%}} & "
             f"{statistics.mean(ne_a):.2f}$\\pm${statistics.stdev(ne_a):.2f}\\% & "
-            f"\\textbf{{{statistics.mean(id_p):.2f}$\\pm${statistics.stdev(id_p):.2f}\\%}} & "
-            f"{statistics.mean(id_a):.2f}$\\pm${statistics.stdev(id_a):.2f}\\% & "
-            f"\\textbf{{{abs_p:.2f}\\%}} / {abs_a:.2f}\\% & "
-            f"{esc_p:.2f}\\% / {esc_a:.2f}\\% & "
-            f"\\textbf{{{fl_p:.2f}\\%}} / {fl_a:.2f}\\% ({fl_a/fl_p:.2f}$\\times$) & "
-            f"$b_{{10}}={mc['b10']}, b_{{01}}={mc['b01']}$, $p={_fmt_p_tex(mc['p']).strip('$')}$ \\\\"
+            f"\\textbf{{{id_p:.2f}}} / {id_a:.2f}\\% & "
+            f"\\textbf{{{abs_p:.2f}}} / {abs_a:.2f}\\% & "
+            f"\\textbf{{{fl_p:.2f}}} / {fl_a:.2f}\\% & "
+            f"{p43_s} / {p44_s} \\\\"
         )
 
     return "\n".join(
         [
             r"\begin{table}[t]",
             r"\centering",
-            r"\caption{Same-GPU (A100-40GB) 3-seed (\texttt{seed} $\in \{42,43,44\}$, symmetric Floor-Protected Self-OPD QAT for both PSD and AR+GBNF) macro $\text{mean}\pm\text{SD}$ ($\text{ddof}=1$) on 0.3B MCP ($K=32$, fixed test split $N=600$). Exact paired McNemar tests span \texttt{\{43,44\}} ($N=1{,}200$; earlier \texttt{seed=42} logs pre-date \texttt{per\_sample\_e2e\_ok}). At 0.3B capacity, PSD and AR+GBNF tie in 3-seed macro E2E while PSD leads Non-Esc, Tool-ID, Abstain, and permutation invariance ($1.44\times$--$1.59\times$ lower flips) across all precisions.}",
+            r"\caption{Same-GPU (A100-40GB) 3-seed (\texttt{seed} $\in \{42,43,44\}$, symmetric floor-protected QAT for both PSD and AR+GBNF) macro $\text{mean}\pm\text{SD}$ ($\text{ddof}=1$) on 0.3B MCP ($K=32$, fixed test split $N=600$). Exact paired McNemar $p$-values are reported separately per seed for \texttt{seed=43} and \texttt{seed=44} ($N=600$ each; we do not pool identical test items across seeds to avoid pseudoreplication, and earlier \texttt{seed=42} logs pre-date per-sample vectors).}",
             r"\label{tab:3seed-mcp}",
             r"\vspace{4pt}",
             r"\resizebox{\textwidth}{!}{%",
-            r"\begin{tabular}{@{}lcccccccccc@{}}",
+            r"\begin{tabular}{@{}lcccccccc@{}}",
             r"\toprule",
-            r"\textbf{Precision} & \textbf{PSD E2E} & \textbf{AR E2E} & \textbf{PSD Non-Esc} & \textbf{AR Non-Esc} & \textbf{PSD ID} & \textbf{AR ID} & \textbf{Abs (P/A)} & \textbf{Esc (P/A)} & \textbf{Flip (P/A)} & \textbf{McNemar $p$} \\",
+            r"\textbf{Precision} & \textbf{PSD E2E} & \textbf{AR E2E} & \textbf{PSD Non-Esc} & \textbf{AR Non-Esc} & \textbf{ID (P/A)} & \textbf{Abs (P/A)} & \textbf{Flip (P/A)} & \textbf{McNemar $p$ (s43 / s44)} \\",
             r"\midrule",
             *rows,
             r"\bottomrule",
@@ -1130,7 +1135,8 @@ def build_tab_3seed_mcp_tex(src: LoadedSources) -> str:
             r"}",
             r"\vspace{3pt}",
             r"\begin{minipage}{\textwidth}\footnotesize",
-            r"Note: On \texttt{seed=43} QAT, AR+GBNF's 77-sample E2E edge decomposes into 40 samples (51.9\%) from 0.3B Escalate collapse (0.00\% PSD vs.\ 66.67\% AR) and 37 samples (48.1\%) from Non-Esc Stage-2 Arg EM variance (61.79\% vs.\ 80.00\%). Scaling to 4B eliminates 0.3B escalation collapse (100.00\% Esc on 4B PSD QAT).",
+            f"Discordant counts ($b_{{10}}$ = PSD only, $b_{{01}}$ = AR only): {'; '.join(mc_notes)}. "
+            r"On \texttt{seed=43} QAT (64.83\% PSD vs.\ 77.67\% AR), AR's 77-sample gap decomposes into 40 samples (51.9\%) from 0.3B Escalate collapse (0.00\% PSD vs.\ 66.67\% AR) and 37 samples (48.1\%) from Non-Esc Stage-2 Arg EM variance (61.79\% vs.\ 80.00\%). On \texttt{seed=44} QAT, PSD is 75.00\% vs.\ 73.33\% AR ($p=0.4769$, not significant). Flip reduction ratio is $1.44\times$--$1.59\times$ ($1.49\times$ under QAT).",
             r"\end{minipage}",
             r"\end{table}",
             "",
@@ -1435,7 +1441,7 @@ def build_tab_prefix_key_transition_tex(src: LoadedSources) -> str:
         [
             r"\begin{table}[!htbp]",
             r"\centering",
-            r"\caption{$O(N)$ Suffix vs.\ $O(1)$ Prefix-Key phase transition on real 4-bit C++ MNN (MNN-Pocket-0.3B, Apple Silicon CPU, \texttt{-\/-threads 8 -\/-warm-prefix}, read-only anonymized aggregates from an edge home-automation runtime). Moving pointer keys from the $O(N)$ suffix to the cached prefix cuts warm Stage-1 tokens to a constant 30 and yields up to $9.74\times$ Stage-1 / $6.38\times$ E2E speedup at $N=60$, yet induces a multi-device Cartesian-product superposition phase transition on heterogeneous 3--4 device commands (\texttt{M2/multi\_hetero}).}",
+            r"\caption{[Archived Legacy \texttt{v1.2.x}] $O(N)$ Suffix vs.\ $O(1)$ Prefix-Key latency--accuracy trade-off on real 4-bit C++ MNN (MNN-Pocket-0.3B, Apple Silicon CPU, \texttt{-\/-threads 8 -\/-warm-prefix}, read-only anonymized aggregates from an edge home-automation runtime). Moving pointer keys from the $O(N)$ suffix to the cached prefix cuts warm Stage-1 tokens to a constant 30 and yields up to $9.74\times$ Stage-1 / $6.38\times$ E2E speedup at $N=60$, yet degrades heterogeneous 3--4 device commands (\texttt{M2/multi\_hetero}) via multi-target cross-activation.}",
             r"\label{tab:prefix-key-transition}",
             r"\vspace{4pt}",
             r"\resizebox{\textwidth}{!}{%",
@@ -1977,7 +1983,7 @@ def plot_fig2_cross_domain_03b_4b(src: LoadedSources, out_path: Path) -> None:
     mcp4 = _merge_pair(src.mcp_4b_ar, src.mcp_4b_psd)
     gui4 = _merge_pair(src.gui_4b_ar, src.gui_4b_psd)
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.0, 3.65), sharey=True)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.6, 4.15), sharey=True)
 
     series_spec = [
         ("PSD BF16", "psd_bf16", PALETTE["psd_bf16"], "s", "--", 1.5, 4, 56),
@@ -2033,11 +2039,12 @@ def plot_fig2_cross_domain_03b_4b(src: LoadedSources, out_path: Path) -> None:
                 zorder=zo + 1,
             )
 
-        ax.set_title(title)
-        ax.set_xlabel("Warm Exec Latency p50 (ms, lower is faster)")
+        ax.set_title(title, fontsize=9.6, pad=10)
+        ax.set_xlabel("Warm Exec Latency p50 (ms, lower is faster)", fontsize=8.8)
         ax.set_xlim(*xlim)
-        ax.set_ylim(68, 103.5)
+        ax.set_ylim(66.5, 103.8)
         ax.set_yticks([70, 75, 80, 85, 90, 95, 100])
+        ax.tick_params(axis="both", labelsize=8.2)
         _style_axis(ax, grid_axis="both")
         # Subtle Pareto corner cue
         ax.text(
@@ -2047,22 +2054,21 @@ def plot_fig2_cross_domain_03b_4b(src: LoadedSources, out_path: Path) -> None:
             transform=ax.transAxes,
             ha="left",
             va="top",
-            fontsize=6.5,
+            fontsize=7.6,
             color=PALETTE["psd_qat"],
             fontweight="bold",
-            bbox=dict(boxstyle="round,pad=0.22", facecolor=PALETTE["teal_tint"], edgecolor="none", alpha=0.88),
+            bbox=dict(boxstyle="round,pad=0.25", facecolor=PALETTE["teal_tint"], edgecolor="none", alpha=0.90),
         )
 
     # Panel (a): MCP (K=32)
-    _plot_domain(ax1, mcp03, mcp4, "(a) Benchmark #2: Server-Disjoint MCP (K=32)", (910, 1565))
-    ax1.set_ylabel("Non-Escalation Accuracy (N=540, %)")
+    _plot_domain(ax1, mcp03, mcp4, "(a) Benchmark #2: Server-Disjoint MCP (K=32)", (905, 1655))
+    ax1.set_ylabel("Non-Escalation Accuracy (N=540, %)", fontsize=8.8)
 
-    # Direct clean callouts on MCP (zero line/marker overlap)
+    # Direct clean callouts on MCP (legible >=7.4pt fonts, zero line/marker overlap)
     m4_psd_x = _p_slice(mcp4["psd_qat_w4a16"], "exec_matched_catalog")["warm_e2e_p50_ms"]
     m4_psd_ne, _, _ = _compute_non_esc_pct(mcp4["psd_qat_w4a16"]["metrics"])
     m4_psd_e2e = mcp4["psd_qat_w4a16"]["metrics"]["e2e_exact_pct"]
     m4_psd_fl = _p_flip(mcp4["psd_qat_w4a16"])
-    m4_ar_ne, _, _ = _compute_non_esc_pct(mcp4["ar_gbnf_qat_w4a16"]["metrics"])
     m4_ar_e2e = mcp4["ar_gbnf_qat_w4a16"]["metrics"]["e2e_exact_pct"]
     m03_psd_x = _p_slice(mcp03["psd_qat_w4a16"], "exec_matched_catalog")["warm_e2e_p50_ms"]
     m03_psd_ne, _, _ = _compute_non_esc_pct(mcp03["psd_qat_w4a16"]["metrics"])
@@ -2076,7 +2082,7 @@ def plot_fig2_cross_domain_03b_4b(src: LoadedSources, out_path: Path) -> None:
     ax1.scatter(
         [t3_ar_x],
         [t3_ar_ne],
-        s=66,
+        s=78,
         marker="*",
         facecolors=PALETTE["ar_bf16"],
         edgecolors="white",
@@ -2084,57 +2090,61 @@ def plot_fig2_cross_domain_03b_4b(src: LoadedSources, out_path: Path) -> None:
         zorder=7,
     )
     ax1.annotate(
-        f"4B PSD QAT: {m4_psd_ne:.1f}% (N=540)\nE2E {m4_psd_e2e:.2f}% | {m4_psd_fl:.2f}% flip",
-        xy=(m4_psd_x - 4, m4_psd_ne),
-        xytext=(1060, 84.8),
-        fontsize=6.3,
+        f"4B PSD QAT: {m4_psd_ne:.1f}%\nE2E {m4_psd_e2e:.2f}% | {m4_psd_fl:.2f}% flip",
+        xy=(m4_psd_x - 5, m4_psd_ne),
+        xytext=(1132, 85.2),
+        ha="center",
+        fontsize=7.3,
         fontweight="bold",
         color=PALETTE["psd_qat"],
-        bbox=dict(boxstyle="round,pad=0.24", facecolor=PALETTE["teal_tint"], edgecolor="none"),
-        arrowprops=dict(arrowstyle="-|>", lw=0.85, color=PALETTE["psd_qat"], mutation_scale=8, connectionstyle="arc3,rad=-0.10"),
+        bbox=dict(boxstyle="round,pad=0.26", facecolor=PALETTE["teal_tint"], edgecolor="none", alpha=0.95),
+        arrowprops=dict(arrowstyle="-|>", lw=1.0, color=PALETTE["psd_qat"], mutation_scale=9, connectionstyle="arc3,rad=-0.12"),
+        zorder=9,
     )
     ax1.annotate(
-        f"4B AR QAT (Floor-Protected): {t3_ar_ne:.1f}%\n(E2E {t3_ar_e2e:.2f}%, {_p_flip(t3_ar_q):.2f}% flip)\n[unfloored: {m4_ar_e2e:.1f}%]",
-        xy=(t3_ar_x, t3_ar_ne - 0.6),
-        xytext=(1425, 76.2),
+        f"4B AR QAT (Floored): {t3_ar_ne:.1f}%\nE2E {t3_ar_e2e:.2f}% | {_p_flip(t3_ar_q):.2f}% flip\n[unfloored: {m4_ar_e2e:.1f}%]",
+        xy=(t3_ar_x + 4, t3_ar_ne - 0.6),
+        xytext=(1508, 72.2),
         ha="center",
-        fontsize=5.95,
+        fontsize=7.1,
         color=PALETTE["ar_qat"],
-        bbox=dict(boxstyle="round,pad=0.22", facecolor=PALETTE["vermilion_tint"], edgecolor="none"),
-        arrowprops=dict(arrowstyle="-|>", lw=0.85, color=PALETTE["ar_qat"], mutation_scale=8),
+        bbox=dict(boxstyle="round,pad=0.26", facecolor=PALETTE["vermilion_tint"], edgecolor="none", alpha=0.95),
+        arrowprops=dict(arrowstyle="-|>", lw=1.0, color=PALETTE["ar_qat"], mutation_scale=9, connectionstyle="arc3,rad=0.14"),
+        zorder=9,
     )
     ax1.annotate(
         "0.3B PSD QAT\n(seed=42; 3-seed tie)",
-        xy=(m03_psd_x - 4, m03_psd_ne),
-        xytext=(1120, 78.0),
+        xy=(m03_psd_x - 5, m03_psd_ne - 0.2),
+        xytext=(1095, 76.2),
         ha="center",
         va="center",
-        fontsize=6.0,
+        fontsize=7.3,
         fontweight="bold",
         color=PALETTE["psd_qat"],
-        arrowprops=dict(arrowstyle="-|>", lw=0.75, color=PALETTE["psd_qat"], mutation_scale=7),
+        arrowprops=dict(arrowstyle="-|>", lw=0.85, color=PALETTE["psd_qat"], mutation_scale=8),
+        zorder=8,
     )
     ax1.text(
-        m03_ar_x - 12,
-        m03_ar_ne,
+        m03_ar_x - 16,
+        m03_ar_ne - 1.2,
         f"0.3B AR QAT ({m03_ar_ne:.1f}%)",
         ha="right",
-        va="center",
-        fontsize=6.1,
+        va="top",
+        fontsize=7.3,
         color=PALETTE["ar_qat"],
     )
     ax1.text(
-        _p_slice(mcp03["psd_bf16"], "exec_matched_catalog")["warm_e2e_p50_ms"],
-        _compute_non_esc_pct(mcp03["psd_bf16"]["metrics"])[0] - 2.3,
+        _p_slice(mcp03["psd_bf16"], "exec_matched_catalog")["warm_e2e_p50_ms"] - 2,
+        _compute_non_esc_pct(mcp03["psd_bf16"]["metrics"])[0] + 2.8,
         "0.3B PSD BF16",
         ha="center",
-        va="top",
-        fontsize=6.0,
+        va="bottom",
+        fontsize=7.2,
         color=PALETTE["psd_bf16"],
     )
 
     # Panel (b): GUI (K=36)
-    _plot_domain(ax2, gui03, gui4, "(b) Benchmark #3: Unseen GUI Apps (K=36)", (170, 685))
+    _plot_domain(ax2, gui03, gui4, "(b) Benchmark #3: Unseen GUI Apps (K=36)", (165, 690))
 
     g4_psd_x = _p_slice(gui4["psd_qat_w4a16"], "exec_matched_catalog")["warm_e2e_p50_ms"]
     g4_psd_ne, _, _ = _compute_non_esc_pct(gui4["psd_qat_w4a16"]["metrics"])
@@ -2146,23 +2156,28 @@ def plot_fig2_cross_domain_03b_4b(src: LoadedSources, out_path: Path) -> None:
 
     ax2.annotate(
         f"4B PSD QAT: {g4_psd_ne:.1f}% (540/540)\n0.00% flip | {g4_spd:.2f}\u00d7 faster warm exec\n(N=600: {g4_psd_e2e:.2f}% vs AR {g4_ar_e2e:.2f}%*)",
-        xy=(g4_psd_x + 4, g4_psd_ne - 0.5),
-        xytext=(318, 78.2),
-        fontsize=6.35,
+        xy=(g4_psd_x + 5, g4_psd_ne - 0.3),
+        xytext=(395, 91.5),
+        ha="center",
+        va="center",
+        fontsize=7.4,
         fontweight="bold",
         color=PALETTE["psd_qat"],
-        bbox=dict(boxstyle="round,pad=0.28", facecolor=PALETTE["teal_tint"], edgecolor="none"),
-        arrowprops=dict(arrowstyle="-|>", lw=0.95, color=PALETTE["psd_qat"], mutation_scale=9),
+        bbox=dict(boxstyle="round,pad=0.30", facecolor=PALETTE["teal_tint"], edgecolor="none", alpha=0.95),
+        arrowprops=dict(arrowstyle="-|>", lw=1.0, color=PALETTE["psd_qat"], mutation_scale=9, connectionstyle="arc3,rad=0.10"),
+        zorder=9,
     )
     ax2.annotate(
         f"4B AR QAT: {g4_ar_ne:.2f}%\n(N=540, 1.00% flip)",
-        xy=(g4_ar_x - 3, g4_ar_ne),
-        xytext=(520, 92.2),
+        xy=(g4_ar_x - 5, g4_ar_ne - 0.3),
+        xytext=(492, 77.5),
         ha="center",
-        fontsize=6.15,
+        va="center",
+        fontsize=7.3,
         color=PALETTE["ar_qat"],
-        bbox=dict(boxstyle="round,pad=0.22", facecolor=PALETTE["vermilion_tint"], edgecolor="none"),
-        arrowprops=dict(arrowstyle="-|>", lw=0.85, color=PALETTE["ar_qat"], mutation_scale=8),
+        bbox=dict(boxstyle="round,pad=0.26", facecolor=PALETTE["vermilion_tint"], edgecolor="none", alpha=0.95),
+        arrowprops=dict(arrowstyle="-|>", lw=0.95, color=PALETTE["ar_qat"], mutation_scale=8, connectionstyle="arc3,rad=-0.10"),
+        zorder=9,
     )
     g03_psd_x = _p_slice(gui03["psd_qat_w4a16"], "exec_matched_catalog")["warm_e2e_p50_ms"]
     g03_psd_ne, _, _ = _compute_non_esc_pct(gui03["psd_qat_w4a16"]["metrics"])
@@ -2170,46 +2185,47 @@ def plot_fig2_cross_domain_03b_4b(src: LoadedSources, out_path: Path) -> None:
     g03_ar_ne, _, _ = _compute_non_esc_pct(gui03["ar_gbnf_qat_w4a16"]["metrics"])
     ax2.annotate(
         f"0.3B PSD QAT\n({g03_psd_ne:.1f}%, {g03_ar_x/g03_psd_x:.2f}\u00d7)",
-        xy=(g03_psd_x, g03_psd_ne - 0.7),
-        xytext=(235, 90.0),
+        xy=(g03_psd_x, g03_psd_ne - 0.9),
+        xytext=(240, 84.8),
         ha="center",
         va="top",
-        fontsize=6.15,
+        fontsize=7.3,
         fontweight="bold",
         color=PALETTE["psd_qat"],
-        arrowprops=dict(arrowstyle="-|>", lw=0.75, color=PALETTE["psd_qat"], mutation_scale=7),
+        arrowprops=dict(arrowstyle="-|>", lw=0.85, color=PALETTE["psd_qat"], mutation_scale=8),
+        zorder=8,
     )
     ax2.text(
-        g03_ar_x - 10,
+        g03_ar_x + 4,
         g03_ar_ne - 3.6,
-        f"0.3B AR QAT ({g03_ar_ne:.1f}%)",
-        ha="right",
+        f"0.3B AR QAT\n({g03_ar_ne:.1f}%)",
+        ha="center",
         va="top",
-        fontsize=6.1,
+        fontsize=7.3,
         color=PALETTE["ar_qat"],
     )
     ax2.text(
         0.99,
-        0.03,
+        0.025,
         "*N=600 includes 60 2-template synthetic escalate cases",
         transform=ax2.transAxes,
         ha="right",
         va="bottom",
-        fontsize=6.0,
+        fontsize=7.0,
         color=PALETTE["muted"],
         style="italic",
     )
 
     # Unified top legend (paradigms + hollow 0.3B -> filled 4B)
     handles = [
-        mlines.Line2D([], [], color=PALETTE["psd_qat"], marker="o", lw=2.0, ms=5.5, label="PSD QAT"),
-        mlines.Line2D([], [], color=PALETTE["psd_bf16"], marker="s", lw=1.4, ls="--", ms=5.0, label="PSD BF16"),
-        mlines.Line2D([], [], color=PALETTE["ar_qat"], marker="^", lw=1.8, ms=5.5, label="AR+GBNF QAT"),
-        mlines.Line2D([], [], color=PALETTE["ar_ptq"], marker="D", lw=1.3, ls="--", ms=4.8, label="AR+GBNF BF16"),
-        mlines.Line2D([], [], color=PALETTE["slate"], marker="o", mfc="white", mec=PALETTE["slate"], lw=0, ms=5.5, label="Hollow = 0.3B"),
-        mlines.Line2D([], [], color=PALETTE["slate"], marker="o", mfc=PALETTE["slate"], mec="white", lw=0, ms=5.8, label="Filled = 4B"),
+        mlines.Line2D([], [], color=PALETTE["psd_qat"], marker="o", lw=2.2, ms=6.0, label="PSD QAT"),
+        mlines.Line2D([], [], color=PALETTE["psd_bf16"], marker="s", lw=1.6, ls="--", ms=5.5, label="PSD BF16"),
+        mlines.Line2D([], [], color=PALETTE["ar_qat"], marker="^", lw=2.0, ms=6.0, label="AR+GBNF QAT"),
+        mlines.Line2D([], [], color=PALETTE["ar_ptq"], marker="D", lw=1.5, ls="--", ms=5.2, label="AR+GBNF BF16"),
+        mlines.Line2D([], [], color=PALETTE["slate"], marker="o", mfc="white", mec=PALETTE["slate"], lw=0, ms=6.0, label="Hollow = 0.3B"),
+        mlines.Line2D([], [], color=PALETTE["slate"], marker="o", mfc=PALETTE["slate"], mec="white", lw=0, ms=6.2, label="Filled = 4B"),
     ]
-    fig.legend(handles=handles, loc="upper center", ncol=6, frameon=False, bbox_to_anchor=(0.5, 1.02), columnspacing=1.1, handletextpad=0.45)
+    fig.legend(handles=handles, loc="upper center", ncol=6, frameon=False, fontsize=8.2, bbox_to_anchor=(0.5, 1.02), columnspacing=1.1, handletextpad=0.45)
     fig.tight_layout(rect=(0, 0, 1, 0.93))
     _save_fig(fig, out_path)
 
@@ -2351,58 +2367,81 @@ def plot_fig3_latency_3slice(src: LoadedSources, out_path: Path) -> None:
 
 
 def plot_fig4_official_bfcl(src: LoadedSources, out_path: Path) -> None:
-    """Mechanism Attribution Dual-Panel: (a) BF16->PTQ->QAT trajectories, (b) 4B horizontal subsets + Raw S1 ID."""
+    """Mechanism Attribution Dual-Panel aligned 1:1 with Table 8 S2-aligned + floor-protected rows."""
     _configure_matplotlib()
-    bf03 = src.bfcl_03b["paradigms"]
-    bf4 = src.bfcl_4b["paradigms"]
+    bf03_ar8 = src.bfcl_03b_ar8["paradigms"]
+    bf03_s2 = src.t2_03b_bfcl_s2["paradigms"]
+    bf4_base = src.bfcl_4b["paradigms"]
+    bf4_s2 = src.bfcl_4b_s2["paradigms"]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.0, 3.65), gridspec_kw={"width_ratios": [1.0, 1.15]})
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.4, 3.9), gridspec_kw={"width_ratios": [1.04, 1.16]})
 
     # -------------------------------------------------------------------------
-    # Panel (a): BF16 -> PTQ -> QAT Trajectory Lines (0.3B and 4B)
+    # Panel (a): BF16 -> PTQ -> QAT Trajectories (100% verbatim Table 8 rows)
     # -------------------------------------------------------------------------
     xs = [0, 1, 2]
     stages = ["BF16", "W4A16 PTQ", "W4A16 QAT"]
 
-    y_4b_ar = [bf4["ar_gbnf"]["metrics"]["ast_acc_pct"], bf4["ar_gbnf_ptq_w4a16"]["metrics"]["ast_acc_pct"], bf4["ar_gbnf_qat_w4a16"]["metrics"]["ast_acc_pct"]]
-    y_4b_psd = [bf4["psd_bf16"]["metrics"]["ast_acc_pct"], bf4["psd_ptq_w4a16"]["metrics"]["ast_acc_pct"], bf4["psd_qat_w4a16"]["metrics"]["ast_acc_pct"]]
-    y_03_ar = [bf03["ar_gbnf"]["metrics"]["ast_acc_pct"], bf03["ar_gbnf_ptq_w4a16"]["metrics"]["ast_acc_pct"], bf03["ar_gbnf_qat_w4a16"]["metrics"]["ast_acc_pct"]]
-    y_03_psd = [bf03["psd_bf16"]["metrics"]["ast_acc_pct"], bf03["psd_ptq_w4a16"]["metrics"]["ast_acc_pct"], bf03["psd_qat_w4a16"]["metrics"]["ast_acc_pct"]]
+    y_4b_ar_opt = [bf4_base["ar_gbnf"]["metrics"]["ast_acc_pct"], bf4_base["ar_gbnf_ptq_w4a16"]["metrics"]["ast_acc_pct"]]
+    y_4b_ar_6ep = [
+        bf4_s2["ar_gbnf"]["metrics"]["ast_acc_pct"],
+        bf4_s2["ar_gbnf_ptq_w4a16"]["metrics"]["ast_acc_pct"],
+        bf4_s2["ar_gbnf_qat_w4a16"]["metrics"]["ast_acc_pct"],
+    ]
+    y_4b_psd = [
+        bf4_s2["psd_bf16"]["metrics"]["ast_acc_pct"],
+        bf4_s2["psd_ptq_w4a16"]["metrics"]["ast_acc_pct"],
+        bf4_s2["psd_qat_w4a16"]["metrics"]["ast_acc_pct"],
+    ]
+    y_03_ar = [
+        bf03_ar8["ar_gbnf"]["metrics"]["ast_acc_pct"],
+        bf03_ar8["ar_gbnf_ptq_w4a16"]["metrics"]["ast_acc_pct"],
+        bf03_ar8["ar_gbnf_qat_w4a16"]["metrics"]["ast_acc_pct"],
+    ]
+    y_03_psd = [
+        bf03_s2["psd_bf16"]["metrics"]["ast_acc_pct"],
+        bf03_s2["psd_ptq_w4a16"]["metrics"]["ast_acc_pct"],
+        bf03_s2["psd_qat_w4a16"]["metrics"]["ast_acc_pct"],
+    ]
 
-    ax1.plot(xs, y_4b_ar, "-o", color=PALETTE["ar_qat"], lw=2.1, ms=6.0, label="4B AR+GBNF", zorder=4)
-    ax1.plot(xs, y_4b_psd, "-s", color=PALETTE["psd_qat"], lw=2.3, ms=6.0, label="4B PSD", zorder=5)
-    ax1.plot(xs, y_03_ar, "--o", color=PALETTE["ar_ptq"], lw=1.7, ms=5.4, mfc="white", mew=1.6, label="0.3B AR+GBNF", zorder=3)
-    ax1.plot(xs, y_03_psd, "--s", color=PALETTE["psd_bf16"], lw=1.9, ms=5.4, mfc="white", mew=1.6, label="0.3B PSD", zorder=4)
+    ax1.plot([0, 1], y_4b_ar_opt, ":D", color=PALETTE["ar_bf16"], lw=1.7, ms=5.4, label="4B AR (4-ep opt. ref.)", zorder=3)
+    ax1.plot(xs, y_4b_ar_6ep, "-o", color=PALETTE["ar_qat"], lw=2.0, ms=5.8, label="4B AR (6-ep floor-prot.)", zorder=4)
+    ax1.plot(xs, y_4b_psd, "-s", color=PALETTE["psd_qat"], lw=2.4, ms=6.2, label="4B PSD (S2-aligned)", zorder=5)
+    ax1.plot(xs, y_03_ar, "--o", color=PALETTE["ar_ptq"], lw=1.7, ms=5.4, mfc="white", mew=1.6, label="0.3B AR (8-ep floor-prot.)", zorder=3)
+    ax1.plot(xs, y_03_psd, "--s", color=PALETTE["psd_bf16"], lw=1.9, ms=5.4, mfc="white", mew=1.6, label="0.3B PSD (S2-aligned)", zorder=4)
 
-    # Exact point labels & mechanism callouts (keeping AR PTQ prominent)
-    ax1.text(0.0, y_4b_ar[0] + 2.0, f"{_fmt_1dp(y_4b_ar[0])}", ha="center", va="bottom", fontsize=6.6, color=PALETTE["ar_qat"])
-    ax1.text(1.0, y_4b_ar[1] + 2.0, f"AR PTQ: {y_4b_ar[1]:.2f}%", ha="center", va="bottom", fontsize=6.6, fontweight="bold", color=PALETTE["ar_qat"])
-    ax1.text(2.07, y_4b_ar[2] - 2.6, f"{y_4b_ar[2]:.2f}%\n(-{y_4b_ar[0]-y_4b_ar[2]:.2f} pp vs BF16)", ha="left", va="top", fontsize=6.2, color=PALETTE["ar_qat"])
+    # Exact Table 8 labels (zero missing/mismatched numbers)
+    ax1.text(0.0, y_4b_ar_opt[0] + 1.8, f"{y_4b_ar_opt[0]:.2f}", ha="center", va="bottom", fontsize=7.0, color=PALETTE["ar_bf16"])
+    ax1.text(1.0, y_4b_ar_opt[1] + 1.8, f"4-ep AR PTQ: {y_4b_ar_opt[1]:.2f}%", ha="center", va="bottom", fontsize=7.1, fontweight="bold", color=PALETTE["ar_bf16"])
 
-    ax1.text(0.0, y_4b_psd[0] - 2.6, f"{_fmt_1dp(y_4b_psd[0])}", ha="center", va="top", fontsize=6.6, color=PALETTE["psd_qat"])
-    ax1.text(1.0, y_4b_psd[1] - 2.8, f"{_fmt_1dp(y_4b_psd[1])}", ha="center", va="top", fontsize=6.6, color=PALETTE["psd_qat"])
-    ax1.text(2.07, y_4b_psd[2] + 1.4, f"{y_4b_psd[2]:.2f}%\n(+{y_4b_psd[2]-y_4b_psd[1]:.2f} pp QAT)", ha="left", va="bottom", fontsize=6.3, fontweight="bold", color=PALETTE["psd_qat"])
+    ax1.text(-0.08, y_4b_ar_6ep[0] + 0.5, f"{y_4b_ar_6ep[0]:.2f}", ha="right", va="center", fontsize=6.7, color=PALETTE["ar_qat"])
+    ax1.text(1.0, y_4b_ar_6ep[1] + 1.5, f"{y_4b_ar_6ep[1]:.2f}", ha="center", va="bottom", fontsize=6.8, color=PALETTE["ar_qat"])
+    ax1.text(2.07, y_4b_ar_6ep[2] - 1.8, f"6-ep AR: {y_4b_ar_6ep[2]:.2f}%", ha="left", va="top", fontsize=6.8, color=PALETTE["ar_qat"])
 
-    ax1.text(0.0, y_03_ar[0] + 2.0, f"{_fmt_1dp(y_03_ar[0])}", ha="center", va="bottom", fontsize=6.5, color=PALETTE["ar_bf16"])
-    ax1.text(1.0, y_03_ar[1] + 2.0, f"AR PTQ: {y_03_ar[1]:.2f}%", ha="center", va="bottom", fontsize=6.4, fontweight="bold", color=PALETTE["ar_bf16"])
-    ax1.text(2.07, y_03_ar[2] + 1.0, f"{y_03_ar[2]:.2f}%", ha="left", va="bottom", fontsize=6.3, color=PALETTE["ar_bf16"])
+    ax1.text(0.0, y_4b_psd[0] - 2.3, f"{y_4b_psd[0]:.2f}", ha="center", va="top", fontsize=7.0, fontweight="bold", color=PALETTE["psd_qat"])
+    ax1.text(1.0, y_4b_psd[1] - 2.3, f"{y_4b_psd[1]:.2f}", ha="center", va="top", fontsize=7.0, fontweight="bold", color=PALETTE["psd_qat"])
+    ax1.text(2.07, y_4b_psd[2] + 1.3, f"4B PSD: {y_4b_psd[2]:.2f}%\n(+{y_4b_psd[2]-y_4b_psd[1]:.2f} pp QAT)", ha="left", va="bottom", fontsize=7.0, fontweight="bold", color=PALETTE["psd_qat"])
 
-    ax1.text(0.0, y_03_psd[0] - 2.6, f"{_fmt_1dp(y_03_psd[0])}", ha="center", va="top", fontsize=6.5, color=PALETTE["psd_bf16"])
-    ax1.text(1.0, y_03_psd[1] - 2.6, f"{_fmt_1dp(y_03_psd[1])}", ha="center", va="top", fontsize=6.5, color=PALETTE["psd_bf16"])
-    ax1.text(2.07, y_03_psd[2] - 2.0, f"{y_03_psd[2]:.2f}%\n(+{y_03_psd[2]-y_03_psd[1]:.2f} pp QAT)", ha="left", va="top", fontsize=6.2, fontweight="bold", color=PALETTE["psd_bf16"])
+    ax1.text(0.0, y_03_ar[0] + 1.8, f"{y_03_ar[0]:.2f}", ha="center", va="bottom", fontsize=6.9, color=PALETTE["ar_bf16"])
+    ax1.text(1.0, y_03_ar[1] + 1.8, f"{y_03_ar[1]:.2f}", ha="center", va="bottom", fontsize=6.9, color=PALETTE["ar_bf16"])
+    ax1.text(2.07, y_03_ar[2] + 1.1, f"{y_03_ar[2]:.2f}%", ha="left", va="bottom", fontsize=6.9, color=PALETTE["ar_bf16"])
 
-    ax1.set_title("(a) BF16 \u2192 PTQ \u2192 QAT Precision Trajectory (N=476)", pad=38)
-    ax1.set_ylabel("Official BFCL v4 AST Accuracy (%)")
+    ax1.text(0.0, y_03_psd[0] - 2.2, f"{y_03_psd[0]:.2f}", ha="center", va="top", fontsize=6.9, color=PALETTE["psd_bf16"])
+    ax1.text(1.0, y_03_psd[1] - 2.2, f"{y_03_psd[1]:.2f}", ha="center", va="top", fontsize=6.9, color=PALETTE["psd_bf16"])
+    ax1.text(2.07, y_03_psd[2] - 1.6, f"{y_03_psd[2]:.2f}%\n(+{y_03_psd[2]-y_03_psd[1]:.2f} pp QAT)", ha="left", va="top", fontsize=6.9, fontweight="bold", color=PALETTE["psd_bf16"])
+
+    ax1.set_title("(a) BF16 \u2192 PTQ \u2192 QAT Trajectory (N=476, Table 8)", pad=46, fontsize=9.2)
+    ax1.set_ylabel("Official BFCL v4 AST Accuracy (%)", fontsize=8.4)
     ax1.set_xticks(xs)
-    ax1.set_xticklabels(stages, fontsize=7.5, color=PALETTE["ink"])
-    ax1.set_xlim(-0.22, 2.75)
-    ax1.set_ylim(14, 76)
-    ax1.set_yticks([20, 30, 40, 50, 60, 70])
+    ax1.set_xticklabels(stages, fontsize=8.0, color=PALETTE["ink"])
+    ax1.set_xlim(-0.42, 2.90)
+    ax1.set_ylim(24, 75)
+    ax1.set_yticks([30, 40, 50, 60, 70])
     _style_axis(ax1, grid_axis="y")
-    ax1.legend(loc="lower center", bbox_to_anchor=(0.48, 1.015), ncol=2, frameon=False, fontsize=6.8, columnspacing=1.0, labelspacing=0.35)
+    ax1.legend(loc="lower center", bbox_to_anchor=(0.48, 1.015), ncol=2, frameon=False, fontsize=6.8, columnspacing=0.85, labelspacing=0.30)
 
     # -------------------------------------------------------------------------
-    # Panel (b): Horizontal Grouped Bar Chart — 4B Subsets + Highlighted S1 Raw ID
+    # Panel (b): Horizontal Grouped Bar Chart — Table 8 4B W4A16 Subsets + Raw S1 ID
     # -------------------------------------------------------------------------
     cats = [
         "Raw Stage-1 ID",
@@ -2424,60 +2463,60 @@ def plot_fig4_official_bfcl(src: LoadedSources, out_path: Path) -> None:
             float(s["live_multiple"]),
         ]
 
-    v_ar_ptq = _cat_vals(bf4["ar_gbnf_ptq_w4a16"])
-    v_ar_qat = _cat_vals(bf4["ar_gbnf_qat_w4a16"])
-    v_psd_qat = _cat_vals(bf4["psd_qat_w4a16"])
+    v_ar_ptq = _cat_vals(bf4_base["ar_gbnf_ptq_w4a16"])
+    v_ar_qat = _cat_vals(bf4_s2["ar_gbnf_qat_w4a16"])
+    v_psd_qat = _cat_vals(bf4_s2["psd_qat_w4a16"])
 
     y2 = np.arange(len(cats))[::-1]
     h = 0.25
 
-    # Highlight band for Raw Stage-1 ID row (top row, y=5)
     ax2.axhspan(4.52, 5.48, color=PALETTE["teal_tint"], alpha=0.65, zorder=0)
     ax2.axhline(4.52, color="#CBD5E1", lw=0.8, ls=":", zorder=1)
 
-    ax2.barh(y2 + h, v_ar_ptq, height=h, label="4B AR PTQ", color=PALETTE["ar_ptq"], edgecolor="none", zorder=3)
-    ax2.barh(y2, v_ar_qat, height=h, label="4B AR QAT", color=PALETTE["ar_qat"], edgecolor="none", zorder=3)
-    ax2.barh(y2 - h, v_psd_qat, height=h, label="4B PSD QAT", color=PALETTE["psd_qat"], edgecolor="none", zorder=3)
+    ax2.barh(y2 + h, v_ar_ptq, height=h, label="4B AR PTQ (4-ep opt.)", color=PALETTE["ar_ptq"], edgecolor="none", zorder=3)
+    ax2.barh(y2, v_ar_qat, height=h, label="4B AR QAT (6-ep floored)", color=PALETTE["ar_qat"], edgecolor="none", zorder=3)
+    ax2.barh(y2 - h, v_psd_qat, height=h, label="4B PSD QAT (S2-aligned)", color=PALETTE["psd_qat"], edgecolor="none", zorder=3)
 
-    # Direct labels for Raw Stage-1 ID and PSD QAT
-    ax2.text(v_psd_qat[0] + 1.2, y2[0] - h, f"{v_psd_qat[0]:.1f}%", ha="left", va="center", fontsize=6.4, fontweight="bold", color=PALETTE["psd_qat"])
-    ax2.text(v_ar_ptq[0] + 1.2, y2[0] + h, f"{v_ar_ptq[0]:.1f}%", ha="left", va="center", fontsize=6.2, color=PALETTE["ar_bf16"])
-    ax2.text(v_ar_qat[0] + 1.2, y2[0], f"{v_ar_qat[0]:.1f}%", ha="left", va="center", fontsize=6.2, color=PALETTE["ar_qat"])
+    ax2.text(v_psd_qat[0] + 1.2, y2[0] - h, f"{v_psd_qat[0]:.1f}%", ha="left", va="center", fontsize=6.9, fontweight="bold", color=PALETTE["psd_qat"])
+    ax2.text(v_ar_ptq[0] + 1.2, y2[0] + h, f"{v_ar_ptq[0]:.1f}%", ha="left", va="center", fontsize=6.7, color=PALETTE["ar_bf16"])
+    ax2.text(v_ar_qat[0] + 1.2, y2[0], f"{v_ar_qat[0]:.1f}%", ha="left", va="center", fontsize=6.7, color=PALETTE["ar_qat"])
 
     for idx in range(1, len(cats)):
-        ax2.text(v_psd_qat[idx] + 1.2, y2[idx] - h, f"{v_psd_qat[idx]:.1f}", ha="left", va="center", fontsize=6.1, fontweight="bold", color=PALETTE["psd_qat"])
-        ax2.text(v_ar_ptq[idx] + 1.2, y2[idx] + h, f"{v_ar_ptq[idx]:.1f}", ha="left", va="center", fontsize=5.9, color=PALETTE["ar_bf16"])
+        ax2.text(v_psd_qat[idx] + 1.2, y2[idx] - h, f"{v_psd_qat[idx]:.1f}", ha="left", va="center", fontsize=6.6, fontweight="bold", color=PALETTE["psd_qat"])
+        ax2.text(v_ar_ptq[idx] + 1.2, y2[idx] + h, f"{v_ar_ptq[idx]:.1f}", ha="left", va="center", fontsize=6.4, color=PALETTE["ar_bf16"])
 
-    # Mechanism callout in clean open space next to live_multiple (zero bar/text collision)
+    gap_ptq = y_4b_psd[2] - y_4b_ar_opt[1]
     ax2.text(
-        56.5,
+        58.5,
         0.02,
-        "S1 ID matched (95.8% vs 95.6% BF16);\nAST gap = Stage-2 nested JSON\n(~1/8 arg grad budget on small-K)",
+        f"S1 ID matched ({v_psd_qat[0]:.1f}% vs {v_ar_ptq[0]:.1f}% AR PTQ);\n"
+        f"{gap_ptq:+.2f} pp vs 4-ep AR PTQ\n"
+        f"(compact slot syntax hypothesis)",
         ha="left",
         va="center",
-        fontsize=6.05,
+        fontsize=6.45,
         color=PALETTE["ink"],
-        bbox=dict(boxstyle="round,pad=0.25", facecolor=PALETTE["amber_tint"], edgecolor="none"),
+        bbox=dict(boxstyle="round,pad=0.28", facecolor=PALETTE["amber_tint"], edgecolor="none"),
     )
 
-    ax2.set_title("(b) Qwen3-4B Subset AST & Stage-1 Grounding", pad=38)
-    ax2.set_xlabel("Accuracy (%)")
+    ax2.set_title("(b) Qwen3-4B Subset AST & Stage-1 Grounding", pad=46, fontsize=9.2)
+    ax2.set_xlabel("Accuracy (%)", fontsize=8.4)
     ax2.set_yticks(y2)
-    ax2.set_yticklabels(cats, fontsize=7.4, color=PALETTE["ink"])
+    ax2.set_yticklabels(cats, fontsize=7.9, color=PALETTE["ink"])
     ax2.get_yticklabels()[0].set_fontweight("bold")
     ax2.get_yticklabels()[0].set_color(PALETTE["psd_qat"])
-    ax2.set_xlim(0, 115)
+    ax2.set_xlim(0, 118)
     ax2.set_xticks([0, 20, 40, 60, 80, 100])
     ax2.set_ylim(-0.58, 5.55)
     _style_axis(ax2, grid_axis="x")
-    ax2.legend(loc="lower center", bbox_to_anchor=(0.48, 1.045), ncol=3, frameon=False, fontsize=6.8, columnspacing=0.9)
+    ax2.legend(loc="lower center", bbox_to_anchor=(0.48, 1.03), ncol=2, frameon=False, fontsize=6.8, columnspacing=0.9, labelspacing=0.30)
 
     fig.tight_layout()
     _save_fig(fig, out_path)
 
 
 def plot_fig5_prefix_key_transition(src: LoadedSources, out_path: Path) -> None:
-    """Minimalist O(N) vs O(1) latency scaling + Phase-transition Dumbbell + Cartesian-Product Schematic."""
+    """Minimalist O(N) vs O(1) latency scaling + Dumbbell + Cross-Product Activation Schematic."""
     _configure_matplotlib()
     lat = src.prefix_key["latency_scaling_cpp_mnn_4bit"]
     acc = _pk_acc_dict(src.prefix_key)
@@ -2500,9 +2539,9 @@ def plot_fig5_prefix_key_transition(src: LoadedSources, out_path: Path) -> None:
     e2e_spd60 = float(lat["v3_11b_prefix_ca_norm"]["e2e_speedup_vs_v39_at_60"])
 
     ax1.plot(ns, y_v39, "-o", color=PALETTE["ar_qat"], lw=2.3, ms=5.8, label="O(N) Suffix (Baseline)", zorder=4)
-    ax1.plot(ns, y_v310, "--s", color=PALETTE["psd_ptq"], lw=1.4, ms=4.5, label="O(1) Prefix Bilinear", zorder=3)
-    ax1.plot(ns, y_v311, ":^", color=PALETTE["slate_mid"], lw=1.3, ms=4.4, label="O(1) Prefix Cross-Attn (Unnorm.)", zorder=3)
-    ax1.plot(ns, y_v311b, "-D", color=PALETTE["psd_qat"], lw=2.3, ms=5.4, label="O(1) Prefix Cross-Attn (QK-RMSNorm)", zorder=5)
+    ax1.plot(ns, y_v310, "--s", color=PALETTE["psd_bf16"], lw=1.7, ms=5.0, mfc="white", mew=1.5, label="O(1) Prefix Bilinear", zorder=4)
+    ax1.plot(ns, y_v311, ":^", color="#6366F1", lw=1.6, ms=5.0, mfc="white", mew=1.4, label="O(1) Prefix Cross-Attn (Unnorm.)", zorder=4)
+    ax1.plot(ns, y_v311b, "-D", color=PALETTE["psd_qat"], lw=2.1, ms=4.8, label="O(1) Prefix Cross-Attn (QK-RMSNorm)", zorder=5)
 
     # Vertical speedup bracket at N=60
     ax1.annotate(
@@ -2523,9 +2562,30 @@ def plot_fig5_prefix_key_transition(src: LoadedSources, out_path: Path) -> None:
         color=PALETTE["psd_qat"],
         bbox=dict(boxstyle="round,pad=0.26", facecolor=PALETTE["teal_tint"], edgecolor="none"),
     )
-    # Direct inline curve labels (cleanly separated from speedup badge)
-    ax1.text(36.0, 156.0, "O(N) Suffix\n(334 tok @ N=60)", ha="right", va="center", fontsize=6.5, fontweight="bold", color=PALETTE["ar_qat"])
-    ax1.text(35.5, 34.5, "O(1) Prefix-Key (const 30 tok)", ha="center", va="bottom", fontsize=6.4, fontweight="bold", color=PALETTE["psd_qat"])
+    # Direct inline curve labels (cleanly separated from zoomed inset and speedup badge)
+    ax1.text(50.2, 208.0, "O(N) Suffix\n(334 tok @ N=60)", ha="right", va="center", fontsize=6.5, fontweight="bold", color=PALETTE["ar_qat"])
+    ax1.text(35.5, 33.0, "O(1) Prefix-Key (const 30 tok)", ha="center", va="bottom", fontsize=6.4, fontweight="bold", color=PALETTE["psd_qat"])
+
+    # Zoomed inset distinguishing all three O(1) variants in the 15.5-27.5 ms band
+    ax_in = ax1.inset_axes([0.07, 0.43, 0.37, 0.26])
+    ax_in.plot(ns, y_v310, "--s", color=PALETTE["psd_bf16"], lw=1.5, ms=4.2, mfc="white", mew=1.3, zorder=4)
+    ax_in.plot(ns, y_v311, ":^", color="#6366F1", lw=1.5, ms=4.3, mfc="white", mew=1.3, zorder=5)
+    ax_in.plot(ns, y_v311b, "-D", color=PALETTE["psd_qat"], lw=1.6, ms=3.8, zorder=6)
+    ax_in.set_xlim(-2, 66)
+    ax_in.set_ylim(15.5, 27.5)
+    ax_in.set_xticks([1, 18, 39, 60])
+    ax_in.set_yticks([16, 20, 24])
+    ax_in.tick_params(labelsize=5.6, length=2.2, pad=1.5)
+    ax_in.set_title("Zoom: 3 O(1) variants", fontsize=5.8, pad=2.5, color=PALETTE["ink"], fontweight="bold")
+    ax_in.set_facecolor("#F8FAFC")
+    for sp in ("top", "right"):
+        ax_in.spines[sp].set_visible(False)
+    for sp in ("left", "bottom"):
+        ax_in.spines[sp].set_color("#94A3B8")
+        ax_in.spines[sp].set_linewidth(0.6)
+    ax_in.grid(axis="y", color="#CBD5E1", lw=0.45, alpha=0.6)
+    ax_in.text(60.5, y_v311[-1] + 0.55, f"{y_v311[-1]:.1f}", ha="right", va="bottom", fontsize=5.4, color="#6366F1", fontweight="bold")
+    ax_in.text(61.5, y_v311b[-1] - 1.55, f"{y_v311b[-1]:.1f}", ha="right", va="top", fontsize=5.4, color=PALETTE["psd_qat"], fontweight="bold")
 
     ax1.set_title("(a) 4-bit C++ MNN Warm Stage-1 Scaling", pad=18)
     ax1.set_xlabel("Active Catalog Entities (N)")
@@ -2602,7 +2662,7 @@ def plot_fig5_prefix_key_transition(src: LoadedSources, out_path: Path) -> None:
     ax2.legend(handles=leg_b, loc="lower center", frameon=False, fontsize=6.2, ncol=3, columnspacing=0.8, handletextpad=0.25, bbox_to_anchor=(0.48, 1.01))
 
     # -------------------------------------------------------------------------
-    # Panel (b-bottom): Minimalist Cartesian-Product Superposition Schematic
+    # Panel (b-bottom): Minimalist Cross-Product Activation Schematic
     # -------------------------------------------------------------------------
     ax3.set_xlim(0, 100)
     ax3.set_ylim(0, 40)
@@ -2619,7 +2679,7 @@ def plot_fig5_prefix_key_transition(src: LoadedSources, out_path: Path) -> None:
 
     ax3.annotate("", xy=(36.2, 21.8), xytext=(32.0, 21.8), arrowprops=dict(arrowstyle="-|>", lw=1.15, color=PALETTE["slate"], mutation_scale=8.5))
 
-    # Right: 2x2 Cartesian Product Matrix (generous cell widths, zero overlap)
+    # Right: 2x2 Cross-Product Matrix (generous cell widths, zero overlap)
     ax3.text(71.5, 36.2, "Bilinear Cross-Product Activation", ha="center", va="center", fontsize=6.2, fontweight="bold", color=PALETTE["ink"])
     ax3.text(58.0, 31.3, "Light", ha="center", va="center", fontsize=5.9, fontweight="bold", color=PALETTE["muted"])
     ax3.text(85.0, 31.3, "Curtain", ha="center", va="center", fontsize=5.9, fontweight="bold", color=PALETTE["muted"])
@@ -2937,7 +2997,7 @@ def build_zh_tab_main_cross_domain_tex(src: LoadedSources) -> str:
         [
             r"\begin{table*}[!htbp]",
             r"\centering",
-            r"\caption{同机单卡（NVIDIA A100-SXM4-40GB）在基准~\#2（服务名互斥 MCP，$K=32$，同构工具族）与基准~\#3（跨应用未见 GUI，$K=36$）上的 0.3B（保底保护 QAT 协议，\texttt{seed=42}；三随机种子统计见表~\ref{tab:3seed-mcp}）与 4B（\texttt{bf16\_sr\_full}）跨领域评测。4B MCP 同时列出无保底 AR+GBNF QAT（91.00\%）与保底保护 AR+GBNF QAT 对照（95.17\%，\texttt{lr=5e-6}，$T=2.0$，\texttt{ptq\_valid\_floor}）。表中并列报告总体准确率（$N=600$）、非升级准确率（$N=540$）以及同步热执行与热拒答 p50 延迟（ms）。所有行的目录外幻觉率均为 $0.00\%$。}",
+            r"\caption{同机单卡（NVIDIA A100-SXM4-40GB）在基准~\#2（服务名互斥 MCP，$K=32$，同构工具族）与基准~\#3（跨应用未见 GUI，$K=36$）上的 0.3B（保底保护 QAT，\texttt{seed=42}；三随机种子统计见表~\ref{tab:3seed-mcp}）与 4B（全参数 QAT，单种子）跨领域评测。4B MCP 同时列出无保底 AR+GBNF QAT（91.00\%）与保底保护 AR+GBNF QAT 对照（95.17\%）。表中并列报告总体准确率（$N=600$）、非升级准确率（$N=540$）以及同步热执行与热拒答 p50 延迟（ms）。所有行的目录外幻觉率均为 $0.00\%$。}",
             r"\label{tab:main-cross-domain}",
             r"\vspace{4pt}",
             r"\resizebox{\textwidth}{!}{%",
@@ -2948,20 +3008,20 @@ def build_zh_tab_main_cross_domain_tex(src: LoadedSources) -> str:
             r"\multicolumn{11}{@{}l}{\textit{基准 \#2：多服务器 MCP（$K=32$），MNN-Pocket-0.3B（保底保护 QAT 协议，\texttt{seed=42}；三随机种子见表~\ref{tab:3seed-mcp}）}} \\",
             *_rows_for_block(mcp03, False, "psd_bf16", "psd_bf16"),
             r"\midrule",
-            r"\multicolumn{11}{@{}l}{\textit{基准 \#2：多服务器 MCP（$K=32$），Qwen3-4B（\texttt{bf16\_sr\_full} QAT，含保底保护 AR QAT 对照）}} \\",
+            r"\multicolumn{11}{@{}l}{\textit{基准 \#2：多服务器 MCP（$K=32$），Qwen3-4B（全参数 QAT，含保底保护 AR QAT 对照）}} \\",
             *mcp4_rows,
             r"\midrule",
-            r"\multicolumn{11}{@{}l}{\textit{基准 \#3：跨应用 GUI 控件操作（$K=36$），MNN-Pocket-0.3B（保底保护 QAT 协议，\texttt{margin\_mode=boundary}）}} \\",
+            r"\multicolumn{11}{@{}l}{\textit{基准 \#3：跨应用 GUI 控件操作（$K=36$），MNN-Pocket-0.3B（保底保护 QAT，边界间隔）}} \\",
             *_rows_for_block(gui03, True, "psd_bf16", "psd_bf16"),
             r"\midrule",
-            r"\multicolumn{11}{@{}l}{\textit{基准 \#3：跨应用 GUI 控件操作（$K=36$），Qwen3-4B（\texttt{bf16\_sr\_full} QAT，\texttt{margin\_mode=boundary}）}} \\",
+            r"\multicolumn{11}{@{}l}{\textit{基准 \#3：跨应用 GUI 控件操作（$K=36$），Qwen3-4B（全参数 QAT，边界间隔）}} \\",
             *_rows_for_block(gui4, True, "ar_gbnf_qat_w4a16", "psd_qat_w4a16"),
             r"\bottomrule",
             r"\end{tabular}%",
             r"}",
             r"\vspace{3pt}",
             r"\begin{minipage}{\textwidth}\footnotesize",
-            r"$^\dagger$CUDA W4A16 PTQ/QAT 各行均采用 BF16 计算下的 group-64 仿射伪量化（非打包 INT4 核）；延迟单位为 ms。仅指针头（BF16）的执行热 p50（如 4B GUI 的 71.7~ms）与 PSD 拒答热 p50（71.4~ms）相近，因为仅指针头只运行阶段~1 预填充而不解码阶段~2 词元。$^\ddagger$4B 保底保护 AR+GBNF QAT 对照使用了比 4B PSD QAT（\texttt{lr=1.5e-5}，$T=1.0$，无保底）更强的稳定化设置（\texttt{lr=5e-6}，$T=2.0$，\texttt{ptq\_valid\_floor}）；PSD QAT 在端到端（$+2.00$~pp，$p=0.0712$，在 $\alpha=0.05$ 下不显著）与非升级（$+2.22$~pp，$p=0.0706$）上略高，在拒答（$+16.00$~pp，$p<10^{-6}$）、工具标识（$+2.50$~pp，$p=0.0101$）与翻转稳定性（低 $3.18\times$）上占优，而保底保护 AR QAT 在自由参数精确匹配（$98.72\%$ 对 $95.64\%$，$p=0.0095$）与仅阶段~1 ECE（$0.0119$ 对 $0.0283$）上更优。",
+            r"$^\dagger$CUDA W4A16 PTQ/QAT 各行均采用 BF16 计算下的 group-64 仿射伪量化（非打包 INT4 核）；延迟单位为 ms。在 0.3B MCP（\texttt{seed=42}）上，AR+GBNF（W4A16 QAT）行与 W4A16 PTQ 行逐项一致，因验证集保底护栏将 QAT 回退至 PTQ 权重。仅指针头（BF16）的执行热 p50（如 4B GUI 的 71.7~ms）与 PSD 拒答热 p50（71.4~ms）相近，因为仅指针头只运行阶段~1 预填充而不解码阶段~2 词元。$^\ddagger$4B 保底保护 AR+GBNF QAT 对照使用更低学习率（$5\times 10^{-6}$）、更高蒸馏温度（$T=2.0$）与 PTQ 验证集保底（对比无保底 4B PSD QAT 的 $1.5\times 10^{-5}$、$T=1.0$）；4B MCP 单种子 $p$ 值（端到端 $0.0712$、非升级 $0.0706$、工具标识 $0.0101$、参数匹配 $0.0095$、拒答 $<10^{-6}$）均基于汇总计数做两比例 $z$ 检验，而非配对 McNemar 检验。",
             r"\end{minipage}",
             r"\end{table*}",
             "",
@@ -2994,9 +3054,13 @@ def build_zh_tab_3seed_mcp_tex(src: LoadedSources) -> str:
         esc_a = statistics.mean(x["metrics"]["escalation_acc_pct"] for x in ar_list)
         fl_p = statistics.mean(_p_flip(x) for x in ps_list)
         fl_a = statistics.mean(_p_flip(x) for x in ar_list)
-        mc = _mcnemar_exact(
-            s43_p["paradigms"][pk_p]["per_sample_e2e_ok"] + s44_p["paradigms"][pk_p]["per_sample_e2e_ok"],
-            s43_a["paradigms"][pk_a]["per_sample_e2e_ok"] + s44_a["paradigms"][pk_a]["per_sample_e2e_ok"],
+        mc43 = _mcnemar_exact(
+            s43_p["paradigms"][pk_p]["per_sample_e2e_ok"],
+            s43_a["paradigms"][pk_a]["per_sample_e2e_ok"],
+        )
+        mc44 = _mcnemar_exact(
+            s44_p["paradigms"][pk_p]["per_sample_e2e_ok"],
+            s44_a["paradigms"][pk_a]["per_sample_e2e_ok"],
         )
         rows.append(
             f"\\textbf{{{plbl}}} & "
@@ -3009,20 +3073,20 @@ def build_zh_tab_3seed_mcp_tex(src: LoadedSources) -> str:
             f"\\textbf{{{abs_p:.2f}\\%}} / {abs_a:.2f}\\% & "
             f"{esc_p:.2f}\\% / {esc_a:.2f}\\% & "
             f"\\textbf{{{fl_p:.2f}\\%}} / {fl_a:.2f}\\% ({fl_a/fl_p:.2f}$\\times$) & "
-            f"$b_{{10}}={mc['b10']}, b_{{01}}={mc['b01']}$, $p={_fmt_p_tex(mc['p']).strip('$')}$ \\\\"
+            f"{_fmt_p_tex(mc43['p'])} / {_fmt_p_tex(mc44['p'])} \\\\"
         )
 
     return "\n".join(
         [
             r"\begin{table*}[!htbp]",
             r"\centering",
-            r"\caption{同卡（A100-40GB）0.3B MCP（$K=32$，固定测试集 $N=600$）三随机种子（\texttt{seed} $\in \{42,43,44\}$，PSD 与 AR+GBNF 对称采用保底保护 Self-OPD QAT）宏均值 $\pm$ 标准差（$\text{ddof}=1$）。精确配对 McNemar 检验在种子 \texttt{\{43,44\}} 上合并计算（$N=1{,}200$；早期 \texttt{seed=42} 日志早于逐样本 \texttt{per\_sample\_e2e\_ok} 字段）。在 0.3B 容量下，两者三随机种子端到端宏均值相当，而 PSD 在全部三种精度下的非升级准确率、工具标识准确率、拒答率与目录排列稳定性（翻转率低 $1.44\times$--$1.59\times$）均更优。}",
+            r"\caption{同卡（A100-40GB）0.3B MCP（$K=32$，固定测试集 $N=600$）三随机种子（\texttt{seed} $\in \{42,43,44\}$，PSD 与 AR+GBNF 对称采用保底保护 Self-OPD QAT）宏均值 $\pm$ 标准差（$\text{ddof}=1$）。精确配对 McNemar 检验按随机种子分别报告 \texttt{seed=43} 与 \texttt{seed=44}（各 $N=600$，不跨种子合并相同测试样本以避免伪重复；早期 \texttt{seed=42} 日志早于逐样本布尔数组）。在 0.3B 容量下，两者三随机种子端到端宏均值相当，而 PSD 在全部三种精度下的非升级准确率、工具标识准确率、拒答率与目录排列稳定性（翻转率仅为 AR 的 $1/1.59$--$1/1.44$）均更优。}",
             r"\label{tab:3seed-mcp}",
             r"\vspace{4pt}",
             r"\resizebox{\textwidth}{!}{%",
             r"\begin{tabular}{@{}lcccccccccc@{}}",
             r"\toprule",
-            r"\textbf{精度} & \textbf{PSD 端到端} & \textbf{AR 端到端} & \textbf{PSD 非升级} & \textbf{AR 非升级} & \textbf{PSD 工具标识} & \textbf{AR 工具标识} & \textbf{拒答(P/A)} & \textbf{升级(P/A)} & \textbf{翻转(P/A)} & \textbf{McNemar $p$} \\",
+            r"\textbf{精度} & \textbf{PSD 端到端} & \textbf{AR 端到端} & \textbf{PSD 非升级} & \textbf{AR 非升级} & \textbf{PSD 工具标识} & \textbf{AR 工具标识} & \textbf{拒答(P/A)} & \textbf{升级(P/A)} & \textbf{翻转(P/A)} & \textbf{McNemar $p$（s43 / s44）} \\",
             r"\midrule",
             *rows,
             r"\bottomrule",
@@ -3367,7 +3431,7 @@ def build_zh_tab_ablations_tex(src: LoadedSources) -> str:
         [
             r"\begin{table*}[!htbp]",
             r"\centering",
-            r"\caption{0.3B 消融实验（反事实与打乱 $2\times 2$ 矩阵、同卡 A100 与跨卡 L4 组件及训练消融）与保底保护 QAT 诊断（统一采用 \texttt{margin\_mode=boundary}）。子表~A 为 GUI（$K=36$，BF16）上的 $2\times 2$ 反事实与打乱矩阵。子表~B 为 0.3B MCP（$K=32$）在 A100（\texttt{sm\_80}）与 L4（\texttt{sm\_89}）上的架构和阶段~3 训练消融；\texttt{freeze\_stage1} 在两张显卡上均一致下降，而 0.3B BF16 单种子方差较大（$\pm 7.5$~pp，见表~\ref{tab:3seed-mcp}），因此单种子的边界间隔、RMSNorm 与 KL 锚定差值不能单独作为单调增益依据。子表~C 为 0.3B MCP 上阶段~3C 防过拟合协议的前后对照。}",
+            r"\caption{0.3B 消融实验（反事实与打乱 $2\times 2$ 矩阵、同卡 A100 与跨卡 L4 组件及训练消融）与保底保护 QAT 诊断（统一采用 边界间隔）。子表~A 为 GUI（$K=36$，BF16）上的 $2\times 2$ 反事实与打乱矩阵。子表~B 为 0.3B MCP（$K=32$）在 A100（\texttt{sm\_80}）与 L4（\texttt{sm\_89}）上的架构和阶段~3 训练消融；\texttt{freeze\_stage1} 在两张显卡上均一致下降，而 0.3B BF16 单种子方差较大（$\pm 7.5$~pp，见表~\ref{tab:3seed-mcp}），因此单种子的边界间隔、RMSNorm 与 KL 锚定差值不能单独作为单调增益依据。子表~C 为 0.3B MCP 上阶段~3C 防过拟合协议的前后对照。}",
             r"\label{tab:ablations}",
             r"\vspace{4pt}",
             r"\resizebox{\textwidth}{!}{%",

@@ -73,6 +73,7 @@ from ptrslot.benchmarks.bfcl_official import BFCL_ACTION_LABELS, BFCL_ROUTE_LABE
 from ptrslot.benchmarks.gui_control import GUI_ACTION_LABELS, GUI_ROUTE_LABELS  # noqa: E402
 from ptrslot.benchmarks.runner import (  # noqa: E402
     ExperimentConfig,
+    attach_qat_selection_provenance,
     evaluate_predictor_suite,
     load_benchmark_splits,
     load_config_yaml,
@@ -404,6 +405,7 @@ def run_fair_ar_qat_mcp_gui_task(
     )
     ar_qat_entry = evaluate_predictor_suite(cfg.benchmark, ar_qat_pred, test_samples, cfg.eval, precision="qat_w4a16")
     ar_qat_entry["eval_mode"] = ar_qat_eval_mode
+    attach_qat_selection_provenance(ar_qat_entry, training_summary.get("ar_qat"))
     paradigms["ar_gbnf_qat_w4a16"] = ar_qat_entry
     del ar_qat_gpu, ar_qat_pred, ar_fused_cpu
     cleanup_cuda()
@@ -653,6 +655,7 @@ def run_latency_rebench_task(
         precision="bf16",
         max_stage2_steps=cfg.eval.max_stage2_steps,
         device=device,
+        bfcl_syntax_mode=cfg.dataset.bfcl_syntax_mode,
     )
 
     strict_exec = not has_trained_psd

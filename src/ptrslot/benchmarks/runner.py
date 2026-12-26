@@ -53,8 +53,10 @@ from ptrslot.benchmarks.bfcl_mcp import (
 )
 from ptrslot.benchmarks.bfcl_official import (
     BFCL_ACTION_LABELS,
+    BFCL_IRRELEVANCE_CATEGORIES,
     BFCL_OFFICIAL_DEFAULT_CATEGORIES,
     BFCL_ROUTE_LABELS,
+    BFCLSyntaxMode,
     audit_bfcl_schema_leakage,
     build_official_bfcl_splits,
     load_bfcl_official_subsets,
@@ -122,6 +124,7 @@ class DatasetConfig:
     bfcl_version: Literal["auto", "v4", "v3"] = "v4"
     bfcl_categories: Tuple[str, ...] = BFCL_OFFICIAL_DEFAULT_CATEGORIES
     bfcl_split_mode: Literal["schema_disjoint", "held_out_official_test"] = "schema_disjoint"
+    bfcl_syntax_mode: BFCLSyntaxMode = "compact_slot"
     bfcl_train_ratio: float = 0.60
     bfcl_valid_ratio: float = 0.15
     bfcl_test_ratio: float = 0.25
@@ -142,6 +145,8 @@ class DatasetConfig:
             )
         if self.bfcl_split_mode not in ("schema_disjoint", "held_out_official_test"):
             raise ValueError(f"Invalid dataset.bfcl_split_mode={self.bfcl_split_mode!r}")
+        if self.bfcl_syntax_mode not in ("compact_slot", "standard_json"):
+            raise ValueError(f"Invalid dataset.bfcl_syntax_mode={self.bfcl_syntax_mode!r}")
 
     def to_dict(self) -> Dict[str, Any]:
         d = asdict(self)
@@ -350,6 +355,7 @@ def load_benchmark_splits(
             seed=dataset_cfg.seed,
             max_per_category=dataset_cfg.max_per_category,
             auto_download=dataset_cfg.auto_download,
+            syntax_mode=dataset_cfg.bfcl_syntax_mode,
         )
         return build_official_bfcl_splits(
             subsets,
@@ -410,6 +416,81 @@ def _score_single_e2e_ok(benchmark: BenchmarkName, sample: CatalogSample, pred: 
     else:
         res = score_gui_predictions([sample], [pred])
     return float(res["e2e_exact_pct"]) >= 99.99
+
+
+def _score_single_sample_flags(
+    benchmark: BenchmarkName,
+    sample: CatalogSample,
+    pred: Mapping[str, Any],
+) -> Dict[str, Optional[int]]:
+    """Compute per-sample binary outcomes (``e2e_ok``, ``non_esc_ok``, ``id_ok``, ``arg_ok``).
+
+    ``non_esc_ok`` is ``None`` on gold ``escalate`` samples (and equals ``e2e_ok`` otherwise).
+    ``arg_ok`` is ``None`` when arguments are unsupported (``pointer_only``), on non-exec
+    samples (``abstain`` / ``escalate``), or on GUI click-only samples where free-argument
+    exact match does not apply.
+    """
+    args_supported = bool(pred.get("args_supported", True))
+    if benchmark == "bfcl_official":
+        res = score_bfcl_official_predictions([sample], [pred])
+        e2e_ok = 1 if float(res["ast_acc_pct"]) >= 99.99 else 0
+        id_ok = 1 if float(res["tool_id_exact_pct"]) >= 99.99 else 0
+        cat = str(sample.metadata.get("bfcl_category", "multiple")).lower()
+        gold_route = (
+            BFCL_ROUTE_LABELS[int(sample.route_idx)]
+            if 0 <= int(sample.route_idx) < len(BFCL_ROUTE_LABELS)
+            else "abstain"
+        )
+        is_exec = (cat not in BFCL_IRRELEVANCE_CATEGORIES) and (gold_route == "exec")
+        arg_ok: Optional[int] = (e2e_ok if (args_supported and is_exec) else None)
+        return {"e2e_ok": e2e_ok, "non_esc_ok": e2e_ok, "id_ok": id_ok, "arg_ok": arg_ok}
+
+    if benchmark == "bfcl_mcp":
+        res = score_mcp_predictions([sample], [pred])
+        e2e_ok = 1 if float(res["e2e_exact_pct"]) >= 99.99 else 0
+        id_ok = 1 if float(res["tool_id_exact_pct"]) >= 99.99 else 0
+        gold_route = MCP_ROUTE_LABELS[int(sample.route_idx)]
+        non_esc_ok: Optional[int] = None if gold_route == "escalate" else e2e_ok
+        arg_ok = (
+            (1 if float(res["arg_exact_pct"]) >= 99.99 else 0)
+            if (args_supported and gold_route == "exec" and res.get("arg_exact_pct") is not None)
+            else None
+        )
+        return {"e2e_ok": e2e_ok, "non_esc_ok": non_esc_ok, "id_ok": id_ok, "arg_ok": arg_ok}
+
+    res = score_gui_predictions([sample], [pred])
+    e2e_ok = 1 if float(res["e2e_exact_pct"]) >= 99.99 else 0
+    id_ok = 1 if float(res["element_id_exact_pct"]) >= 99.99 else 0
+    gold_route = GUI_ROUTE_LABELS[int(sample.route_idx)]
+    non_esc_ok = None if gold_route == "escalate" else e2e_ok
+    sample_slice = str(sample.metadata.get("slice", "pointer_only_compatible"))
+    is_free_arg = gold_route == "exec" and sample_slice != "pointer_only_compatible"
+    arg_ok = (
+        (1 if float(res["free_arg_em_pct"]) >= 99.99 else 0)
+        if (args_supported and is_free_arg and res.get("free_arg_em_pct") is not None)
+        else None
+    )
+    return {"e2e_ok": e2e_ok, "non_esc_ok": non_esc_ok, "id_ok": id_ok, "arg_ok": arg_ok}
+
+
+def attach_qat_selection_provenance(
+    entry: Dict[str, Any],
+    qat_stats: Optional[Mapping[str, Any]],
+) -> Dict[str, Any]:
+    """Attach explicit Stage-3C QAT checkpoint-selection & PTQ-floor provenance to a paradigm entry."""
+    if not isinstance(qat_stats, Mapping):
+        entry.setdefault("selected_checkpoint", None)
+        entry.setdefault("fell_back_to_ptq_valid", False)
+        return entry
+    entry["selected_checkpoint"] = qat_stats.get("selected_checkpoint")
+    entry["fell_back_to_ptq_valid"] = bool(qat_stats.get("fell_back_to_ptq_valid", False))
+    if "qat_mode" in qat_stats:
+        entry["qat_mode"] = qat_stats.get("qat_mode")
+    if "ptq_valid_score" in qat_stats:
+        entry["ptq_valid_score"] = qat_stats.get("ptq_valid_score")
+    if "qat_valid_score" in qat_stats:
+        entry["qat_valid_score"] = qat_stats.get("qat_valid_score")
+    return entry
 
 
 def _semantic_prediction_signature(benchmark: BenchmarkName, pred: Mapping[str, Any]) -> str:
@@ -884,7 +965,8 @@ def evaluate_predictor_suite(
         arg_em = metrics.get("free_arg_em_pct")
 
     # Calibration metrics (E2E binary + Stage-1 categorical route/action when available)
-    e2e_corrs = [_score_single_e2e_ok(benchmark, s, p) for s, p in zip(test_samples, preds)]
+    sample_flags = [_score_single_sample_flags(benchmark, s, p) for s, p in zip(test_samples, preds)]
+    e2e_corrs = [bool(f["e2e_ok"]) for f in sample_flags]
     confs_raw = [float(p.get("conf_raw", p.get("confidence", 0.5))) for p in preds]
     confs_cal = [float(p.get("confidence", 0.5)) for p in preds]
     cal_report: Dict[str, Any] = {
@@ -964,7 +1046,10 @@ def evaluate_predictor_suite(
         "calibration": cal_report,
         "permutation": perm_report,
         "latency": latency_report,
-        "per_sample_e2e_ok": [int(bool(x)) for x in e2e_corrs],
+        "per_sample_e2e_ok": [int(f["e2e_ok"]) for f in sample_flags],
+        "per_sample_non_esc_ok": [f["non_esc_ok"] for f in sample_flags],
+        "per_sample_id_ok": [int(f["id_ok"]) for f in sample_flags],
+        "per_sample_arg_ok": [f["arg_ok"] for f in sample_flags],
     }
     if official_bfcl_parity is not None:
         entry["official_bfcl_eval_parity"] = official_bfcl_parity
@@ -1185,6 +1270,7 @@ def run_experiment(
                 precision="qat_w4a16",
             )
             ar_qat_entry["eval_mode"] = ar_qat_eval_mode
+            attach_qat_selection_provenance(ar_qat_entry, training_summary.get("ar_qat"))
             paradigm_results["ar_gbnf_qat_w4a16"] = ar_qat_entry
 
     # 2. Pure Stage-1 Pointer/Decision baseline (Kev / GUI-JEV-style)
@@ -1247,6 +1333,7 @@ def run_experiment(
                 precision=prec,
                 max_stage2_steps=config.eval.max_stage2_steps,
                 device=dev,
+                bfcl_syntax_mode=config.dataset.bfcl_syntax_mode,
             )
             psd_pred.fit_calibration_and_policy(
                 valid_samples,
@@ -1254,13 +1341,16 @@ def run_experiment(
                 fit_policy=config.eval.fit_policy,
                 tau=config.eval.tau,
             )
-            paradigm_results[f"psd_{prec}"] = evaluate_predictor_suite(
+            psd_entry = evaluate_predictor_suite(
                 config.benchmark,
                 psd_pred,
                 test_samples,
                 config.eval,
                 precision=prec,
             )
+            if prec == "qat_w4a16":
+                attach_qat_selection_provenance(psd_entry, training_summary.get("stage_3c"))
+            paradigm_results[f"psd_{prec}"] = psd_entry
 
     summary: Dict[str, Any] = {
         "schema_version": RESULTS_SCHEMA_VERSION,

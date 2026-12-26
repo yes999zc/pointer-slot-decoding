@@ -1,13 +1,61 @@
-\section{Ablations and Floor-Protected QAT Diagnostics}
+\section{Archived Legacy \texttt{v1.2.x} Cross-Domain, BFCL, and Ablation Tables}
+\label{app:ablations}
 \label{sec:ablations}
+\label{sec:res-cross}
+\label{sec:res-bfcl}
 
-Table~\ref{tab:ablations} and Figure~\ref{fig:ablations-stabilized} (Appendix~\ref{app:ablations}) report the 0.3B ablations with unified \texttt{boundary} margin: the complete $2\times 2$ counterfactual and shuffle matrix, component and training ablations on the same A100 and on a cross-GPU L4, and a before-and-after diagnostic of the floor-protected QAT protocol.
+All tables and figures in this appendix are archived verbatim from the \texttt{v1.2.4} prototype runs and verified against committed JSONs by \texttt{generate\_paper\_assets.py -\/-verify}. Because legacy synthetic MCP, GUI, and 5-subset BFCL runs are subject to the shortcuts and protocol asymmetries disclosed in Appendix~\ref{app:audit}, these tables are retained strictly for historical reproducibility.
 
-\paragraph{Counterfactual deletion and shuffling.}
-On 0.3B GUI ($K=36$, BF16), length-preserving 25\% counterfactual deletion pairs are needed for abstention on both A100 and L4. Setting \texttt{cf=0.0} lowers counterfactual abstention from $100.00\%$ to \AblAFourCfOffAbstain{}, with shuffling (\texttt{cf=0.0, shuf=On}, \AblAFourCfDrop{} E2E) and without it (\texttt{cf=0.0, shuf=Off}, $70.67\%$ E2E, $6.22\%$ flips). Disabling per-epoch re-shuffling with \texttt{cf=0.25} raises GUI E2E to \AblAFourShufOffEtwoE{} ($100.00\%$ non-esc, $51.67\%$ Esc, \AblAFourShufOffFlip{} flip rate) and outperforms full PSD (\AblAFourFullEtwoE{}, $0.00\%$ Esc). The GUI generator already randomizes each 36-element catalog at construction time. Per-epoch shuffling still matters for production registries with a fixed order, such as the entity list of Benchmark~\#1, which reaches a $0.0\%$ 60-entity flip rate.
+\subsection{Archived Synthetic MCP ($K=32$) and GUI ($K=36$) Runs}
 
-\paragraph{Component and training ablations.}
-Freezing the Stage-1 heads during Stage-3C QAT hurts on both GPUs: $65.67\%$ QAT against $75.50\%$ for full PSD on A100, where it falls back to the PTQ floor, and $69.17\%$ on L4. Stage-1 co-adaptation is therefore needed under low-bit backbone perturbation. Single-seed 0.3B differences are noisy. On L4, full PSD reaches $76.33\%$ BF16 and \texttt{freeze\_stage1} reaches $70.67\%$ with an identical Stage-3A/3B configuration, a $5.66$~pp gap, and the 3-seed A100 SD is $\pm 7.56$~pp (Table~\ref{tab:3seed-mcp}). The single-seed E2E deltas for Unit-RMSNorm (\texttt{no\_rms}: $69.17\%$ on A100 vs.\ $77.33\%$ on L4), boundary margin (\texttt{no\_margin}: $77.50\%$ vs.\ $73.83\%$), and the Stage-3B pointer-KL anchor (\texttt{no\_kl\_anchor}) are therefore sensitive to the seed, and we do not claim them as monotonic gains. On A100, \texttt{no\_kl\_anchor} QAT ($77.00\%$ E2E) exceeds full QAT ($75.50\%$) only through higher Escalate recovery ($48.33\%$ vs.\ $21.67\%$). On non-escalation queries ($N=540$) it trails full QAT (\AblNoKlQatNonEsc{} vs.\ \McpZeroThreePsdQatNonEsc{}, $-1.29$~pp).
+Tables~\ref{tab:main-cross-domain}, \ref{tab:3seed-mcp}, and \ref{tab:latency-3slice}, together with Figures~\ref{fig:cross-domain-03b-4b} and \ref{fig:latency-3slice}, record the historical \texttt{0.3B} and \texttt{4B} A100-40GB synthetic MCP/GUI runs and synchronized 3-slice Python-masking timings.
 
-\paragraph{Floor-protected QAT diagnostic.}
-On 0.3B MCP ($K=32$, $n_{\text{train}}=2{,}400$), the unfloored QAT baseline (two full epochs of Stage-3C at $\text{lr}=2\times 10^{-5}$, no PTQ validation floor) overfit for both paradigms. PSD QAT fell from $70.33\%$ with PTQ to \McpPreFixPsdQatEtwoE{}, and AR+GBNF QAT collapsed from $70.50\%$ with PTQ to \McpPreFixArQatEtwoE{}. The floor-protected protocol (\texttt{epochs\_3c=1}, $\text{lr}=5\times 10^{-6}$, $T=2.0$, mid-epoch $0.5$-epoch checkpointing, a PTQ validation-score floor, and unified \texttt{margin\_mode=boundary}) removed the collapse. PSD QAT gained \McpFlooredPsdQatGain{} to reach \McpZeroThreePsdQatEtwoE{}, improving on validation at \texttt{epoch\_1\_mid} without the fallback, and AR+GBNF QAT gained \McpFlooredArQatGain{} to reach \McpZeroThreeArQatEtwoE{} while holding its PTQ floor. On 0.3B GUI, both PSD QAT (\GuiZeroThreePsdQatEtwoE{}) and AR+GBNF QAT (\GuiZeroThreeArQatEtwoE{}) improved over PTQ on validation without the fallback.
+\input{tables/tab_main_cross_domain}
+\input{tables/tab_3seed_mcp}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig2_cross_domain_03b_4b.pdf}
+  \caption{[Archived Legacy \texttt{v1.2.x}] Historical 0.3B and 4B synthetic MCP ($K=32$) and GUI ($K=36$) runs on A100-40GB. Subject to Appendix~\ref{app:audit} benchmark-shortcut caveats.}
+  \label{fig:cross-domain-03b-4b}
+\end{figure}
+
+\input{tables/tab_latency_3slice}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig3_latency_3slice.pdf}
+  \caption{[Archived Legacy \texttt{v1.2.x}] Historical 3-slice warm E2E p50 latency under pure-Python masking on A100-40GB. See Section~\ref{sec:res-latency} for real packed 4-bit M2 Ultra bandwidth measurements.}
+  \label{fig:latency-3slice}
+\end{figure}
+\FloatBarrier
+
+\subsection{Archived Legacy 5-Subset BFCL~v4 and Stage-2 Calibration Runs}
+
+Tables~\ref{tab:official-bfcl} and \ref{tab:stage2-calibration} and Figure~\ref{fig:official-bfcl} record the historical 5-subset BFCL~v4 runs (\texttt{N\_test=476}, omitting \texttt{simple} and \texttt{live\_simple}) alongside post-hoc Stage-2 sequence-likelihood calibration (\CalFourBEceDrop{} within-PSD ECE drop). See Section~\ref{sec:results} for the clean-room 8-subset BFCL~v4 postmortem.
+
+\input{tables/tab_official_bfcl}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig4_official_bfcl.pdf}
+  \caption{[Archived Legacy \texttt{v1.2.x}] Historical 5-subset BFCL~v4 precision trajectory ($N_{\text{test}}=476$, omitting \texttt{simple}/\texttt{live\_simple}). Subject to Appendix~\ref{app:audit} caveats; superseded by the 8-subset clean-room postmortem in Section~\ref{sec:results}.}
+  \label{fig:official-bfcl}
+\end{figure}
+
+\input{tables/tab_stage2_calibration}
+\FloatBarrier
+
+\subsection{Archived Legacy 0.3B Ablations and Floor-Protected QAT}
+
+Table~\ref{tab:ablations} and Figure~\ref{fig:ablations-stabilized} archive the \texttt{v1.2.x} 0.3B counterfactual/shuffle ablations (\texttt{cf=0.0} drops abstention from \texttt{100\%} to \AblAFourCfOffAbstain{}, \AblAFourCfDrop{} E2E; disabling re-shuffle on pre-randomized synthetic GUI yields \AblAFourShufOffEtwoE{}, \AblAFourShufOffFlip{} flip) and floor-protected Stage-3C QAT diagnostics (recovering \McpFlooredPsdQatGain{} on PSD and \McpFlooredArQatGain{} on AR+GBNF, with \texttt{no\_kl\_anchor} at \AblNoKlQatNonEsc{} Non-Esc).
+
+\input{tables/tab_ablations}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig6_ablations_stabilized.pdf}
+  \caption{[Archived Legacy \texttt{v1.2.x}] Historical 0.3B GUI counterfactual/shuffle ablations and MCP floor-protected QAT diagnostic on A100-40GB. Subject to Appendix~\ref{app:audit} caveats.}
+  \label{fig:ablations-stabilized}
+\end{figure}
+\FloatBarrier

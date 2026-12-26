@@ -12,6 +12,7 @@ Implements the full PSD training pipeline and supports all 4 mandatory paper abl
 from __future__ import annotations
 
 import copy
+import json
 import math
 import random
 import time
@@ -255,16 +256,47 @@ def _remap_stage2_slot_tags(
     segments: Sequence[Tuple[str, bool]],
     old_to_new: Dict[int, int],
     slot_width: int = 2,
+    item_id_to_new_slot: Optional[Dict[str, int]] = None,
 ) -> List[Tuple[str, bool]]:
     """Remap ``#00``-style slot tags ONLY inside immutable prefix segments (``flag=False``).
 
     Free-text target payloads (``flag=True``) are never modified so literal strings containing
     ``#12``-like substrings (e.g. GUI text inputs) survive dynamic candidate shuffling intact.
-    For multi-call ``<s2>mcp:`` segments, call pairs are re-sorted by their new ascending
-    ``slot_id`` to match inference-time ``build_mcp_slot_specs`` injection order.
+    For multi-call ``<s2>mcp:``, ``<s2>bfcl:``, and ``<s2>bfcl_json:[`` segments, call pairs
+    are re-sorted by their new ascending ``slot_id`` to match inference-time injection order.
     """
     if not segments:
         return []
+    if segments[0][1] is False and segments[0][0].endswith("<s2>bfcl_json:["):
+        if item_id_to_new_slot is not None and len(segments) >= 5 and (len(segments) - 1) % 2 == 0:
+            json_pairs: List[Tuple[int, str, str]] = []
+            valid_json = True
+            for i in range(1, len(segments), 2):
+                pref_txt, pref_flag = segments[i]
+                body_txt, body_flag = segments[i + 1]
+                if pref_flag or not body_flag:
+                    valid_json = False
+                    break
+                pref_core = pref_txt[2:] if pref_txt.startswith("},") else pref_txt
+                try:
+                    parsed_obj = json.loads(pref_core + "null}")
+                    name = str(parsed_obj["name"])
+                except Exception:
+                    valid_json = False
+                    break
+                if name not in item_id_to_new_slot:
+                    valid_json = False
+                    break
+                json_pairs.append((int(item_id_to_new_slot[name]), pref_core, body_txt))
+            if valid_json and len(json_pairs) >= 2:
+                json_pairs.sort(key=lambda x: x[0])
+                rebuilt_json: List[Tuple[str, bool]] = [segments[0]]
+                for idx, (_sid, pref_core, body_txt) in enumerate(json_pairs):
+                    lead = "" if idx == 0 else "},"
+                    rebuilt_json.append((f"{lead}{pref_core}", False))
+                    rebuilt_json.append((body_txt, True))
+                return rebuilt_json
+        return list(segments)
     import re
 
     pat = re.compile(rf"#(\d{{{slot_width}}})")
@@ -354,8 +386,16 @@ def encode_training_sample(
     s2_ids: List[int] = []
     s2_mask: List[int] = []
     if include_stage2 and sample.stage2_segments:
+        item_id_to_new_slot = {
+            str(orig_cands[old_idx].item_id): new_idx for old_idx, new_idx in old_to_new.items()
+        }
         remapped_segs = (
-            _remap_stage2_slot_tags(sample.stage2_segments, old_to_new, slot_width=encoder.slot_width)
+            _remap_stage2_slot_tags(
+                sample.stage2_segments,
+                old_to_new,
+                slot_width=encoder.slot_width,
+                item_id_to_new_slot=item_id_to_new_slot,
+            )
             if shuffle_candidates
             else list(sample.stage2_segments)
         )
@@ -418,24 +458,25 @@ def build_epoch_batches(
     seed: int,
     shuffle_batches: bool = True,
 ) -> List[List[Dict[str, Any]]]:
-    """Encode an epoch with decoupled candidate-order shuffling and batch-order shuffling."""
-    rng = random.Random(seed)
+    """Encode an epoch with strictly independent RNG streams for candidate vs batch shuffling."""
+    rng_cand = random.Random(seed)
+    rng_batch = random.Random(seed + 1_000_003)
     encoded = [
         encode_training_sample(
             encoder,
             s,
             include_stage2=include_stage2,
             shuffle_candidates=shuffle_candidates,
-            rng=rng,
+            rng=rng_cand,
         )
         for s in samples
     ]
     if shuffle_batches:
-        rng.shuffle(encoded)
+        rng_batch.shuffle(encoded)
     encoded.sort(key=lambda x: x["seq_len"])
     batches = [encoded[i : i + batch_size] for i in range(0, len(encoded), batch_size)]
     if shuffle_batches:
-        rng.shuffle(batches)
+        rng_batch.shuffle(batches)
     return batches
 
 

@@ -49,15 +49,22 @@ def permute_sample_candidates(sample: CatalogSample, seed: int) -> CatalogSample
         for new_i, old_i in enumerate(order)
     ]
     new_targets = sorted(old_to_new[s] for s in sample.target_slots if s in old_to_new)
-    remapped_s2 = [
-        (
-            text
-            if flag
-            else _SLOT_TAG_RE.sub(lambda m: f"#{old_to_new.get(int(m.group(1)), int(m.group(1))):02d}", text),
-            flag,
-        )
-        for text, flag in sample.stage2_segments
-    ]
+    if (
+        sample.stage2_segments
+        and sample.stage2_segments[0][1] is False
+        and sample.stage2_segments[0][0].endswith("<s2>bfcl_json:[")
+    ):
+        remapped_s2 = list(sample.stage2_segments)
+    else:
+        remapped_s2 = [
+            (
+                text
+                if flag
+                else _SLOT_TAG_RE.sub(lambda m: f"#{old_to_new.get(int(m.group(1)), int(m.group(1))):02d}", text),
+                flag,
+            )
+            for text, flag in sample.stage2_segments
+        ]
     return CatalogSample(
         sample_id=sample.sample_id,
         candidates=new_cands,

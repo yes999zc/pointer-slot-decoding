@@ -23,6 +23,7 @@ datasets/
 checkpoints/
 build/
 artifacts/
+runs/
 results/*.jsonl
 experiments/**/*.jsonl
 

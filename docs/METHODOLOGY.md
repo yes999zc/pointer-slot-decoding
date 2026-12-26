@@ -1,4 +1,6 @@
-# Pointer-Slot Decoding (PSD): Methodology Specification (v1.2.4)
+# Pointer-Slot Decoding (PSD): Engineering Architecture Specification (v1.3.0)
+
+> **Scope Note (`v1.3.0` Technical Report Edition):** This specification documents the single-KV runtime contract implemented in `src/ptrslot/` (`MNN-Pocket-0.3B` = `302.831M` unique tied parameters; `Qwen3-4B`). For real 4-bit edge bandwidth measurements, clean-room 8-subset Official BFCL v4 failure modes (including why pre-projection unit-RMSNorm and decoupled head/LoRA gradient clipping are required), and post-audit caveats on legacy `v1.2.x` synthetic benchmarks, see `tech_report_en.pdf` and `README.md`.
 
 ## 1. Scope and Problem Formulation
 

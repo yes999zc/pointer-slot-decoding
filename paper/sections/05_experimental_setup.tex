@@ -1,29 +1,59 @@
-\section{Experimental Setup}
+\section{Packed 4-Bit Pure-MLX Runtime and Same-Hardware Bandwidth Reality}
 \label{sec:setup}
 
-We evaluate PSD on four benchmarks at two scales, 0.3B and 4B ($13.3\times$ apart). Benchmarks~\#2--\#4 run on identical NVIDIA A100-SXM4-40GB hardware, including three seeds ($42$, $43$, $44$) for 0.3B MCP, compiled \texttt{xgrammar==0.2.9} micro-benchmarks, and same-GPU A100 and cross-GPU L4 ablations. Benchmark~\#1 and an Apple Silicon 0.3B MCP control use real packed 4-bit Apple MLX, and Benchmark~\#1 also uses a C++ MNN runtime. Appendix~\ref{app:setup} gives the full protocol.
+A primary deliverable of this repository is a standalone, zero-PyTorch packed 4-bit Apple Silicon runtime (\texttt{src/ptrslot/backends/mlx\_runtime.py}, \texttt{scripts/export\_mlx\_4bit.py}, and \texttt{examples/demo\_mlx\_4bit.py}). Because simulated BF16 fake quantization on datacenter GPUs hides real memory-bandwidth trade-offs, we report direct hardware measurements on an Apple M2 Ultra (\texttt{64~GB} unified memory, \texttt{800~GB/s} memory bus, \texttt{torch\_imported = false}).
 
-\subsection{Benchmarks and leakage protocol}
+\subsection{Packed 4-Bit MLX Bundle Footprint and Numerical Parity}
 
-\paragraph{Benchmark \#1: multi-entity home control.}
-To test real packed 4-bit edge execution without exposing private household entities, we import anonymized aggregate metrics, read-only, from an edge home-automation runtime's evaluation suite on MNN-Pocket-0.3B (\HomeRThreeHeadsMb{} FP32 heads). The suite has three parts: the finalized 10-tool \texttt{eval\_120} set (60 unseen virtual homes, 40 anonymized real-home cases, 20 adversarial cases); a provisional 17-tool extended \texttt{eval\_500} set with 10 test modules, which uses a domain-specific pinyin channel; and real 4-bit C++ MNN latency and accuracy traces for the $O(N)$ suffix and $O(1)$ prefix-key architectures. The provisional 17-tool suite misses two internal release thresholds. Safety-refusal phrasing reaches \HomeVThreeQatSafetyAcc{} exact wording with no prompt-injection penetration, and the high-confidence error rate is $0.6\%$ against a limit of $0.5\%$.
+Exporting the verified \texttt{0.3B} reference checkpoint via \texttt{mlx\_lm.convert --quantize --q-bits 4 --q-group-size 64 --q-mode affine} matches PSD's zero-point-aligned affine group-64 quantization grid to $< 10^{-8}$ while keeping \texttt{dual\_heads.safetensors} in exact unquantized FP32. Table~\ref{tab:mlx-footprint} details the exact disk and memory footprint.
 
-\paragraph{Benchmark \#2: near-neighbor multi-server MCP ($K=32$).}
-Motivated by near-neighbor stress in BFCL~\citep{patil2025bfcl}, MCP-Bench~\citep{mcpbench2025}, and MCP-Atlas~\citep{mcpatlas2026}, we build an 18-server synthetic MCP suite with server-name-disjoint splits (12 tools per server; $n_{\text{train}}=2{,}400$, $n_{\text{valid}}=480$, $n_{\text{test}}=600$). Each prompt has $K=32$ tools. The test set has single and parallel 2-tool calls ($n=97$), 25\% length-preserving counterfactual abstentions ($n=150$), and 10\% escalations ($n=60$). Server names are split-disjoint, but tool-family templates are isomorphic across servers, so schema-disjoint generalization is tested on BFCL~v4 instead. All argument values are audited for split-token leakage. Because the escalation slice uses only two synthetic templates, we report overall accuracy ($N=600$) and non-escalation accuracy ($N=540$), which covers all execution and counterfactual abstention cases.
+\begin{table}[!htbp]
+\centering
+\caption{Standalone zero-PyTorch packed 4-bit Apple MLX bundle footprint and local Apple M2 Ultra parity (\texttt{MNN-Pocket-0.3B}, \texttt{302.831M} tied params, \texttt{169.15~MiB} total core bundle; verified with \texttt{sys.modules["torch"] = None}).}
+\label{tab:mlx-footprint}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Artifact / Metric} & \textbf{Format / Scope} & \textbf{Measured Value} \\
+\midrule
+\texttt{model.safetensors} & 197 packed \texttt{uint32} 4-bit + 507 BF16 scales (\texttt{4.502 bpw}) & \texttt{162.60~MiB} (\texttt{3.55}$\times$ vs.\ BF16) \\
+\texttt{dual\_heads.safetensors} & Exact unquantized FP32 (\texttt{509,984} params) & \texttt{1.95~MiB} (\texttt{2.04~MB}) \\
+Tokenizer and metadata & JSON / Jinja & \texttt{4.60~MiB} \\
+\textbf{Total core edge bundle} & \textbf{True packed 4-bit MLX + FP32 heads} & \textbf{\texttt{169.15~MiB}} \\
+\midrule
+Cold model load time & Isolated zero-PyTorch process & \texttt{379.9--440.6~ms} \\
+Peak RSS / MLX Metal (demo) & Standalone interactive demo & \texttt{402.9~MiB} / \texttt{415.7~MiB} \\
+Peak RSS / MLX Metal ($N=600$) & Full $K=32$ evaluation with KV snapshots & \texttt{428.4~MiB} / \texttt{1,166.6~MiB} \\
+Local MPS W4A16 parity ($N=64$) & Route / Tool-ID / E2E parsed agreement & \texttt{98.44\%} / \texttt{98.44\%} / \texttt{96.88\%} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
 
-\paragraph{Benchmark \#3: GUI control ($K=36$).}
-Extending GUI-JEV~\citep{guijev2026} to free-form arguments and chained actions, we build an app-disjoint DOM benchmark over 7 web applications (3 train, 2 valid, and 2 unseen test apps with $n=2{,}400/480/600$ and $K=36$ controls per screen). Screens contain repeated identical-label siblings such as \texttt{[button] Save}, \texttt{Edit}, and \texttt{Delete}. The test set has click-only ($n=147$), free-argument ($n=243$, of which $n=97$ are chained 2-step flows), counterfactual abstention ($n=150$), and synthetic escalation ($n=60$) cases. We again report $N=600$ and $N=540$ accuracy.
+The small E2E discrepancy (\texttt{96.88\%} parsed-call agreement on $N=64$; \texttt{68.83\%} real packed MLX vs.\ \texttt{70.00\%} simulated W4A16 with \texttt{0.00~pp} Tool-ID difference) arises because MLX stores per-group scales and biases in \texttt{bfloat16} rather than \texttt{float32} and uses Metal BF16 reduction order during Stage-2 argument decoding.
 
-\paragraph{Benchmark \#4: Official BFCL~v4.}
-We use unmodified upstream Berkeley BFCL~v4~\citep{patil2025bfcl} with no distractor padding and native $K\in[2,37+]$, over five AST categories (\texttt{multiple}, \texttt{live\_multiple}, \texttt{parallel}, \texttt{parallel\_multiple}, \texttt{irrelevance}). Schema-disjoint splits (\texttt{seed=42}) contain $n_{\text{train}}=\BfclTrainCount{}$, $n_{\text{valid}}=\BfclValidCount{}$, and $n_{\text{test}}=\BfclTestCount{}$, with no schema-fingerprint overlap and no \texttt{bfcl\_category=} oracle leakage in rendered prompts. Offline AST verification with official \texttt{bfcl-eval==2026.3.23} agrees with our checker on all \BfclParityN{} samples (100.00\%).\footnote{Two upstream samples (\texttt{live\_multiple\_862-181-3} and \texttt{live\_multiple\_964-207-0}) contain contradictions between schema and ground truth, so the oracle AST ceiling is $1{,}891/1{,}893 = \BfclOraclePct{}$ for both our checker and the official one.}
+\subsection{Same-Hardware Apple M2 Ultra Break-Even: Why Eager PyTorch Speedups Mislead}
+\label{sec:res-latency}
 
-\subsection{Models, baselines, and protocol}
+To avoid cross-GPU comparisons, \texttt{scripts/bench\_mlx\_ar\_vs\_psd.py} benchmarks \texttt{AR+GBNF} and \texttt{PSD} interleaved per sample on the exact same Apple M2 Ultra chip and identical packed 4-bit \texttt{model.safetensors} inside a single zero-PyTorch process (\texttt{max\_additivity\_err\_ms = 0.0}). Table~\ref{tab:xgrammar-mlx-latency} and Figure~\ref{fig:cal-be}(b) compare the real 4-bit MLX hardware numbers side by side with compiled C++ \texttt{xgrammar==0.2.9} A100 projections.
 
-\paragraph{Backbones and quantization.}
-We use two Qwen3-family scales and add no vocabulary: \texttt{taobao-mnn/\allowbreak MNN-Pocket-0.3B} (303M parameters, $d=896$, \HomeRThreeHeadsMb{} FP32 heads) and \texttt{Qwen/\allowbreak Qwen3-4B} (4.02B parameters, $d=2560$, \FourBHeadsFpMb{} [\FourBHeadsPct{}] FP32 heads). Benchmark~\#1 and the Apple Silicon 0.3B MCP control run real packed 4-bit kernels (Apple MLX and C++ MNN, no PyTorch). All CUDA W4A16 PTQ and QAT entries in Benchmarks~\#2--\#4 use simulated fake quantization in BF16 compute over an exact group-64 affine grid. They measure quantization accuracy and calibration, not INT4 GEMM throughput or VRAM savings.
+\input{tables/tab_xgrammar_and_mlx_latency}
 
-\paragraph{Baselines and QAT protocol.}
-On Benchmarks~\#2--\#4 we compare seven configurations per scale: AR+GBNF (BF16, W4A16 PTQ, and full-parameter W4A16 Self-OPD QAT), Pointer-Only (BF16), and PSD (BF16, PTQ, and full-parameter QAT). Both QAT variants unfreeze all backbone parameters, while BF16 and PTQ models use LoRA ($r=32$, $\alpha=64$). Two QAT protocols appear. The \emph{unfloored} protocol, used for the main 4B MCP, GUI, and BFCL~v4 runs, trains with \texttt{lr=1.5e-5} and $T=1.0$. The \emph{floor-protected} protocol, used for 0.3B MCP (3 seeds), 0.3B GUI, the 0.3B ablations, and the 4B MCP AR+GBNF control, trains for one epoch with \texttt{lr=5e-6} and $T=2.0$, keeps a mid-epoch checkpoint, falls back to the PTQ weights when validation drops below the PTQ floor, and clamps calibration at $t_{\min}\ge 0.5$. On BFCL~v4 the Stage-3B argument budget and the floor-protected Stage-3C settings are aligned between PSD and AR QAT. Appendix~\ref{app:setup} lists all settings.
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig7_calibration_and_breakeven.pdf}
+  \caption{Cross-hardware latency break-even and post-hoc Stage-2 calibration. (a)~On archived 4B BFCL~v4 runs, multiplying Stage-1 confidence by Stage-2 sequence likelihood (\texttt{seq\_prod}) reduces within-PSD ECE by \CalFourBEceDrop{} (\CalFourBNoneEce{} $\to$ \CalFourBSeqProdEce{}), while \texttt{geom\_mean} improves strict $\le 1\%$ tail coverage. (b)~Break-even comparison: eager PyTorch A100 with \texttt{xgrammar 0.2.9} breaks even at \XgrBreakEvenMcp{}--\XgrBreakEvenGui{} saved tokens due to Python per-step dispatch latency ($\sim 55.4$~ms/tok), whereas real packed 4-bit Apple M2 Ultra MLX (\texttt{800~GB/s}, $\sim 4.5$~ms/tok) shifts break-even to roughly 5--6 saved tokens (\MlxFourBitParSpd{} on parallel 2-tool execution, \texttt{0.77}$\times$ on 3-token abstention).}
+  \label{fig:cal-be}
+\end{figure}
 
-\paragraph{Latency and calibration.}
-CUDA latencies come from the same A100 with outer \texttt{torch.cuda.\allowbreak synchronize()}, exact additivity \texttt{e2e == s1 + s2}, and tensor-only \texttt{DynamicCache} cloning. The 3-slice latencies (Table~\ref{tab:latency-3slice}) use a pure-Python token-pool masking reference over \texttt{exec\_matched\_catalog}, \texttt{abstain\_early\_exit}, and \texttt{overall\_natural} slices. Table~\ref{tab:xgrammar-mlx-latency} adds compiled C++ FSM masking (\texttt{xgrammar==0.2.9}) on A100 and a same-hardware Apple M2 Ultra pure-MLX 4-bit comparison of AR+GBNF and PSD. Calibration uses out-of-fold temperature scaling on a 241-point log-spaced grid. The AR+GBNF baseline derives confidence from header-token log-probabilities and has no calibration head, whereas PSD reports Stage-1 (\texttt{none}) and Stage-2 joint (\texttt{geom\_mean}, \texttt{seq\_prod}) confidence.
+Three practical systems conclusions follow directly from Table~\ref{tab:xgrammar-mlx-latency}:
+\begin{enumerate}
+  \item \emph{Stage-2 decode itself is always faster under PSD.} Eliminating 3.0--12.4 autoregressive route and tool-name tokens cuts Stage-2 latency across every slice (\texttt{0.00~ms} vs.\ \texttt{15.57~ms} on abstention; \texttt{58.83~ms} vs.\ \texttt{81.81~ms} on natural traffic; \texttt{181.85~ms} vs.\ \texttt{226.64~ms} on parallel calls) and halves grammar-mask time (\texttt{2.42~ms} vs.\ \texttt{6.70~ms}).
+  \item \emph{Warm Stage-1 suffix length creates a hard end-to-end tax.} Because PSD's \texttt{entity\_first} labeled sentinel suffix averages \texttt{361} tokens compared to AR's \texttt{45} tokens, warm Stage-1 prefill costs an extra \texttt{+24.8~ms} (\texttt{39.5~ms} vs.\ \texttt{14.7~ms}) on M2 Ultra.
+  \item \emph{The real 4-bit break-even is 5--6 saved tokens, not 2 tokens.} On M2 Ultra where 0.3B 4-bit decodes at $\sim 4.5$~ms/token, a 3-token \texttt{ABSTAIN} string in AR (\texttt{30.46~ms}) is actually \emph{faster} than PSD's 0-token exit (\texttt{39.49~ms}, \texttt{0.77}$\times$). Natural traffic is essentially tied (\texttt{96.84~ms} matched PSD vs.\ \texttt{94.99~ms} AR, \texttt{0.98}$\times$; \texttt{84.96~ms} live PSD, \texttt{1.12}$\times$), and PSD pulls cleanly ahead only when skipping long multi-tool headers (\MlxFourBitParSpd{} on parallel 2-tool calls saving \texttt{12.38} tokens). Any benchmark reporting 3$\times$ end-to-end speedups in eager HuggingFace PyTorch is measuring Python loop overhead rather than real edge memory bandwidth.
+\end{enumerate}
+
+\subsection{GGUF and MNN Export Feasibility Notes}
+
+Full export notes are maintained in \texttt{docs/EDGE\_FORMATS\_REPORT.md}. Standard GGUF runners (\texttt{llama-cli}, Ollama, LM Studio) cannot mount external \texttt{dual\_heads.safetensors} without a custom C++ harness, and \texttt{Q4\_K\_M} diverges from PSD's affine group-64 grid. Alibaba's \texttt{MNN-LLM} matches the group-64 asymmetric quantization grid closely (\texttt{--quant\_bit 4 --quant\_block 64 --asymmetric}), but requires building \texttt{MNNConvert} from source and writing a custom C++ \texttt{MNN::Transformer::Llm} dual-head wrapper; untested third-party binaries are intentionally not shipped.
+\FloatBarrier

@@ -27,38 +27,37 @@
 \renewcommand{\textfraction}{0.08}
 \renewcommand{\floatpagefraction}{0.72}
 
-% Numeric macros generated from the experiment JSONs
+% Numeric macros generated deterministically from archived experiment JSONs
 \input{tables/generated_macros}
 
-\title{Pointer-Then-Slot: Bridging Decision Models and Constrained Decoding via Single-KV Causal Execution}
+\title{Pointer-Slot Decoding (PSD): An Engineering Technical Report on\\
+Single-KV Tool Routing, Constrained Argument Decoding, and\\
+Packed 4-Bit Edge Inference}
 
 \author{
   CONG ZHANG \\
   Independent Researcher \\
   \texttt{bakeyzhang.dev} \quad|\quad \texttt{zhangcong1985@gmail.com} \\
-  \small\texttt{https://github.com/yes999zc/pointer-slot-decoding} \quad|\quad \texttt{https://psd.bakeyzhang.dev}
+  \small\url{https://github.com/yes999zc/pointer-slot-decoding} \\
+  \small\url{https://psd.bakeyzhang.dev}
 }
 
-\date{December 2026 (v1.2.4)}
+\date{December 2026 (Technical Report v1.3.0)}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-LLM agents must ground a user request to exact tools, devices, or UI controls in a changing catalog and then emit valid arguments. Prefill-only decision models (e.g., Gemini Decision~2, Kev, Clef, GUI-JEV) score the options in one pass with no decoded tokens, but they cannot write free-form JSON arguments or multi-target chains. Autoregressive constrained decoding (e.g., XGrammar) guarantees syntax, but on small models it suffers near-neighbor confusion, catalog-order instability, and a $3\times$ rise in hallucination under 4-bit quantization (\RTwoArBfHalluc{} $\to$ \RTwoArFourBitHalluc{} at 0.3B).
+This document is an open-source engineering technical report and postmortem for Pointer-Slot Decoding (PSD), superseding the earlier \texttt{v1.2.4} manuscript framing. We explicitly position PSD as a practical systems architecture rather than a theoretical contribution or state-of-the-art benchmark claim. PSD combines three established mechanisms inside one unmodified causal language model and one shared KV cache: a small FP32 pointer-and-routing head (\HomeRThreeHeadsMb{} at 0.3B; \FourBHeadsFpMb{} at 4B) that scores catalog options and exits with zero decoded tokens on abstention, executor-pinned slot prefixes injected into the same cache, and short grammar-constrained argument decoding.
 
-We present Pointer-Slot Decoding (PSD), which runs both stages on one standard causal backbone and one KV cache, with no custom attention masks and no vocabulary expansion. A small FP32 pointer head (\HomeRThreeHeadsMb{} at 0.3B) selects catalog slots over a cached prefix and exits with zero decoded tokens when the request should be abstained or escalated. Otherwise the chosen slot IDs are pinned inside the same cache and only the short, grammar-constrained arguments are decoded.
-
-We evaluate on four benchmarks at 0.3B and 4B, including real 4-bit Apple MLX and C++ MNN runtimes. On 0.3B MCP, PSD matches the AR+GBNF baseline in 3-seed mean end-to-end accuracy (\SeedThreePsdQatEtwoE{} vs.\ \SeedThreeArQatEtwoE{}), although AR is ahead on the paired McNemar test pooled over two seeds ($p=\SeedThreeMcNemarP{}$). PSD improves abstention (\SeedThreePsdQatAbs{} vs.\ \SeedThreeArQatAbs{}) and cuts permutation flips by \SeedThreeFlipRatio{}. At 4B, PSD reaches \McpFourBPsdQatEtwoE{} against \McpFourBArFlooredQatEtwoE{} for the strongest AR baseline (not significant, $p=\McpFourBPsdQatVsFlooredP{}$) with \McpFourBPsdQatVsFlooredFlipRatio{} fewer flips, but lower argument exact match. On official BFCL~v4 at 4B, PSD is \VTwelveBfclFourBGapFourEpBf{} / \VTwelveBfclFourBGapFourEpPtq{} below the BF16 / PTQ AR+GBNF baselines, which we attribute to small catalogs and our compact argument syntax. Two limits stand out: with $O(1)$ prefix keys, multi-device commands collapse through Cartesian-product errors, and the released 0.3B reference weights were trained on templated English requests only.
+The main body focuses on three verified engineering deliverables and lessons. First, we document the single-KV implementation and our standalone zero-PyTorch packed 4-bit Apple MLX runtime (\texttt{169.15~MiB} disk footprint, \texttt{402.9--428.4~MiB} RSS, \texttt{96.88\%} agreement with PyTorch simulated W4A16). Second, same-hardware Apple M2 Ultra (\texttt{800~GB/s}) 4-bit measurements show why eager PyTorch GPU speedups (\texttt{3.17}$\times$) do not transfer directly to high-bandwidth edge runtimes: PSD's query-conditioned suffix adds \texttt{+24.8~ms} to warm prefill, shifting true 4-bit break-even to roughly 5--6 saved tokens (\MlxFourBitParSpd{} on parallel 2-tool calls versus \texttt{0.77}$\times$ on 3-token abstention). Third, we report an engineering postmortem from a clean-room 8-subset Official BFCL~v4 run on \texttt{MNN-Pocket-0.3B} (\texttt{302.831M} unique tied parameters, \texttt{xgrammar==0.2.9}, symmetric \texttt{tie\_eps=1e-6}). While PSD improved abstention (\texttt{89.1\%} vs.\ \texttt{81.2\%}) and reduced generated tokens (\texttt{23.6} vs.\ \texttt{38.7}), it trailed symmetric AR+GBNF on positive AST accuracy (\texttt{28.6\%} vs.\ \texttt{41.1\%}) and collapsed to \texttt{2.3\%} Stage-1 tool exactness on zero-shot \texttt{K=32} prompts. Diagnostic inspection traced these failures to four concrete engineering causes: pre-projection unnormalized hidden states producing \texttt{grad\_norm=90.0} that starved Stage-2 LoRA under shared clipping, zero-shot catalog-size mismatch under 0.3B representation anisotropy, eager versus packed bandwidth mismatch, and arbitrary-precision integer overflow in AST evaluators under 4-bit GBNF. Finally, Appendix~\ref{app:audit} archives the legacy \texttt{v1.2.x} synthetic MCP, GUI, and 5-subset BFCL tables together with a transparent post-audit disclosure of benchmark shortcuts and protocol asymmetries found after \texttt{v1.2.4}, explaining why those archived runs should not be cited as academic SOTA claims.
 \end{abstract}
 
 \input{sections/01_introduction}
 \input{sections/02_related_work}
-\input{sections/03_diagnosis}
 \input{sections/04_method}
 \input{sections/05_experimental_setup}
 \input{sections/06_results}
-\input{sections/07_ablations}
 \input{sections/08_limitations_conclusion}
 
 \IfFileExists{references.bib}{%
@@ -69,6 +68,8 @@ We evaluate on four benchmarks at 0.3B and 4B, including real 4-bit Apple MLX an
 }
 
 \appendix
+\input{sections/03_diagnosis}
+\input{sections/07_ablations}
 \input{sections/A_appendix}
 
 \end{document}

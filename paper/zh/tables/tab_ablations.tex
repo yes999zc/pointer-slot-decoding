@@ -1,6 +1,6 @@
 \begin{table*}[!htbp]
 \centering
-\caption{0.3B 消融实验（反事实与打乱 $2\times 2$ 矩阵、同卡 A100 与跨卡 L4 组件及训练消融）与保底保护 QAT 诊断（统一采用 \texttt{margin\_mode=boundary}）。子表~A 为 GUI（$K=36$，BF16）上的 $2\times 2$ 反事实与打乱矩阵。子表~B 为 0.3B MCP（$K=32$）在 A100（\texttt{sm\_80}）与 L4（\texttt{sm\_89}）上的架构和阶段~3 训练消融；\texttt{freeze\_stage1} 在两张显卡上均一致下降，而 0.3B BF16 单种子方差较大（$\pm 7.5$~pp，见表~\ref{tab:3seed-mcp}），因此单种子的边界间隔、RMSNorm 与 KL 锚定差值不能单独作为单调增益依据。子表~C 为 0.3B MCP 上阶段~3C 防过拟合协议的前后对照。}
+\caption{0.3B 消融实验（反事实与打乱 $2\times 2$ 矩阵、同卡 A100 与跨卡 L4 组件及训练消融）与保底保护 QAT 诊断（统一采用 边界间隔）。子表~A 为 GUI（$K=36$，BF16）上的 $2\times 2$ 反事实与打乱矩阵。子表~B 为 0.3B MCP（$K=32$）在 A100（\texttt{sm\_80}）与 L4（\texttt{sm\_89}）上的架构和阶段~3 训练消融；\texttt{freeze\_stage1} 在两张显卡上均一致下降，而 0.3B BF16 单种子方差较大（$\pm 7.5$~pp，见表~\ref{tab:3seed-mcp}），因此单种子的边界间隔、RMSNorm 与 KL 锚定差值不能单独作为单调增益依据。子表~C 为 0.3B MCP 上阶段~3C 防过拟合协议的前后对照。}
 \label{tab:ablations}
 \vspace{4pt}
 \resizebox{\textwidth}{!}{%

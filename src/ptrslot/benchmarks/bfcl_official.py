@@ -30,6 +30,7 @@ Key capabilities (with ZERO model backbone or external head architecture changes
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import random
@@ -61,6 +62,52 @@ BFCL_OFFICIAL_HF_BASE_URL = (
 )
 BFCL_OFFICIAL_HF_VERIFIED_REVISION = "61fc0608cfd831fcfbbaa676ebdfef0ed963eeda"
 
+# Pinned SHA-256 digests for the canonical Official BFCL v4 snapshot (N=1,893: 1177/240/476)
+BFCL_V4_PINNED_SHA256: Dict[str, str] = {
+    "BFCL_v4_irrelevance.json": "2b6ed4c2e992cdcf5f1678a701851f944bef7550ee026ed1ddb89efed5be01a6",
+    "BFCL_v4_live_multiple.json": "fd8ccfad4d911420d0e3341dbe2fff77d1d341da934248b9bb2bda24ab3a10c8",
+    "BFCL_v4_multiple.json": "aef168155ebd74b7ac2401198b201343bc7d16d7a3d7e0d4e6d8ee82c6969b2a",
+    "BFCL_v4_parallel.json": "19f51a82eff42e5d62541aa500115a056eb78f437c2ba1f10415fd7c8e5dda84",
+    "BFCL_v4_parallel_multiple.json": "8863ea8433239f55c5f016154cf0830853c89f693c6ea270396a2fa121960579",
+    "possible_answer/BFCL_v4_live_multiple.json": "97e90d59c5bd76c55a2920ce93e5566e9046307d3f558578f085f9d3a56c3084",
+    "possible_answer/BFCL_v4_multiple.json": "244e00ce9395df948bcafc7bee64e8f9c87ef70887587d83cae45b13699f3047",
+    "possible_answer/BFCL_v4_parallel.json": "8a6aa19c1adddc6a5a2f7e40f9dbf30cc7e95815e7b830c90589ab318229e0f0",
+    "possible_answer/BFCL_v4_parallel_multiple.json": "5ebf24f458c1f16300c05505d83d6f0a1b68b79be273a033febd0d4f840507e3",
+}
+BFCL_V4_CANONICAL_SPLIT_COUNTS: Tuple[int, int, int] = (1177, 240, 476)
+
+
+def verify_bfcl_official_sha256(
+    data_dir: Path | str,
+    *,
+    expected_digests: Mapping[str, str] = BFCL_V4_PINNED_SHA256,
+) -> Dict[str, Any]:
+    """Verify local Official BFCL v4 JSON files against pinned SHA-256 digests."""
+    base = Path(data_dir)
+    mismatches: List[Dict[str, str]] = []
+    missing: List[str] = []
+    checked = 0
+    for rel, expected in expected_digests.items():
+        fpath = base / rel
+        if not fpath.is_file():
+            missing.append(rel)
+            continue
+        h = hashlib.sha256()
+        with fpath.open("rb") as fh:
+            for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+                h.update(chunk)
+        actual = h.hexdigest()
+        checked += 1
+        if actual != expected:
+            mismatches.append({"file": rel, "expected": expected, "actual": actual})
+    return {
+        "passed": (len(missing) == 0 and len(mismatches) == 0 and checked == len(expected_digests)),
+        "checked": checked,
+        "expected_total": len(expected_digests),
+        "missing": missing,
+        "mismatches": mismatches,
+    }
+
 BFCL_OFFICIAL_DEFAULT_CATEGORIES: Tuple[str, ...] = (
     "multiple",
     "live_multiple",
@@ -84,7 +131,9 @@ BFCL_ROUTE_TO_IDX: Dict[str, int] = {name: i for i, name in enumerate(BFCL_ROUTE
 BFCL_ACTION_LABELS: Tuple[str, ...] = ("none", "single", "parallel_same", "parallel_multi")
 BFCL_ACTION_TO_IDX: Dict[str, int] = {name: i for i, name in enumerate(BFCL_ACTION_LABELS)}
 
+BFCLSyntaxMode = Literal["compact_slot", "standard_json"]
 BFCL_STAGE2_HEADER = "\n<s2>bfcl:"
+BFCL_STAGE2_JSON_HEADER = "\n<s2>bfcl_json:["
 BFCL_SYSTEM_HEADER = (
     "Function Calling Catalog. Select 0..N exact tool slots for the user request; "
     "abstain (NONE) if no provided function can fulfill the request."
@@ -476,21 +525,54 @@ def serialize_bfcl_stage2_segments(
     calls: Sequence[Tuple[int, Mapping[str, Any]]],
     *,
     slot_width: int = 2,
+    candidates: Optional[Sequence[Candidate]] = None,
+    syntax_mode: BFCLSyntaxMode = "compact_slot",
 ) -> List[Tuple[str, bool]]:
     """Serialize target ``(slot_id, arguments_dict)`` calls into Stage 2 ``(text, train_loss)`` segments.
 
-    Groups invocations by ``slot_id`` sorted ascending:
-      - Single invocation on slot ``s``:   ``#05=`` (immutable, loss=False) + ``{"city":"NYC"}`` (loss=True)
-      - Repeated invocations on slot ``s``: ``#05=`` (immutable, loss=False) + ``[{"city":"NYC"},{"city":"LA"}]`` (loss=True)
-      - Multi-slot parallel calls: separated by ``;`` (e.g. ``#02={...};#05=[{...},{...}];#11={...}``)
+    Supports two Stage-2 syntax modes:
+      - ``"compact_slot"`` (default):
+          - Single invocation on slot ``s``:   ``#05=`` (loss=False) + ``{"city":"NYC"}`` (loss=True)
+          - Repeated invocations on slot ``s``: ``#05=`` (loss=False) + ``[{"city":"NYC"},{"city":"LA"}]`` (loss=True)
+          - Multi-slot parallel calls: separated by ``;``
+      - ``"standard_json"`` (syntax ablation):
+          - Uses immutable Stage-1-grounded JSON tool-call framing keyed by canonical ``item_id``:
+            ``\\n<s2>bfcl_json:[`` + ``{"name":"<item_id>","arguments":`` (loss=False) +
+            JSON argument object or repeated-call array (loss=True), separated by ``},``.
     """
     if not calls:
         return []
+    if syntax_mode not in ("compact_slot", "standard_json"):
+        raise ValueError(f"Unsupported syntax_mode={syntax_mode!r}; expected 'compact_slot' or 'standard_json'")
+
     grouped: Dict[int, List[Dict[str, Any]]] = defaultdict(list)
     for slot_id, args_dict in calls:
         grouped[int(slot_id)].append(dict(args_dict))
 
-    segs: List[Tuple[str, bool]] = [(BFCL_STAGE2_HEADER, False)]
+    if syntax_mode == "standard_json":
+        if candidates is None:
+            raise ValueError("candidates must be provided when syntax_mode='standard_json'")
+        # Align multi-call ordering identically with compact_slot (ascending slot_id)
+        # so syntax ablation isolates Stage-2 prefix framing without a call-order confound.
+        ordered_slots = sorted(grouped.keys())
+        segs: List[Tuple[str, bool]] = [(BFCL_STAGE2_JSON_HEADER, False)]
+        for idx, slot_id in enumerate(ordered_slots):
+            if not (0 <= slot_id < len(candidates)):
+                raise IndexError(f"slot_id={slot_id} out of bounds for {len(candidates)} candidates")
+            item_id = str(candidates[slot_id].item_id)
+            args_list = grouped[slot_id]
+            lead = "" if idx == 0 else "},"
+            name_json = json.dumps(item_id, ensure_ascii=False)
+            body = (
+                json.dumps(args_list[0], ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+                if len(args_list) == 1
+                else json.dumps(args_list, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+            )
+            segs.append((f'{lead}{{"name":{name_json},"arguments":', False))
+            segs.append((body, True))
+        return segs
+
+    segs = [(BFCL_STAGE2_HEADER, False)]
     for idx, slot_id in enumerate(sorted(grouped.keys())):
         sep = "" if idx == 0 else ";"
         args_list = grouped[slot_id]
@@ -523,11 +605,32 @@ def build_bfcl_slot_specs(
     max_steps: int = 256,
     slot_width: int = 2,
     allow_repeated: bool = True,
+    syntax_mode: BFCLSyntaxMode = "compact_slot",
 ) -> Tuple[str, List[SlotDecodeSpec]]:
     """Build ``(header_prefix, slot_specs)`` for ``SingleKVSlotDecoder.decode_slots`` on official BFCL."""
+    if syntax_mode not in ("compact_slot", "standard_json"):
+        raise ValueError(f"Unsupported syntax_mode={syntax_mode!r}; expected 'compact_slot' or 'standard_json'")
     specs: List[SlotDecodeSpec] = []
-    ordered_slots = sorted({int(s) for s in selected_slots if 0 <= int(s) < len(candidates)})
-    for idx, slot_id in enumerate(ordered_slots):
+    valid_slots = sorted({int(s) for s in selected_slots if 0 <= int(s) < len(candidates)})
+
+    if syntax_mode == "standard_json":
+        # Identical ascending slot_id order as compact_slot to isolate Stage-2 prefix syntax
+        for idx, slot_id in enumerate(valid_slots):
+            lead = "" if idx == 0 else "},"
+            name_json = json.dumps(str(candidates[slot_id].item_id), ensure_ascii=False)
+            prefix = f'{lead}{{"name":{name_json},"arguments":'
+            grammar = build_bfcl_slot_grammar(candidates[slot_id], allow_repeated=allow_repeated)
+            specs.append(
+                SlotDecodeSpec(
+                    slot_id=slot_id,
+                    prefix=prefix,
+                    grammar=grammar,
+                    max_steps=int(max_steps),
+                )
+            )
+        return BFCL_STAGE2_JSON_HEADER, specs
+
+    for idx, slot_id in enumerate(valid_slots):
         sep = "" if idx == 0 else ";"
         prefix = f"{sep}#{slot_id:0{slot_width}d}="
         grammar = build_bfcl_slot_grammar(candidates[slot_id], allow_repeated=allow_repeated)
@@ -590,26 +693,103 @@ def _split_bfcl_top_level_segments(body: str) -> List[str]:
     return parts
 
 
+def _parse_bfcl_standard_json_payload(
+    raw: str,
+    candidates: Sequence[Candidate],
+) -> Dict[str, Any]:
+    """Parse ``standard_json`` Stage-2 payload (either closed or open-ended after last ``arguments`` value)."""
+    if not raw or raw == "[":
+        return {"calls": [], "valid_syntax": False, "hallucinated_ids": [], "by_slot": {}}
+
+    parsed_items: Any = None
+    for suffix in ("", "}]", "]", "}"):
+        try:
+            cand_obj = json.loads(raw + suffix)
+            parsed_items = cand_obj
+            break
+        except Exception:
+            continue
+
+    if isinstance(parsed_items, dict):
+        entry_list: Optional[List[Any]] = [parsed_items]
+    elif isinstance(parsed_items, list):
+        entry_list = parsed_items
+    else:
+        entry_list = None
+
+    if not entry_list:
+        return {"calls": [], "valid_syntax": False, "hallucinated_ids": [], "by_slot": {}}
+
+    id_to_slot: Dict[str, int] = {str(c.item_id): int(c.slot_id) for c in candidates}
+    calls: List[Dict[str, Any]] = []
+    hallucinated: List[str] = []
+    by_slot: Dict[int, List[Dict[str, Any]]] = defaultdict(list)
+    valid_syntax = True
+
+    for item in entry_list:
+        if not isinstance(item, Mapping) or "name" not in item or "arguments" not in item:
+            valid_syntax = False
+            continue
+        item_id = str(item["name"])
+        raw_args = item["arguments"]
+        if isinstance(raw_args, dict):
+            arg_dicts = [raw_args]
+        elif isinstance(raw_args, list) and len(raw_args) >= 1 and all(isinstance(x, dict) for x in raw_args):
+            arg_dicts = list(raw_args)
+        else:
+            valid_syntax = False
+            continue
+
+        if item_id in id_to_slot:
+            slot_id = id_to_slot[item_id]
+        else:
+            slot_id = -1
+            hallucinated.append(item_id)
+
+        for ad in arg_dicts:
+            calls.append({"slot_id": slot_id, "item_id": item_id, "arguments": ad})
+            if slot_id >= 0:
+                by_slot[slot_id].append(ad)
+
+    return {
+        "calls": calls,
+        "valid_syntax": valid_syntax and len(calls) > 0,
+        "hallucinated_ids": hallucinated,
+        "by_slot": dict(by_slot),
+    }
+
+
 def parse_bfcl_stage2(
     text: str,
     candidates: Sequence[Candidate],
 ) -> Dict[str, Any]:
-    """Parse Stage 2 official-BFCL slot output into flat tool calls (expanding repeated-call arrays).
+    """Parse Stage 2 official-BFCL output into flat tool calls (expanding repeated-call arrays).
 
-    Handles both single invocations (``#05={"city":"NYC"}``) and repeated same-slot
-    invocations (``#05=[{"city":"NYC"},{"city":"LA"}]``), as well as 3–4+ parallel slots.
+    Supports both ``compact_slot`` (``<s2>bfcl:#05={"city":"NYC"}`` / ``#05=[...]``) and
+    ``standard_json`` (``<s2>bfcl_json:[{"name":"...","arguments":{...}}``).
     """
     raw = str(text or "").strip()
-    for hdr in ("<s2>bfcl:", "<s2>mcp:"):
-        if raw.startswith(hdr):
-            raw = raw[len(hdr) :].strip()
-            break
-        if hdr in raw:
-            raw = raw.split(hdr, 1)[1].strip()
-            break
+    is_standard_json = False
+    if raw.startswith("<s2>bfcl_json:"):
+        raw = raw[len("<s2>bfcl_json:") :].strip()
+        is_standard_json = True
+    elif "<s2>bfcl_json:" in raw:
+        raw = raw.split("<s2>bfcl_json:", 1)[1].strip()
+        is_standard_json = True
+    else:
+        for hdr in ("<s2>bfcl:", "<s2>mcp:"):
+            if raw.startswith(hdr):
+                raw = raw[len(hdr) :].strip()
+                break
+            if hdr in raw:
+                raw = raw.split(hdr, 1)[1].strip()
+                break
 
     if not raw:
         return {"calls": [], "valid_syntax": True, "hallucinated_ids": [], "by_slot": {}}
+
+    if is_standard_json or raw.startswith('[{"name"') or raw.startswith('{"name"'):
+        return _parse_bfcl_standard_json_payload(raw, candidates)
 
     segments = _split_bfcl_top_level_segments(raw)
     calls: List[Dict[str, Any]] = []
@@ -704,6 +884,7 @@ def load_bfcl_official_subsets(
     max_per_category: Optional[int] = None,
     auto_download: bool = False,
     proxy: Optional[str] = None,
+    syntax_mode: BFCLSyntaxMode = "compact_slot",
 ) -> Dict[str, List[CatalogSample]]:
     """Load official BFCL subsets into domain-agnostic ``CatalogSample`` lists per category.
 
@@ -814,7 +995,11 @@ def load_bfcl_official_subsets(
                     action_idx = BFCL_ACTION_TO_IDX["parallel_same"]
                 else:
                     action_idx = BFCL_ACTION_TO_IDX["parallel_multi"]
-                s2_segs = serialize_bfcl_stage2_segments(matched_calls)
+                s2_segs = serialize_bfcl_stage2_segments(
+                    matched_calls,
+                    candidates=cands,
+                    syntax_mode=syntax_mode,
+                )
                 gold_calls_meta = [
                     {"item_id": fname, "slot_id": id_to_slot[fname], "arguments": args}
                     for fname, args in canon_calls
@@ -840,6 +1025,7 @@ def load_bfcl_official_subsets(
                         "benchmark": "bfcl_official",
                         "bfcl_version": detected_ver,
                         "bfcl_category": cat_norm,
+                        "bfcl_syntax_mode": syntax_mode,
                         "native_k": len(raw_funcs),
                         "catalog_k": len(cands),
                         "padded": bool(pad_distractors and len(cands) > len(raw_funcs)),
@@ -1303,6 +1489,8 @@ __all__ = [
     "BFCL_ACTION_LABELS",
     "BFCL_ACTION_TO_IDX",
     "BFCL_STAGE2_HEADER",
+    "BFCL_STAGE2_JSON_HEADER",
+    "BFCLSyntaxMode",
     "BFCL_SYSTEM_HEADER",
     "bfcl_category_filename",
     "canonical_schema_fingerprint",

@@ -23,6 +23,7 @@ import math
 import random
 import time
 from collections import defaultdict
+from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple
 
 import torch
@@ -518,6 +519,7 @@ def train_ar_gbnf_lora(
     train_cfg: PSDTrainConfig,
     device: torch.device,
     epochs_override: Optional[int] = None,
+    save_adapter_dir: Optional[Path | str] = None,
 ) -> Tuple[nn.Module, Dict[str, Any]]:
     """Train compute-matched LoRA AR+GBNF baseline (decoupled batch shuffle, no-decay 1D/bias, exact tail accum)."""
     t0 = time.perf_counter()
@@ -650,6 +652,10 @@ def train_ar_gbnf_lora(
 
     if best_lora_state is not None:
         peft_model.load_state_dict(best_lora_state, strict=False)
+    if save_adapter_dir is not None:
+        adapter_path = Path(save_adapter_dir)
+        adapter_path.mkdir(parents=True, exist_ok=True)
+        peft_model.save_pretrained(adapter_path)
     if train_cfg.gradient_checkpointing:
         _set_gradient_checkpointing(peft_model, False)
     fused_ar = peft_model.merge_and_unload()
@@ -803,7 +809,14 @@ def train_ar_gbnf_qat_w4a16(
         student_model, valid_batches, pad_id=pad_id, device=device, use_amp=use_amp, amp_dtype=amp_dtype
     )
 
-    enable_gc = bool(train_cfg.gradient_checkpointing) or (resolved_mode == "bf16_sr_full" and device.type == "cuda")
+    high_vram_cuda = (
+        device.type == "cuda"
+        and torch.cuda.is_available()
+        and float(torch.cuda.get_device_properties(device).total_memory) >= 75.0 * (1024**3)
+    )
+    enable_gc = bool(train_cfg.gradient_checkpointing) or (
+        resolved_mode == "bf16_sr_full" and device.type == "cuda" and not high_vram_cuda
+    )
     if enable_gc:
         _set_gradient_checkpointing(student_model, True)
 

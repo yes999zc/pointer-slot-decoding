@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-title: "Pointer-Slot Decoding (PSD)"
-message: "If you use this software, benchmark suite, or methodology in your research, please cite it using the metadata below."
+title: "Pointer-Slot Decoding (PSD): Engineering Technical Report"
+message: "If you use this software, packed 4-bit MLX runtime, or engineering postmortem in your work, please cite it as a technical report using the metadata below."
 type: software
 authors:
   - given-names: "Cong"
@@ -8,42 +8,38 @@ authors:
     affiliation: "Independent Researcher"
     email: "zhangcong1985@gmail.com"
 repository-code: "https://github.com/yes999zc/pointer-slot-decoding"
-url: "https://github.com/yes999zc/pointer-slot-decoding"
+url: "https://psd.bakeyzhang.dev"
 abstract: >-
-  Pointer-Slot Decoding (PSD) is a unified single-backbone, single-KV structured
-  execution architecture that bridges prefill-only decision models and
-  grammar-constrained autoregressive decoding using standard causal
-  self-attention, zero custom 2D masks, and zero vocabulary expansion. The
-  repository includes same-GPU A100/L4 ablations, a 3-seed 0.3B MCP variance
-  study, a matched 4B AR QAT control, budget-aligned 0.3B and 4B Official BFCL v4
-  sweeps, compiled C++ XGrammar latency controls, Stage-2 sequence-likelihood
-  calibration, and a standalone pure-MLX packed 4-bit edge runtime (169.15 MiB
-  bundle, no PyTorch dependency). Version 1.2.4 aligns mathematical notation,
-  adds localized Chinese table assets, and updates repository documentation; all
-  reported experimental numbers are unchanged.
+  Open-source engineering technical report and postmortem for Pointer-Slot Decoding (PSD),
+  a single-backbone, single-KV prototype combining a lightweight FP32 pointer-and-route head
+  with executor-pinned grammar-constrained argument decoding. Version 1.3.0 reframes the
+  repository explicitly as an engineering technical report rather than a theoretical or
+  academic SOTA claim. It documents the single-KV implementation, a standalone zero-PyTorch
+  packed 4-bit Apple MLX runtime (169.15 MiB bundle) with interleaved same-hardware Apple M2
+  Ultra bandwidth measurements (5-6 saved-token break-even), a clean-room 8-subset Official
+  BFCL v4 forensic postmortem exposing four concrete engineering failure modes, and a
+  transparent archival disclosure of shortcut defects found in legacy v1.2.x synthetic runs.
 keywords:
   - pointer-slot decoding
-  - structured execution
+  - technical report
   - constrained decoding
-  - quantization-aware training
   - tool calling
-  - LLM agents
-  - calibration
-  - edge inference
   - apple mlx
+  - 4-bit edge inference
+  - engineering postmortem
 license: Apache-2.0
-version: "1.2.4"
+version: "1.3.0"
 identifiers:
   - type: doi
     value: "10.5281/zenodo.25436807"
     description: "Concept DOI (always resolves to latest version)"
   - type: doi
     value: "10.5281/zenodo.25436808"
-    description: "Version v1.1.0 DOI"
-date-released: "2026-12-23"
+    description: "Legacy version v1.1.0 DOI"
+date-released: "2026-12-27"
 preferred-citation:
-  type: article
-  title: "Pointer-Then-Slot: Bridging Decision Models and Constrained Decoding via Single-KV Causal Execution"
+  type: report
+  title: "Pointer-Slot Decoding (PSD): An Engineering Technical Report on Single-KV Tool Routing, Constrained Argument Decoding, and Packed 4-Bit Edge Inference"
   authors:
     - given-names: "Cong"
       family-names: "Zhang"

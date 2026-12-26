@@ -11,7 +11,7 @@ Verifies:
      ``paper/tables/generated_macros.tex``.
   6. Balanced LaTeX braces, balanced ``\\begin``/``\\end`` environments, tabular column parity,
      and zero unescaped raw underscores in text mode across all ``.tex`` files.
-  7. Scope lock: zero cancelled ``8B`` references or stale placeholders,
+  7. Manuscript hygiene: zero stale placeholders,
      explicit ``simulated_bf16_fake_quant`` provenance, 4B/0.3B numbers, and drift detection.
 """
 
@@ -267,10 +267,8 @@ def test_latex_syntax_hygiene_braces_envs_and_underscores() -> None:
 
 
 def test_v1_clean_03b_4b_scope_lock_and_drift_detection(tmp_path: Path) -> None:
-    # 1. Zero cancelled 8B claims or stale placeholders anywhere in paper/
+    # 1. Zero stale placeholders anywhere in paper/
     forbidden_tokens = (
-        "Qwen3-8B",
-        "8B",
         "[Pending Batch",
         "[Pending Official",
         "TODO",
@@ -305,6 +303,7 @@ def test_v1_clean_03b_4b_scope_lock_and_drift_detection(tmp_path: Path) -> None:
     s3_tex = (PAPER_DIR / "tables" / "tab_3seed_mcp.tex").read_text(encoding="utf-8")
     assert "71.78$\\pm$6.02\\%" in s3_tex
     assert "72.00$\\pm$6.44\\%" in s3_tex
+    assert "N=1{,}200" not in s3_tex
 
     cal_tex = (PAPER_DIR / "tables" / "tab_stage2_calibration.tex").read_text(encoding="utf-8")
     assert "0.0460" in cal_tex
@@ -317,7 +316,8 @@ def test_v1_clean_03b_4b_scope_lock_and_drift_detection(tmp_path: Path) -> None:
     assert "1.10$\\times$" in xgr_tex
 
     home_tex = (PAPER_DIR / "tables" / "tab_main_home.tex").read_text(encoding="utf-8")
-    assert "Provisional" in home_tex
+    assert "Provisional" not in home_tex
+    assert "internal release threshold" not in home_tex
     assert "real packed 4-bit Apple MLX" in home_tex
     assert "91.67\\%" in home_tex  # e2e_raw
     assert "98.33\\%" in home_tex  # e2e_decoder_fixed

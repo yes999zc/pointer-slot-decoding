@@ -1,14 +1,31 @@
-\section{Empirical Diagnosis: Quantization Asymmetry and Prefix Collapse}
+\section{Post-Audit Integrity Disclosure and Legacy \texttt{v1.2.x} Archive Scope}
+\label{app:audit}
 \label{sec:diagnosis}
 
-To motivate the two-stage design, we first summarize a controlled diagnosis on Benchmark~\#1 (\texttt{eval\_120}: 60 unseen virtual homes, 40 anonymized real-home test cases, and 20 adversarial cases across 10 tools, with no train/test overlap). All models run on packed 4-bit Apple MLX weights. Table~\ref{tab:diagnosis-r2} gives the measurements, and Figure~\ref{fig:diagnosis} (Appendix~\ref{app:results}) plots them.
+\paragraph{Post-audit disclosure.}
+Releases \texttt{v1.1.0} through \texttt{v1.2.4} evaluated PSD on synthetic server-disjoint MCP, synthetic GUI DOM, private smart-home aggregates, and a 5-subset slice of Official BFCL~v4. Subsequent independent and automated integrity audits uncovered four methodological defects in those legacy benchmark scripts:
+\begin{enumerate}
+  \item \emph{Blind catalog shortcuts in legacy \texttt{bfcl\_mcp.py} and \texttt{gui\_control.py}:} Synthetic templates and catalog structure allowed blind metadata classifiers to reach 99.44\%--100\% accuracy and a 20-line regular expression to solve tool selection cleanly.
+  \item \emph{Single-tool abstention shortcut in legacy 5-subset \texttt{bfcl\_official.py}:} Omitting \texttt{simple} and \texttt{live\_simple} left $K=1$ samples concentrated in \texttt{irrelevance}, yielding a 99.16\% blind $K=1$ + length shortcut.
+  \item \emph{Asymmetric decoding tolerances in legacy \texttt{ar\_qat.py}:} Legacy AR evaluation used \texttt{tie\_eps=0.005} versus PSD's \texttt{1e-6}.
+  \item \emph{Simplified grammar stub in legacy \texttt{constrained\_decoder.py}:} \texttt{BalancedJsonValueGrammar} checked balanced braces rather than full JSON-Schema type/key constraints (unlike compiled \texttt{xgrammar==0.2.9} used in Section~\ref{sec:results}).
+\end{enumerate}
+
+For transparency and full version-to-version traceability, Appendices~\ref{app:audit}--\ref{app:prefix} preserve the deterministically generated \texttt{v1.2.x} tables and figures unchanged (verified against committed JSON logs via \texttt{generate\_paper\_assets.py -\/-verify}). Readers should treat these archived outputs strictly as \emph{historical prototype records}, not as clean academic benchmark evidence.
+
+\subsection{Archived Legacy Diagnosis and Smart-Home Edge Case Study (\texttt{v1.2.x})}
+\label{sec:res-home}
+
+Early 0.3B--0.6B packed 4-bit Apple MLX probes motivated the original pointer design by observing that unconstrained 4-bit PTQ increased entity hallucination (\RTwoArBfHalluc{} $\to$ \RTwoArFourBitHalluc{}) and catalog-order flips (\RTwoArBfFlip{} $\to$ \RTwoArFourBitFlip{}), while Trie masking eliminated out-of-catalog strings but left near-neighbor sibling errors~\citep{chavan2026semanticgap,hu2026eligibility} (\RTwoQwenSixBTrieNnShare{} on Qwen3-0.6B). Table~\ref{tab:diagnosis-r2}, Figure~\ref{fig:diagnosis}, and Table~\ref{tab:main-home} archive those historical private smart-home aggregates (reported read-only; not an independently runnable public benchmark).
 
 \input{tables/tab_diagnosis_r2}
 
-\paragraph{Finding 1: quantization asymmetry.}
-On the same 303M backbone (MNN-Pocket-0.3B), real 4-bit affine PTQ of an unconstrained autoregressive LoRA model triples entity hallucination (\RTwoArBfHalluc{} in BF16 to \RTwoArFourBitHalluc{}), lowers end-to-end accuracy from \RTwoArBfEtwoE{} to \RTwoArFourBitEtwoE{}, and raises the 3-seed pairwise catalog-permutation flip rate from \RTwoArBfFlip{} to \RTwoArFourBitFlip{} ($62.5\%$ any-flip). A standalone bilinear pointer head on the same 4-bit backbone keeps Stage-1 target-entity accuracy at \RTwoPtrBfAcc{} (BF16) and \RTwoPtrFourBitAcc{} (4-bit), keeps hallucination at $0.00\%$, changes near-neighbor errors from $0$ to $1$, and holds the 3-seed pairwise flip rate far lower (\RTwoPtrBfFlip{} in BF16, \RTwoPtrFourBitFlip{} in 4-bit). The pointer-head rows of Table~\ref{tab:diagnosis-r2} measure Stage-1 entity selection only, not end-to-end argument generation.
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig_diagnosis.pdf}
+  \caption{[Archived Legacy \texttt{v1.2.x}] Early 4-bit MLX diagnosis on private smart-home \texttt{eval\_120} (values from Table~\ref{tab:diagnosis-r2}). Preserved strictly for historical context; see Appendix~\ref{app:audit} disclosure.}
+  \label{fig:diagnosis}
+\end{figure}
 
-The 4B CUDA experiments (Section~\ref{sec:results}) narrow the scope of this asymmetry. Unconstrained and ultra-small (0.3B) AR models degrade sharply under 4-bit PTQ, but strong Trie-constrained 4B AR+GBNF models lose little (\McpFourBArBfEtwoE{} $\to$ \McpFourBArPtqEtwoE{} on 4B MCP; \BfclFourBArBfAst{} $\to$ \BfclFourBArPtqAst{} on 4B BFCL~v4). At larger scale the benefit of separating pointer grounding from argument decoding therefore lies less in PTQ immunity than in removing autoregressive identifier tokens, fewer permutation flips, calibrated exits without decoded tokens, and stable joint 4-bit deployment through Self-OPD QAT.
-
-\paragraph{Finding 2: Trie masking leaves a near-neighbor ceiling.}
-A dynamic character-level Trie over the active catalog removes out-of-catalog hallucination ($0.00\%$) on MNN-Pocket-0.3B (\RTwoArFourBitTrieEtwoE{} E2E) and on a $2\times$ larger 4-bit Qwen3-0.6B (\RTwoQwenSixBFreeEtwoE{} $\to$ \RTwoQwenSixBTrieEtwoE{}). The remaining errors show a ceiling. On Qwen3-0.6B + Trie, \RTwoQwenSixBTrieNnShare{} (\RTwoQwenSixBTrieNnCount{}/13) of the device-control errors are near-neighbor confusions, where a sibling device shares a room or domain prefix, and the 3-seed pairwise flip rate remains \RTwoQwenSixBTrieFlip{} (\RTwoQwenSixBTrieAnyFlip{} any-flip). Left-to-right masking can prune illegal tokens but cannot stop prefix probability from drifting onto an adjacent valid sibling. This agrees with reports that constrained decoding clears structural failures but leaves a scale-dependent semantic gap~\citep{chavan2026semanticgap} and a 4-bit SLM microtask eligibility gap~\citep{hu2026eligibility}. Pointer heads resolve global candidate identity but cannot emit arguments, which motivates combining the two.
+\input{tables/tab_main_home}
+\FloatBarrier
