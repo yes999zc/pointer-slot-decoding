@@ -19,11 +19,11 @@
       } catch (e) {}
     })();
   </script>
-  <title>Pointer-Slot Decoding (PSD): Engineering Technical Report (v1.3.0)</title>
+  <title>Pointer-Slot Decoding (PSD): Engineering Technical Report (v1.3.1)</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230F766E'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='20' fill='%23FFFFFF'%3EP%3C/text%3E%3C/svg%3E">
-  <meta name="description" content="Pointer-Slot Decoding (PSD) v1.3.0 Engineering Technical Report & Postmortem: single-KV tool routing, zero-PyTorch packed 4-bit Apple MLX runtime (169.15 MiB), M2 Ultra bandwidth break-even, and clean-room Official BFCL v4 failure-mode analysis.">
+  <meta name="description" content="Pointer-Slot Decoding (PSD) v1.3.1 Engineering Technical Report & Postmortem: single-KV tool routing, zero-PyTorch packed 4-bit Apple MLX runtime (169.15 MiB), M2 Ultra bandwidth break-even, and clean-room BFCL v4 (custom tool-disjoint split) failure-mode analysis.">
   <meta property="og:title" content="Pointer-Slot Decoding (PSD) — Engineering Technical Report">
-  <meta property="og:description" content="Open-Source Engineering Technical Report & Postmortem on Single-KV Tool Routing, Constrained Argument Decoding, and Packed 4-Bit Edge Inference (v1.3.0, CONG ZHANG).">
+  <meta property="og:description" content="Open-Source Engineering Technical Report & Postmortem on Single-KV Tool Routing, Constrained Argument Decoding, and Packed 4-Bit Edge Inference (v1.3.1, CONG ZHANG).">
   <meta property="og:type" content="article">
   <meta property="og:image" content="https://psd.bakeyzhang.dev/assets/fig1_architecture.png">
   <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
@@ -1539,7 +1539,7 @@
     <div class="container topbar-inner">
       <a class="wordmark" href="#top" aria-label="Pointer-Slot Decoding Home">
         <span>PSD</span>
-        <span class="wordmark-tag">Tech Report v1.3.0</span>
+        <span class="wordmark-tag">Tech Report v1.3.1</span>
       </a>
 
       <nav class="nav-links" aria-label="Primary sections">
@@ -1575,7 +1575,7 @@
       <div class="container">
         <div class="hero-meta-row">
           <div class="hero-meta">
-            <span>Technical Report v1.3.0</span>
+            <span>Technical Report v1.3.1</span>
             <span aria-hidden="true">·</span>
             <span data-en>December 2026</span>
             <span data-zh>2026 年 12 月</span>
@@ -1606,22 +1606,22 @@
         </div>
 
         <div class="action-row">
-          <a class="pill pill-primary" href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.0/tech_report_en.pdf" target="_blank" rel="noopener">
+          <a class="pill pill-primary" href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.1/tech_report_en.pdf" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
               <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>
             </svg>
-            <span data-en>Tech Report PDF (v1.3.0)</span>
-            <span data-zh>英文技术报告 (v1.3.0)</span>
+            <span data-en>Tech Report PDF (v1.3.1)</span>
+            <span data-zh>英文技术报告 (v1.3.1)</span>
           </a>
 
-          <a class="pill" href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.0/tech_report_zh.pdf" target="_blank" rel="noopener">
+          <a class="pill" href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.1/tech_report_zh.pdf" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
               <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>
             </svg>
-            <span data-en>Chinese Tech Report (v1.3.0)</span>
-            <span data-zh>中文技术报告 (v1.3.0)</span>
+            <span data-en>Chinese Tech Report (v1.3.1)</span>
+            <span data-zh>中文技术报告 (v1.3.1)</span>
           </a>
 
           <a class="pill" href="https://doi.org/10.5281/zenodo.25436807" target="_blank" rel="noopener">
@@ -1696,14 +1696,14 @@
           </div>
 
           <div class="kpi-cell" role="listitem">
-            <div class="kpi-value">89.1% vs 81.2%</div>
+            <div class="kpi-value">76.6% vs 75.7%</div>
             <div class="kpi-label">
-              <span data-en>Clean-Room BFCL v4 Abstention</span>
-              <span data-zh>官方 8 子集 BFCL v4 洁净拒答</span>
+              <span data-en>BFCL v4 Abstention F1 (Custom Split)</span>
+              <span data-zh>BFCL v4 拒答 F1（自定义互斥切分）</span>
             </div>
             <div class="kpi-sub">
-              <span data-en>PSD wins abstention &amp; tokens (23.6 vs 38.7), but trails positive AST (28.6% vs 41.1%) on 0.3B</span>
-              <span data-zh>PSD 拒答与省词元占优（23.6 对 38.7），但 0.3B 正样本 AST 落后对称 AR+GBNF（28.6% 对 41.1%）</span>
+              <span data-en>Recall 89.1% vs 81.2% · false-abstain 20.6% vs 15.7% · positive AST trails (28.6% vs 41.1%)</span>
+              <span data-zh>拒答召回 89.1% 对 81.2% · 正例误拒 20.6% 对 15.7% · 正样本 AST 落后（28.6% 对 41.1%）</span>
             </div>
           </div>
 
@@ -1811,14 +1811,14 @@
         <div class="prose-grid">
           <div class="prose">
             <div data-en>
-              <p><strong>Positioning Notice (v1.3.0):</strong> This project is an <strong>open-source engineering technical report and postmortem</strong>, replacing the earlier <code>v1.2.4</code> manuscript framing. Pointer-Slot Decoding (PSD) combines three established building blocks inside one unmodified causal LM and one shared KV cache: a small FP32 pointer-and-route head (<code>2.04 MB</code> at 0.3B; <code>5.90 MB</code> at 4B), executor-pinned slot prefixes injected into the same cache, and short grammar-constrained argument decoding. We do not claim new mathematical theory or academic SOTA.</p>
-              <p>Instead, <code>v1.3.0</code> documents what actually works on real hardware and what broke under clean-room testing. First, our standalone zero-PyTorch packed 4-bit Apple MLX runtime packages <code>MNN-Pocket-0.3B</code> (<code>302.831M</code> unique tied params) plus FP32 heads into <code>169.15 MiB</code> (<code>402.9–428.4 MiB</code> RSS, <code>96.88%</code> MPS W4A16 parity). Second, interleaved same-hardware Apple M2 Ultra (<code>800 GB/s</code>) measurements show that PSD's <code>~361</code>-token sentinel suffix adds <code>+24.8 ms</code> to warm Stage-1 prefill, pushing real 4-bit break-even to roughly <strong>5–6 saved tokens</strong> (<code>1.10×</code> on parallel 2-tool calls vs. <code>0.77×</code> on 3-token abstention), explaining why eager PyTorch GPU speedups (<code>3.17×</code>) overstate edge gains.</p>
-              <p>Third, a clean-room 8-subset Official BFCL v4 audit (<code>train=2,404 / valid=516 / test=515</code>, compiled <code>xgrammar==0.2.9</code>, symmetric <code>tie_eps=1e-6</code>) showed PSD winning on abstention (<code>89.1%</code> vs. <code>81.2%</code>) and token count (<code>23.6</code> vs. <code>38.7</code>) while trailing symmetric <code>AR+GBNF</code> on positive AST (<code>28.6%</code> vs. <code>41.1%</code>) and collapsing to <code>2.3%</code> Stage-1 exactness on zero-shot <code>K=32</code>. Forensics isolated four reproducible bugs and limits: unnormalized pre-projection hidden states spiking <code>grad_norm=90.01</code> and starving LoRA, short-catalog training failing under 0.3B anisotropy (<code>cos=0.937</code>), eager-vs-packed bandwidth mismatch, and 4-bit GBNF arbitrary-precision integer overflow in AST evaluators. Legacy <code>v1.2.x</code> synthetic MCP, GUI, and 5-subset BFCL tables are archived transparently with full shortcut disclosures.</p>
+              <p><strong>Positioning Notice (v1.3.1):</strong> This project is an <strong>open-source engineering technical report and postmortem</strong>, replacing the earlier <code>v1.2.4</code> manuscript framing (earlier <code>v1.2.4</code> headline figures such as <code>97.17%</code> synthetic MCP and <code>60.08%</code> 5-subset BFCL are retired from main claims). Pointer-Slot Decoding (PSD) combines three established building blocks inside one unmodified causal LM and one shared KV cache: a small FP32 pointer-and-route head (<code>2.04 MB</code> at 0.3B; <code>5.90 MB</code> at 4B), executor-pinned slot prefixes injected into the same cache, and short grammar-constrained argument decoding. We do not claim new mathematical theory or academic SOTA.</p>
+              <p>Instead, <code>v1.3.1</code> documents what actually works on real hardware and what broke under clean-room testing. First, our standalone zero-PyTorch packed 4-bit Apple MLX runtime packages <code>MNN-Pocket-0.3B</code> (<code>302.831M</code> unique tied params) plus FP32 heads into <code>169.15 MiB</code> (<code>402.9–428.4 MiB</code> RSS, <code>96.88%</code> MPS W4A16 parity). Second, interleaved same-hardware Apple M2 Ultra (<code>800 GB/s</code>) measurements show that PSD's <code>~361</code>-token sentinel suffix adds <code>+24.8 ms</code> to warm Stage-1 prefill, pushing real 4-bit break-even to roughly <strong>5–6 saved tokens</strong> (<code>1.10×</code> on parallel 2-tool calls vs. <code>0.77×</code> on 3-token abstention), explaining why eager PyTorch GPU speedups (<code>3.17×</code>) overstate edge gains.</p>
+              <p>Third, a clean-room audit on official 8-subset BFCL v4 data under a <em>custom tool-disjoint split</em> (<code>train=2,404 / valid=516 / test=515</code>, not comparable with the official leaderboard; compiled <code>xgrammar==0.2.9</code>, symmetric <code>tie_eps=1e-6</code>) showed PSD raising abstention recall (<code>89.1%</code> vs. <code>81.2%</code>, with <code>20.6%</code> vs. <code>15.7%</code> positive false-abstain and <code>76.6%</code> vs. <code>75.7%</code> F1) and cutting tokens (<code>23.6</code> vs. <code>38.7</code>), while trailing symmetric <code>AR+GBNF</code> on positive AST (<code>28.6%</code> vs. <code>41.1%</code>) and collapsing to <code>2.3%</code> Stage-1 exactness on zero-shot <code>K=32</code>. Forensics isolated four reproducible bugs and limits: unnormalized pre-projection hidden states spiking <code>grad_norm=90.01</code> and starving LoRA, short-catalog training failing under 0.3B anisotropy (<code>cos=0.937</code>), eager-vs-packed bandwidth mismatch, and 4-bit GBNF arbitrary-precision integer overflow in AST evaluators. Legacy <code>v1.2.x</code> synthetic MCP, GUI, and 5-subset BFCL tables are archived transparently with full shortcut disclosures.</p>
             </div>
             <div data-zh>
-              <p><strong>定位声明（v1.3.0）：</strong>本项目现正式定性为<strong>开源工程技术报告与踩坑复盘</strong>，取代早期 <code>v1.2.4</code> 的学术论文体叙事。指针-槽位解码（PSD）在同一个未修改的因果语言模型与同一份共享 KV 缓存中组合了三项已有机制：轻量 FP32 指针与路由头（0.3B 为 <code>2.04 MB</code>，4B 为 <code>5.90 MB</code>）、向同一缓存注入执行器锁定槽位前缀、以及短参数语法约束解码。我们不宣称新基础理论或学术 SOTA。</p>
-              <p><code>v1.3.0</code> 聚焦经实测核验的真机产出与踩坑经验。第一，零 PyTorch 依赖的打包 4-bit Apple MLX 运行时将 <code>MNN-Pocket-0.3B</code>（实测精确 <code>302.831M</code> 去重绑定参数）与 FP32 外部头打包至 <code>169.15 MiB</code>（<code>402.9–428.4 MiB</code> 内存，与 MPS 伪量化一致率 <code>96.88%</code>）。第二，同硬件 Apple M2 Ultra（<code>800 GB/s</code>）交替实测表明，PSD 长达 <code>~361</code> 词元的哨兵后缀会带来 <code>+24.8 ms</code> 热预填充税，使真实 4-bit 盈亏平衡点落在约 <strong>5–6 个节省词元</strong>（并行双工具快 <code>1.10×</code>，而 3 词元拒答反为 <code>0.77×</code>），直接拆穿了 eager PyTorch GPU 加速比（<code>3.17×</code>）的失真。</p>
-              <p>第三，官方全部 8 子集 BFCL v4 洁净复验（<code>train=2,404 / valid=516 / test=515</code>，编译型 <code>xgrammar==0.2.9</code>，对称 <code>tie_eps=1e-6</code>）显示 PSD 在拒答率（<code>89.1%</code> 对 <code>81.2%</code>）与词元数（<code>23.6</code> 对 <code>38.7</code>）占优，但正样本 AST 落后对称 <code>AR+GBNF</code>（<code>28.6%</code> 对 <code>41.1%</code>）且零样本 <code>K=32</code> 跌至 <code>2.3%</code>。法证排查出四条可复用教训：投影前未归一化引发 <code>grad_norm=90.01</code> 饿死 Stage-2 LoRA、短目录头在 0.3B 高各向异性（<code>cos=0.937</code>）下零样本塌陷、eager 调度与真机带宽错位、以及 4-bit GBNF 超 309 位大整数触发 AST <code>float()</code> 溢出。早期 <code>v1.2.x</code> 合成 MCP、GUI 与 5 子集 BFCL 表格已透明归档并明文披露捷径缺陷。</p>
+              <p><strong>定位声明（v1.3.1）：</strong>本项目现正式定性为<strong>开源工程技术报告与踩坑复盘</strong>，取代早期 <code>v1.2.4</code> 的学术论文体叙事（旧版 <code>v1.2.4</code> 报告的 <code>97.17%</code> 合成 MCP 与 <code>60.08%</code> 5 子集 BFCL 数字已正式撤出主结论）。指针-槽位解码（PSD）在同一个未修改的因果语言模型与同一份共享 KV 缓存中组合了三项已有机制：轻量 FP32 指针与路由头（0.3B 为 <code>2.04 MB</code>，4B 为 <code>5.90 MB</code>）、向同一缓存注入执行器锁定槽位前缀、以及短参数语法约束解码。我们不宣称新基础理论或学术 SOTA。</p>
+              <p><code>v1.3.1</code> 聚焦经实测核验的真机产出与踩坑经验。第一，零 PyTorch 依赖的打包 4-bit Apple MLX 运行时将 <code>MNN-Pocket-0.3B</code>（实测精确 <code>302.831M</code> 去重绑定参数）与 FP32 外部头打包至 <code>169.15 MiB</code>（<code>402.9–428.4 MiB</code> 内存，与 MPS 伪量化一致率 <code>96.88%</code>）。第二，同硬件 Apple M2 Ultra（<code>800 GB/s</code>）交替实测表明，PSD 长达 <code>~361</code> 词元的哨兵后缀会带来 <code>+24.8 ms</code> 热预填充税，使真实 4-bit 盈亏平衡点落在约 <strong>5–6 个节省词元</strong>（并行双工具快 <code>1.10×</code>，而 3 词元拒答反为 <code>0.77×</code>），直接拆穿了 eager PyTorch GPU 加速比（<code>3.17×</code>）的失真。</p>
+              <p>第三，基于官方全部 8 子集 BFCL v4 数据并采用<em>自定义工具互斥切分</em>（<code>train=2,404 / valid=516 / test=515</code>，不可与官方榜单直接对比；编译型 <code>xgrammar==0.2.9</code>，对称 <code>tie_eps=1e-6</code>）的洁净复验显示，PSD 拒答召回更高（<code>89.1%</code> 对 <code>81.2%</code>，但伴随 <code>20.6%</code> 对 <code>15.7%</code> 正例误拒，拒答 F1 为 <code>76.6%</code> 对 <code>75.7%</code>）且省词元（<code>23.6</code> 对 <code>38.7</code>），但正样本 AST 落后对称 <code>AR+GBNF</code>（<code>28.6%</code> 对 <code>41.1%</code>）且零样本 <code>K=32</code> 跌至 <code>2.3%</code>。排查出四条可复用教训：投影前未归一化引发 <code>grad_norm=90.01</code> 饿死 Stage-2 LoRA、短目录头在 0.3B 高各向异性（<code>cos=0.937</code>）下零样本塌陷、eager 调度与真机带宽错位、以及 4-bit GBNF 超 309 位大整数触发 AST <code>float()</code> 溢出。早期 <code>v1.2.x</code> 合成 MCP、GUI 与 5 子集 BFCL 表格已透明归档并明文披露捷径缺陷。</p>
             </div>
           </div>
 
@@ -1833,8 +1833,8 @@
                   <span data-en>Document Type</span>
                   <span data-zh>文档定位</span>
                 </span>
-                <span data-en>Open-Source Engineering Technical Report &amp; Postmortem (<code>v1.3.0</code>)</span>
-                <span data-zh>开源工程技术报告与复盘（<code>v1.3.0</code>，非学术投稿）</span>
+                <span data-en>Open-Source Engineering Technical Report &amp; Postmortem (<code>v1.3.1</code>)</span>
+                <span data-zh>开源工程技术报告与复盘（<code>v1.3.1</code>，非学术投稿）</span>
               </li>
               <li>
                 <span class="spec-term">
@@ -1948,15 +1948,15 @@
         <div role="tabpanel" id="panel-bfcl8" aria-labelledby="tab-bfcl8" hidden="until-found">
           <div class="panel-inner">
             <div class="badge-row">
-              <span class="badge badge-blue">All 8 Official BFCL v4 Subsets · Tool-Disjoint (2404 / 516 / 515)</span>
+              <span class="badge badge-blue">BFCL v4 Official 8-Subset Data · Custom Tool-Disjoint Split (2404 / 516 / 515) · Not Official Leaderboard</span>
               <span class="badge badge-teal">MNN-Pocket-0.3B (302.831M tied) · xgrammar==0.2.9 · tie_eps=1e-6</span>
               <span class="badge badge-vermilion">Honest Failure-Mode Postmortem (seed=42, A100-80GB)</span>
             </div>
             <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-bfcl8">
               <table class="data-table">
                 <caption id="cap-bfcl8">
-                  <span data-en>Clean-room 8-subset Official BFCL v4 forensic comparison (NVIDIA A100-SXM4-80GB, seed=42). Halted after subrun 4 triggered a 4-bit GBNF arbitrary-precision integer overflow in the AST evaluator.</span>
-                  <span data-zh>官方全部 8 子集 BFCL v4 洁净实跑法证对照（NVIDIA A100-SXM4-80GB，seed=42）。第 4 个子任务因 4-bit GBNF 超大整数溢出中止，完整保留前 3 个已验签子任务。</span>
+                  <span data-en>Clean-room BFCL v4 diagnostic comparison on official 8-subset data under a custom tool-disjoint split (not comparable with official leaderboard; NVIDIA A100-SXM4-80GB, seed=42). Halted when subrun #4 (AR+GBNF W4A16 PTQ at K=32) hit a 4-bit GBNF integer overflow; the 3 completed subruns below each finished all 8 subsets.</span>
+                  <span data-zh>BFCL v4 官方 8 子集数据（自定义工具互斥切分，不可与官方榜单直接对比）洁净对照（NVIDIA A100-SXM4-80GB，seed=42）。第 4 个实验子运行（AR+GBNF W4A16 PTQ 在 K=32 上）因 4-bit GBNF 超大整数溢出中止，完整保留前 3 个已验签实验子运行（均跑完全部 8 个子集）。</span>
                 </caption>
                 <thead>
                   <tr>
@@ -1968,21 +1968,22 @@
                 </thead>
                 <tbody>
                   <tr><th scope="row">Step-50 mean_loss / grad_norm</th><td>1.5627 / <strong class="best">1.92</strong></td><td>4.1435 / <strong>90.01</strong></td><td>(0-epoch PTQ)</td></tr>
-                  <tr><th scope="row">Validation NLL (valid_nll_score)</th><td class="best">-0.0851</td><td>-0.7226</td><td>-0.8234</td></tr>
+                  <tr><th scope="row">Mean validation loss (lower better; non-comparable arms)</th><td>0.0851 (LM-only)</td><td>0.7226 (S1+S2)</td><td>0.8234 (S1+S2)</td></tr>
                   <tr><th scope="row">Native 8-Subset Overall AST (N=515)</th><td class="best">54.0%</td><td>48.0%</td><td>45.4%</td></tr>
                   <tr><th scope="row">Native Positive AST (n=350) / Stage-1 Exact</th><td class="best">41.1% / 75.1%</td><td>28.6% / 66.6%</td><td>23.1% / 53.4%</td></tr>
                   <tr><th scope="row">Conditional Stage-2 Arg-EM (given right tool)</th><td class="best">54.8% (144/263)</td><td>42.9% (100/233)</td><td>N/A</td></tr>
-                  <tr class="row-psd"><th scope="row">Native Abstention Accuracy (n=165)</th><td>81.2%</td><td class="best">89.1%</td><td class="best">92.7%</td></tr>
-                  <tr><th scope="row">Length-Matched Official Slice (n=328)</th><td class="best">64.3%</td><td>59.1%</td><td>57.9%</td></tr>
+                  <tr><th scope="row">Native Abstention Recall (n=165 abstention subset)</th><td>81.2% (134/165)</td><td class="best">89.1% (147/165)</td><td class="best">92.7% (153/165)</td></tr>
+                  <tr><th scope="row">Positive False-Abstain Rate (n=350) / Abstention F1</th><td><strong class="best">15.7%</strong> / 75.7%</td><td>20.6% / <strong class="best">76.6%</strong></td><td>28.9% / 73.0%</td></tr>
+                  <tr><th scope="row">Length-Matched Custom Slice (n=328)</th><td class="best">64.3%</td><td>59.1%</td><td>57.9%</td></tr>
                   <tr><th scope="row">Zero-Shot K=32 Positive AST / Stage-1 Exact (n=350)</th><td class="best">11.7% / 20.3%</td><td>0.3% / 2.3%</td><td>0.3% / 2.0%</td></tr>
                   <tr class="row-psd"><th scope="row">Eager PyTorch Native p50 / Mean Gen Tokens</th><td>1,065.8 ms / 38.7</td><td class="best">336.7 ms (3.17×) / 23.6</td><td class="best">277.9 ms / 20.6</td></tr>
-                  <tr><th scope="row">Single-KV vs Batched Exact Parity (N=64)</th><td>93.75%</td><td>95.31%</td><td>92.19%</td></tr>
+                  <tr><th scope="row">Single-KV (bs=1) vs. Batched Parity Rate (N=64: 32 nat / 32 K32)</th><td>93.75% (100% / 87.5%)</td><td>95.31% (100% / 90.6%)</td><td>92.19% (90.6% / 93.8%)</td></tr>
                 </tbody>
               </table>
             </div>
             <p class="table-footnote">
-              <span data-en>Forensic root causes: (1) omitting pre-projection normalization spiked <code>grad_norm=90.01</code>, causing shared <code>clip_grad_norm_(1.0)</code> to starve LoRA Stage-2 updates; (2) training a 128-dim head only on <code>K=1..6</code> collapsed zero-shot at <code>K=32</code> under 0.3B final-layer anisotropy (<code>cos=0.937</code>); (3) <code>3.17×</code> eager PyTorch speedup reflects Python dispatch overhead; (4) 4-bit PTQ + GBNF emitted a &gt;309-digit integer triggering <code>OverflowError</code> in <code>math.isfinite(float(pred))</code>.</span>
-              <span data-zh>法证根因：（1）投影前未归一化引发 <code>grad_norm=90.01</code>，共享 <code>clip_grad_norm_(1.0)</code> 饿死 Stage-2 LoRA；（2）短目录训练头在 0.3B 末层高各向异性（<code>cos=0.937</code>）下零样本 <code>K=32</code> 直接塌陷；（3）<code>3.17×</code> eager 提速主要放大了 Python 逐步调度开销；（4）4-bit PTQ + GBNF 输出超 309 位大整数触发 <code>math.isfinite(float(pred))</code> 溢出。</span>
+              <span data-en>Notes: (a) Raw logs store <code>valid_nll_score = -mean_loss</code> for checkpoint selection; because AR computes LM-only loss while PSD sums S1+S2 loss, use Conditional Stage-2 Arg-EM for direct Stage-2 comparison. (b) On native prompts (<code>n=32</code>), both BF16 arms match <code>100.0% (32/32)</code>; the 4.7–7.8% combined parity drift comes from BF16 left-padded batched GEMM/SDPA floating-point reduction order flipping borderline greedy argmax tokens. (c) Root causes: unnormalized pre-projection hidden states spiked <code>grad_norm=90.01</code> starving LoRA; short-catalog training collapsed zero-shot at <code>K=32</code> under 0.3B anisotropy (<code>cos=0.937</code>); 4-bit PTQ + GBNF emitted a &gt;309-digit integer crashing <code>math.isfinite(float(pred))</code>.</span>
+              <span data-zh>说明：（a）原训练日志将 <code>valid_nll_score</code> 记为 <code>-mean_loss</code> 供选优；因 AR 仅算 LM 损失而 PSD 为 S1+S2 联合损失，请以「条件 Stage-2 Arg-EM」做跨臂吐参对比。（b）原生切片（<code>n=32</code>）上两个 BF16 子运行均为严格 <code>100.0%（32/32）</code> 一致，其余 4.7–7.8% 分歧源于 BF16 左填充批处理矩阵乘/SDPA 浮点归约顺序改变边界步贪心 argmax。（c）根因：投影前未归一化引发 <code>grad_norm=90.01</code> 饿死 LoRA；短目录头在 0.3B 各向异性（<code>cos=0.937</code>）下零样本 <code>K=32</code> 塌陷；4-bit PTQ + GBNF 超 309 位大整数触发 <code>math.isfinite(float(pred))</code> 溢出。</span>
             </p>
           </div>
         </div>
@@ -2073,8 +2074,8 @@
             </details>
 
             <p class="table-footnote">
-              <span data-en>Full verbatim archived tables are retained in Appendices A–C of <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.0/tech_report_en.pdf" target="_blank" rel="noopener"><code>tech_report_en.pdf</code></a> and the immutable <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.4" target="_blank" rel="noopener"><code>v1.2.4</code></a> release tag.</span>
-              <span data-zh>完整旧版归档表格保留在 <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.0/tech_report_zh.pdf" target="_blank" rel="noopener"><code>tech_report_zh.pdf</code></a> 附录及不可变旧版发布 <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.4" target="_blank" rel="noopener"><code>v1.2.4</code></a> 中。</span>
+              <span data-en>Full verbatim archived tables are retained in Appendices A–C of <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.1/tech_report_en.pdf" target="_blank" rel="noopener"><code>tech_report_en.pdf</code></a> and the immutable <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.4" target="_blank" rel="noopener"><code>v1.2.4</code></a> release tag.</span>
+              <span data-zh>完整旧版归档表格保留在 <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.1/tech_report_zh.pdf" target="_blank" rel="noopener"><code>tech_report_zh.pdf</code></a> 附录及不可变旧版发布 <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.4" target="_blank" rel="noopener"><code>v1.2.4</code></a> 中。</span>
             </p>
           </div>
         </div>
@@ -2297,19 +2298,19 @@
           </article>
 
           <article class="boundary-item">
-            <span class="boundary-tag is-teal">Failure Mode #4 &amp; v1.3.0 Audit Notes</span>
+            <span class="boundary-tag is-teal">Failure Mode #4 &amp; v1.3.1 Audit Notes</span>
             <h3>
               <span data-en>4-Bit GBNF Integer Overflow &amp; Legacy v1.2.x Audit Disclosure</span>
               <span data-zh>4-bit GBNF 超大整数溢出与旧版 v1.2.x 缺陷披露</span>
             </h3>
             <p class="boundary-summary">
-              <span data-en>Under 4-bit PTQ + JSON Schema <code>type: "integer"</code> GBNF, quantized models can emit valid &gt;309-digit integers that crash Python's <code>math.isfinite(float(pred))</code> with <code>OverflowError</code>. Separately, <code>v1.3.0</code> transparently archives legacy <code>v1.2.x</code> MCP/GUI/5-subset BFCL tables due to post-audit shortcut findings.</span>
-              <span data-zh>在 4-bit PTQ 配合 JSON Schema <code>type: "integer"</code> 约束下，量化模型会吐出超 309 位合法大整数，导致 AST 评测器调用 <code>math.isfinite(float(pred))</code> 直接抛出 <code>OverflowError</code>。同时 <code>v1.3.0</code> 透明披露并归档了旧版 <code>v1.2.x</code> 的基准捷径问题。</span>
+              <span data-en>Under 4-bit PTQ + JSON Schema <code>type: "integer"</code> GBNF, quantized models can emit valid &gt;309-digit integers that crash Python's <code>math.isfinite(float(pred))</code> with <code>OverflowError</code>. Separately, <code>v1.3.1</code> transparently archives legacy <code>v1.2.x</code> MCP/GUI/5-subset BFCL tables due to post-audit shortcut findings.</span>
+              <span data-zh>在 4-bit PTQ 配合 JSON Schema <code>type: "integer"</code> 约束下，量化模型会吐出超 309 位合法大整数，导致 AST 评测器调用 <code>math.isfinite(float(pred))</code> 直接抛出 <code>OverflowError</code>。同时 <code>v1.3.1</code> 透明披露并归档了旧版 <code>v1.2.x</code> 的基准捷径问题。</span>
             </p>
             <details class="boundary-details">
               <summary>
-                <span data-en>v1.3.0 technical report changelog</span>
-                <span data-zh>v1.3.0 工程技术报告更新要点</span>
+                <span data-en>v1.3.1 technical report changelog</span>
+                <span data-zh>v1.3.1 工程技术报告更新要点</span>
               </summary>
               <ul>
                 <li>
@@ -2340,7 +2341,7 @@
         <div class="cite-grid">
           <div class="bibtex-box">
             <div class="bibtex-bar">
-              <span>BibTeX · Zenodo Technical Report v1.3.0 (Concept DOI 10.5281/zenodo.25436807)</span>
+              <span>BibTeX · Zenodo Technical Report v1.3.1 (Concept DOI 10.5281/zenodo.25436807)</span>
               <button type="button" class="copy-btn" id="copy-bibtex-btn">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
@@ -2358,7 +2359,7 @@
   institution   = {Independent Researcher},
   year          = {2026},
   month         = dec,
-  number        = {v1.3.0},
+  number        = {v1.3.1},
   doi           = {10.5281/zenodo.25436807},
   url           = {https://doi.org/10.5281/zenodo.25436807},
   note          = {Open-Source Engineering Technical Report &amp; Postmortem (Concept DOI; legacy v1.2.4 archived on GitHub). Code: https://github.com/yes999zc/pointer-slot-decoding | Project Page: https://psd.bakeyzhang.dev}
@@ -2371,8 +2372,8 @@
               <span data-zh>Zenodo 归档开源工程技术报告</span>
             </h3>
             <p>
-              <span data-en>The <code>v1.3.0</code> technical report is archived on Zenodo under Concept DOI <code>10.5281/zenodo.25436807</code>. It ships the Apache-2.0 single-KV codebase, standalone zero-PyTorch packed 4-bit MLX runtime (<code>169.15 MiB</code>), M2 Ultra bandwidth controls, clean-room 8-subset BFCL v4 failure-mode postmortem, EN/ZH LaTeX sources, and transparently caveated legacy <code>v1.2.x</code> archives.</span>
-              <span data-zh><code>v1.3.0</code> 工程技术报告归档于 Zenodo（永久概念 DOI：<code>10.5281/zenodo.25436807</code>），包含 Apache-2.0 单 KV 源码、独立零 PyTorch 打包 4-bit MLX 运行时（<code>169.15 MiB</code>）、M2 Ultra 实测带宽对照、官方 8 子集 BFCL v4 踩坑复盘、中英文 LaTeX 源码以及附带透明缺陷披露的旧版 <code>v1.2.x</code> 归档。</span>
+              <span data-en>The <code>v1.3.1</code> technical report is archived on Zenodo under Concept DOI <code>10.5281/zenodo.25436807</code>. It ships the Apache-2.0 single-KV codebase, standalone zero-PyTorch packed 4-bit MLX runtime (<code>169.15 MiB</code>), M2 Ultra bandwidth controls, clean-room BFCL v4 (custom tool-disjoint split) failure-mode postmortem, EN/ZH LaTeX sources, and transparently caveated legacy <code>v1.2.x</code> archives.</span>
+              <span data-zh><code>v1.3.1</code> 工程技术报告归档于 Zenodo（永久概念 DOI：<code>10.5281/zenodo.25436807</code>），包含 Apache-2.0 单 KV 源码、独立零 PyTorch 打包 4-bit MLX 运行时（<code>169.15 MiB</code>）、M2 Ultra 实测带宽对照、BFCL v4（自定义工具互斥切分）踩坑复盘、中英文 LaTeX 源码以及附带透明缺陷披露的旧版 <code>v1.2.x</code> 归档。</span>
             </p>
             <p>
               <span data-en>Open Prototype Weights (Apache-2.0): Reference <code>MNN-Pocket-0.3B</code> (<code>302.831M</code> tied params) templated-English MCP prototype checkpoints and the <code>169.15 MiB</code> pure-MLX 4-bit bundle are hosted on <a href="https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">Hugging Face</a> and <a href="https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">ModelScope</a>.</span>
@@ -2445,9 +2446,9 @@
         <div class="footer-links">
           <a href="https://github.com/yes999zc/pointer-slot-decoding" target="_blank" rel="noopener">GitHub</a>
           <a href="https://doi.org/10.5281/zenodo.25436807" target="_blank" rel="noopener">Zenodo Concept DOI</a>
-          <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.0/tech_report_en.pdf" target="_blank" rel="noopener">Tech Report v1.3.0 (EN)</a>
-          <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.0/tech_report_zh.pdf" target="_blank" rel="noopener">中文技术报告 v1.3.0</a>
-          <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.3.0" target="_blank" rel="noopener">Release v1.3.0</a>
+          <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.1/tech_report_en.pdf" target="_blank" rel="noopener">Tech Report v1.3.1 (EN)</a>
+          <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.1/tech_report_zh.pdf" target="_blank" rel="noopener">中文技术报告 v1.3.1</a>
+          <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.3.1" target="_blank" rel="noopener">Release v1.3.1</a>
           <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.4" target="_blank" rel="noopener">Legacy v1.2.4</a>
           <a href="https://huggingface.co/Bask2021/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">Hugging Face</a>
           <a href="https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp" target="_blank" rel="noopener">ModelScope</a>
@@ -2498,8 +2499,8 @@
         btnEn.setAttribute('aria-pressed', String(next === 'en'));
         btnZh.setAttribute('aria-pressed', String(next === 'zh'));
         document.title = next === 'zh'
-          ? 'Pointer-Slot Decoding (PSD) 工程技术报告 (v1.3.0)'
-          : 'Pointer-Slot Decoding (PSD): Engineering Technical Report (v1.3.0)';
+          ? 'Pointer-Slot Decoding (PSD) 工程技术报告 (v1.3.1)'
+          : 'Pointer-Slot Decoding (PSD): Engineering Technical Report (v1.3.1)';
         if (persist) {
           try { localStorage.setItem('psd-lang', next); } catch (e) {}
         }

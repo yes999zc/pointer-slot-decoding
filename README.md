@@ -9,7 +9,7 @@
 <p>
   <a href="https://psd.bakeyzhang.dev"><img src="https://img.shields.io/badge/Project_Page-psd.bakeyzhang.dev-0F766E.svg?logo=githubpages&logoColor=white" alt="Project Page"></a>
   <a href="https://doi.org/10.5281/zenodo.25436807"><img src="https://zenodo.org/badge/github/1503899180.svg" alt="Zenodo DOI"></a>
-  <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.0/tech_report_en.pdf"><img src="https://img.shields.io/badge/Tech_Report_PDF-v1.3.0-0072B2.svg?logo=adobeacrobatreader&logoColor=white" alt="Technical Report PDF v1.3.0"></a>
+  <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.1/tech_report_en.pdf"><img src="https://img.shields.io/badge/Tech_Report_PDF-v1.3.1-0072B2.svg?logo=adobeacrobatreader&logoColor=white" alt="Technical Report PDF v1.3.1"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-2563EB.svg" alt="Apache-2.0 License"></a>
 </p>
 
@@ -21,7 +21,7 @@
   <a href="https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp"><img src="https://img.shields.io/badge/ModelScope-Prototype_Weights-0F766E.svg" alt="ModelScope Prototype Weights"></a>
 </p>
 
-**[Project Page](https://psd.bakeyzhang.dev) · [Tech Report EN (`v1.3.0`)](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.0/tech_report_en.pdf) · [中文技术报告 (`v1.3.0`)](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.0/tech_report_zh.pdf) · [Release `v1.3.0`](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.3.0) · [Legacy `v1.2.4`](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.4) · [MLX 4-Bit Runtime](#mlx-edge-runtime) · [BFCL v4 Postmortem](#bfcl-postmortem) · [Decision Guide](#decision-guide) · [Quickstart](#quickstart)**
+**[Project Page](https://psd.bakeyzhang.dev) · [Tech Report EN (`v1.3.1`)](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.1/tech_report_en.pdf) · [中文技术报告 (`v1.3.1`)](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.1/tech_report_zh.pdf) · [Release `v1.3.1`](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.3.1) · [Legacy `v1.2.4`](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.4) · [MLX 4-Bit Runtime](#mlx-edge-runtime) · [BFCL v4 Postmortem](#bfcl-postmortem) · [Decision Guide](#decision-guide) · [Quickstart](#quickstart)**
 
 <br/>
 
@@ -29,19 +29,20 @@
 
 </div>
 
-> **Project Status & Positioning (`v1.3.0` Technical Report):**
-> This repository is an **open-source engineering prototype and technical report**, *not* an academic journal paper, theoretical claim, or SOTA leaderboard claim. PSD combines three existing mechanisms inside one shared KV cache (hidden-state routing/probing + bilinear pointer selection + prefix-forced grammar-constrained decoding). Following post-release integrity audits and clean-room Official BFCL v4 testing, `v1.3.0` replaces the earlier `v1.2.4` paper framing with:
+> **Project Status & Positioning (`v1.3.1` Technical Report):**
+> This repository is an **open-source engineering prototype and technical report**, *not* an academic journal paper, theoretical claim, or SOTA leaderboard claim. PSD combines three existing mechanisms inside one shared KV cache (hidden-state routing/probing + bilinear pointer selection + prefix-forced grammar-constrained decoding). **Superseded `v1.2.4` notice:** earlier `v1.2.4` headline numbers (including `97.17%` synthetic MCP and `60.08%` 5-subset BFCL) are retired from main claims due to post-audit benchmark shortcuts (see Section 5 & Appendix A). Starting with `v1.3`, this repository documents:
 > 1. The working single-KV implementation and zero-PyTorch packed 4-bit Apple MLX runtime (`169.15 MiB` bundle);
 > 2. Real same-hardware Apple M2 Ultra 4-bit bandwidth measurements (`~5–6` saved-token break-even);
-> 3. An honest clean-room 8-subset Official BFCL v4 postmortem documenting four concrete engineering failure modes;
-> 4. Full disclosure and archival relegation of legacy `v1.2.x` synthetic MCP/GUI/5-subset runs that contained benchmark shortcuts.
+> 3. An honest clean-room BFCL v4 postmortem (official 8-subset data under a custom tool-disjoint split, not comparable with the official leaderboard) documenting four concrete engineering failure modes;
+> 4. Full disclosure and archival relegation of legacy `v1.2.x` synthetic MCP/GUI/5-subset runs.
 
 ---
 
 <a id="news"></a>
 ## Release Notes
 
-- **`2026-12-27` · Release `v1.3.0` (Engineering Technical Report Edition):** Reframed the entire project, website (`psd.bakeyzhang.dev`), EN/ZH PDFs (`tech_report_en.pdf`, `tech_report_zh.pdf`), and `CITATION.cff` (`type: report`) as an open-source engineering technical report and postmortem. Added the clean-room 8-subset Official BFCL v4 failure-mode analysis, corrected `MNN-Pocket-0.3B` unique tied parameter count (`302.831M` = `0.303B`), moved legacy `v1.2.x` synthetic MCP/GUI/5-subset tables into an explicitly caveated historical archive appendix, and removed speculative non-tool-calling teasers. Legacy tag [`v1.2.4`](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.4) remains immutable for citation traceability. See also the [Chinese Engineering Guide (`v1.3.0`)](paper/zh/Pointer-Slot-Decoding_中文工程技术报告精读_v1.3.0.md).
+- **`2026-12-27` · Release `v1.3.1` (Postmortem Metric & Naming Precision Patch):** Clarified that the clean-room BFCL v4 evaluation uses a custom connected-component tool-disjoint split (not directly comparable with the official leaderboard); replaced raw negative `valid_nll_score` with positive mean validation loss and disclosed the AR (LM-only) vs. PSD (S1+S2 joint) loss asymmetry; added positive false-abstain rate (`n=350`) and abstention F1 alongside abstention recall; renamed Single-KV vs. batched agreement to parity rate with exact native (`100.0%` BF16) vs. `K=32` breakdown; fixed Chinese `subrun` wording and added explicit `v1.2.4` retired-headline notice. See also the [Chinese Engineering Guide (`v1.3.1`)](paper/zh/Pointer-Slot-Decoding_中文工程技术报告精读_v1.3.1.md).
+- **`2026-12-27` · Release `v1.3.0` (Engineering Technical Report Edition):** Reframed the entire project, website (`psd.bakeyzhang.dev`), EN/ZH PDFs (`tech_report_en.pdf`, `tech_report_zh.pdf`), and `CITATION.cff` (`type: report`) as an open-source engineering technical report and postmortem; corrected `MNN-Pocket-0.3B` unique tied parameter count (`302.831M` = `0.303B`); demoted legacy `v1.2.x` synthetic MCP/GUI/5-subset tables into an explicitly caveated archive appendix. Legacy tag [`v1.2.4`](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.4) remains immutable for citation traceability.
 - **`2026-12-22` · Pure-MLX Packed 4-Bit Runtime & Weights:** Published zero-PyTorch packed 4-bit MLX runtime ([`mlx_runtime.py`](src/ptrslot/backends/mlx_runtime.py), [`export_mlx_4bit.py`](scripts/export_mlx_4bit.py), [`demo_mlx_4bit.py`](examples/demo_mlx_4bit.py), [`EDGE_MLX_BENCH_REPORT.md`](docs/EDGE_MLX_BENCH_REPORT.md)) and M2 Ultra same-hardware `AR+GBNF` vs. `PSD` bandwidth benchmarks (`169.15 MiB` bundle, `402.9–428.4 MiB` RSS, `~5–6` saved-token break-even).
 
 ---
@@ -85,24 +86,28 @@ Simulated BF16 fake quantization on datacenter GPUs hides edge memory-bandwidth 
 ---
 
 <a id="bfcl-postmortem"></a>
-## 3. Clean-Room 8-Subset Official BFCL v4 Postmortem (Four Concrete Failure Modes)
+## 3. Clean-Room BFCL v4 Postmortem (Official 8-Subset Data, Custom Tool-Disjoint Split)
 
-To test PSD without synthetic shortcuts, we ran a clean-room benchmark over **all 8 official BFCL v4 subsets** (`simple`, `live_simple`, `multiple`, `live_multiple`, `parallel`, `parallel_multiple`, `irrelevance`, `live_irrelevance`), tool-disjoint connected-component split (`train=2,404`, `valid=516`, `test=515`: `350` positive + `165` abstention; non-modifying length-matched slice `n=328`), symmetric `tie_eps=1e-6`, and compiled `xgrammar==0.2.9` on an NVIDIA A100-SXM4-80GB (`MNN-Pocket-0.3B`, `302.831M` tied params, `seed=42`).
+To test PSD without synthetic shortcuts, we evaluated data from **all 8 official BFCL v4 subsets** (`simple`, `live_simple`, `multiple`, `live_multiple`, `parallel`, `parallel_multiple`, `irrelevance`, `live_irrelevance`) repartitioned into a **custom connected-component tool-disjoint split** (`train=2,404`, `valid=516`, `test=515`: `350` positive + `165` abstention; non-modifying length-matched slice `n=328`; **not directly comparable with official BFCL leaderboard scores**), with symmetric `tie_eps=1e-6` and compiled `xgrammar==0.2.9` on an NVIDIA A100-SXM4-80GB (`MNN-Pocket-0.3B`, `302.831M` tied params, `seed=42`). The sweep halted when subrun #4 (`AR+GBNF W4A16 PTQ` at `K=32`) triggered an evaluator crash; the three completed subruns below each finished all 8 subsets.
 
 | Metric (`MNN-Pocket-0.3B`, `seed=42`, A100-80GB) | `AR+GBNF (BF16)` | `PSD (BF16)` | `PSD (W4A16 PTQ)` |
 | :--- | :---: | :---: | :---: |
 | Step-50 `mean_loss` / `grad_norm` | `1.5627` / **`1.92`** | `4.1435` / `90.01` | *(0-epoch PTQ)* |
-| `valid_nll_score` | **`-0.0851`** | `-0.7226` | `-0.8234` |
+| Mean validation loss *(lower is better; not cross-arm comparable)* | `0.0851` *(LM-only)* | `0.7226` *(S1+S2)* | `0.8234` *(S1+S2)* |
 | Native 8-subset overall AST (`N=515`) | **`54.0%`** | `48.0%` | `45.4%` |
 | Native positive AST (`n=350`) / Stage-1 Tool Exact | **`41.1%`** / **`75.1%`** | `28.6%` / `66.6%` | `23.1%` / `53.4%` |
 | Conditional Stage-2 Arg-EM (given exact tool) | **`54.8%`** (`144/263`) | `42.9%` (`100/233`) | `N/A` |
-| Native abstention accuracy (`n=165`) | `81.2%` | **`89.1%`** | **`92.7%`** |
-| Length-matched official slice (`n=328`) | **`64.3%`** | `59.1%` | `57.9%` |
+| Native abstention recall (`n=165` abstention subset) | `81.2%` (`134/165`) | **`89.1%`** (`147/165`) | **`92.7%`** (`153/165`) |
+| Positive false-abstain rate (`n=350`) / Abstention F1 | **`15.7%`** / `75.7%` | `20.6%` / **`76.6%`** | `28.9%` / `73.0%` |
+| Length-matched custom slice (`n=328`) | **`64.3%`** | `59.1%` | `57.9%` |
 | Zero-shot `K=32` positive AST / Stage-1 Tool Exact (`n=350`) | **`11.7%`** / **`20.3%`** | `0.3%` / `2.3%` | `0.3%` / `2.0%` |
 | Eager PyTorch native p50 wall time / mean tokens | `1,065.8 ms` / `38.7` | **`336.7 ms` (`3.17×`)** / **`23.6`** | **`277.9 ms`** / **`20.6`** |
+| Single-KV (`bs=1`) vs. batched parity rate (`N=64`: 32 nat / 32 K32) | `93.75%` (`100%`/`87.5%`) | `95.31%` (`100%`/`90.6%`) | `92.19%` (`90.6%`/`93.8%`) |
+
+*(Note: Raw logs store `valid_nll_score = -mean_loss` for checkpoint maximization; because AR measures LM-only loss while PSD sums S1+S2 loss, use Conditional Stage-2 Arg-EM for direct Stage-2 comparison. For parity rate, both BF16 arms match `32/32 = 100.0%` on native prompts; the 4.7–7.8% combined drift reflects BF16 left-padded batched GEMM/SDPA floating-point reduction order flipping borderline greedy argmax tokens.)*
 
 ### Four Reproducible Engineering Lessons
-1. **Joint Head–LoRA Gradient Starvation (`grad_norm=90.01` vs. `1.92`):** Feeding unnormalized `last_hidden_state` directly into `route_proj`/`query_proj`/`slot_proj` (`LayerNorm` placed *after* linear projections) spiked total gradient norm to `90.01`. Shared `clip_grad_norm_(1.0)` crushed Stage-2 LoRA updates by `~90×` (`valid_nll = -0.7226` vs. `-0.0851`; conditional Arg-EM dropped `-11.9 pp` even when Stage 1 picked the right tool). **Fix:** Pre-projection `RMSNorm` + decoupled head/LoRA gradient clipping (or frozen backbone during Stage 1) + hard step-50 `grad_norm` abort gate.
+1. **Joint Head–LoRA Gradient Starvation (`grad_norm=90.01` vs. `1.92`):** Feeding unnormalized `last_hidden_state` directly into `route_proj`/`query_proj`/`slot_proj` (`LayerNorm` placed *after* linear projections) spiked total gradient norm to `90.01`. Shared `clip_grad_norm_(1.0)` crushed Stage-2 LoRA updates by `~90×`, directly dropping conditional Stage-2 Arg-EM by `-11.9 pp` (`42.9%` vs. `54.8%`) even when Stage 1 picked the right tool. **Fix:** Pre-projection `RMSNorm` + decoupled head/LoRA gradient clipping (or frozen backbone during Stage 1) + hard step-50 `grad_norm` abort gate.
 2. **Zero-Shot `K=32` Collapse Under 0.3B Representation Anisotropy:** A 128-dim pointer head trained only on `K=1..6` collapsed to `2.3%` Stage-1 exactness on 6k-token `K=32` prompts (below `1/32 = 3.1%` chance; native exactness already dropped from `79.2%` at `K=2` to `30.3%` at `K=5`). On base `MNN-Pocket-0.3B`, final-layer entity off-diagonal cosine reaches `0.937` (dropping to `0.243` with centering). **Fix:** Use external BM25/bi-encoder retrieval to prune large catalogs, or train symmetrically with multi-distractor catalogs and centered mid-layer features.
 3. **Eager PyTorch vs. Packed 4-Bit Bandwidth Distortion:** Eager PyTorch's `3.17×` speedup overstates real edge gains (Section 2).
 4. **4-Bit GBNF Arbitrary-Precision Integer Overflow:** Under 4-bit PTQ + JSON Schema `type: "integer"`, the quantized model generated a valid JSON integer exceeding 309 decimal digits, crashing `math.isfinite(float(pred))` with `OverflowError`. **Fix:** Guard `math.isfinite` strictly to `float` instances and fuzz-test AST evaluators with 400-digit integers before any cloud sweep.
@@ -135,7 +140,7 @@ Post-release integrity audits identified four methodological flaws in the legacy
 3. Legacy `ar_qat.py` used `tie_eps=0.005` against PSD's `1e-6`.
 4. Legacy `BalancedJsonValueGrammar` checked balanced braces rather than full JSON-Schema typing (unlike compiled `xgrammar==0.2.9`).
 
-All legacy JSON logs (`experiments/`) and deterministic generator outputs (`paper/tables/*.tex`, `paper/figures/*.pdf`) are preserved unchanged strictly for historical traceability and `generate_paper_assets.py --verify` reproducibility—see Appendix A–C of [`tech_report_en.pdf`](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.0/tech_report_en.pdf) and the immutable [`v1.2.4`](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.4) release tag.
+All legacy JSON logs (`experiments/`) and deterministic generator outputs (`paper/tables/*.tex`, `paper/figures/*.pdf`) are preserved unchanged strictly for historical traceability and `generate_paper_assets.py --verify` reproducibility—see Appendix A–C of [`tech_report_en.pdf`](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.1/tech_report_en.pdf) and the immutable [`v1.2.4`](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.4) release tag.
 
 </details>
 
@@ -185,7 +190,7 @@ env -u PYTHONPATH python3 scripts/check_repo_hygiene.py
   institution   = {Independent Researcher},
   year          = {2026},
   month         = dec,
-  number        = {v1.3.0},
+  number        = {v1.3.1},
   doi           = {10.5281/zenodo.25436807},
   url           = {https://doi.org/10.5281/zenodo.25436807},
   note          = {Open-Source Engineering Technical Report & Postmortem. Code: https://github.com/yes999zc/pointer-slot-decoding | Project Page: https://psd.bakeyzhang.dev}

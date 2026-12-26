@@ -1,13 +1,13 @@
-\section{Clean-Room 8-Subset Official BFCL~v4 Postmortem and Engineering Failure Modes}
+\section{BFCL~v4 Postmortem (Official 8-Subset Data, Custom Tool-Disjoint Split)}
 \label{sec:results}
 
-After auditing the legacy \texttt{v1.2.x} benchmarks and uncovering blind shortcuts in synthetic MCP, GUI, and 5-subset BFCL runs (Appendix~\ref{app:audit}), we conducted a strict clean-room evaluation on all 8 official BFCL~v4 subsets~\citep{patil2025bfcl} (\texttt{simple}, \texttt{live\_simple}, \texttt{multiple}, \texttt{live\_multiple}, \texttt{parallel}, \texttt{parallel\_multiple}, \texttt{irrelevance}, \texttt{live\_irrelevance}) with connected-component tool-disjoint splitting (\texttt{train=2,404}, \texttt{valid=516}, \texttt{test=515}: \texttt{350} positive + \texttt{165} abstention; non-modifying length-matched slice \texttt{n=328}), symmetric \texttt{tie\_eps=1e-6}, and compiled \texttt{xgrammar==0.2.9} on an NVIDIA A100-SXM4-80GB using \texttt{MNN-Pocket-0.3B} (\texttt{302.831M} unique tied parameters, \texttt{seed=42}).
+After auditing the legacy \texttt{v1.2.x} benchmarks and uncovering blind shortcuts in synthetic MCP, GUI, and 5-subset BFCL runs (Appendix~\ref{app:audit}), we ran a clean-room evaluation using data from all 8 official BFCL~v4 subsets~\citep{patil2025bfcl} (\texttt{simple}, \texttt{live\_simple}, \texttt{multiple}, \texttt{live\_multiple}, \texttt{parallel}, \texttt{parallel\_multiple}, \texttt{irrelevance}, \texttt{live\_irrelevance}) repartitioned into a \emph{custom connected-component tool-disjoint split} (\texttt{train=2,404}, \texttt{valid=516}, \texttt{test=515}: \texttt{350} positive + \texttt{165} abstention; non-modifying length-matched slice \texttt{n=328}; \emph{not directly comparable with official BFCL leaderboard scores}), with symmetric \texttt{tie\_eps=1e-6} and compiled \texttt{xgrammar==0.2.9} on an NVIDIA A100-SXM4-80GB using \texttt{MNN-Pocket-0.3B} (\texttt{302.831M} unique tied parameters, \texttt{seed=42}).
 
-This run was halted early after the fourth subrun hit a deterministic evaluator crash, leaving three complete, SHA-256-verified subruns (\texttt{AR+GBNF BF16}, \texttt{PSD BF16}, and \texttt{PSD W4A16 PTQ}). Rather than hiding an unfavorable result, Table~\ref{tab:bfcl8-postmortem} reports the exact clean-room diagnostic measurements and documents four engineering failure modes that every practitioner building pointer-routed decoders should know before spending GPU compute.
+This sweep was halted early when the fourth experimental subrun (\texttt{AR+GBNF W4A16 PTQ} on \texttt{K=32}) hit a deterministic evaluator crash, leaving three complete, SHA-256-verified subruns (\texttt{AR+GBNF BF16}, \texttt{PSD BF16}, and \texttt{PSD W4A16 PTQ}), each evaluated on all 8 subsets. Rather than hiding an unfavorable result, Table~\ref{tab:bfcl8-postmortem} reports the exact clean-room diagnostic measurements and documents four engineering failure modes that practitioners building pointer-routed decoders should know before spending GPU compute.
 
 \begin{table*}[!htbp]
 \centering
-\caption{Clean-room 8-subset Official BFCL~v4 diagnostic comparison (\texttt{MNN-Pocket-0.3B}, \texttt{302.831M} tied params, \texttt{seed=42}, NVIDIA A100-SXM4-80GB, \texttt{xgrammar==0.2.9}, symmetric \texttt{tie\_eps=1e-6}). Native test has $N=515$ (\texttt{350} positive, \texttt{165} abstention); length-matched slice has $n=328$; zero-shot \texttt{K=32} positive stress probe has $n=350$ (prompts up to \texttt{6,361} tokens).}
+\caption{Clean-room diagnostic comparison on official 8-subset BFCL~v4 data under a custom tool-disjoint split (not comparable with the official BFCL leaderboard; \texttt{MNN-Pocket-0.3B}, \texttt{302.831M} tied params, \texttt{seed=42}, NVIDIA A100-SXM4-80GB, \texttt{xgrammar==0.2.9}, symmetric \texttt{tie\_eps=1e-6}). Native test has $N=515$ (\texttt{350} positive, \texttt{165} abstention); length-matched slice has $n=328$; zero-shot \texttt{K=32} positive stress probe has $n=350$ (prompts up to \texttt{6,361} tokens).}
 \label{tab:bfcl8-postmortem}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lccc@{}}
@@ -15,29 +15,32 @@ This run was halted early after the fourth subrun hit a deterministic evaluator 
 \textbf{Metric (\texttt{MNN-Pocket-0.3B}, \texttt{seed=42})} & \textbf{\texttt{AR+GBNF (BF16)}} & \textbf{\texttt{PSD (BF16)}} & \textbf{\texttt{PSD (W4A16 PTQ)}} \\
 \midrule
 Step-50 \texttt{mean\_loss} / \texttt{grad\_norm} & \texttt{1.5627} / \textbf{\texttt{1.92}} & \texttt{4.1435} / \texttt{90.01} & (0-epoch PTQ) \\
-Validation NLL score (\texttt{valid\_nll}) & \textbf{\texttt{-0.0851}} & \texttt{-0.7226} & \texttt{-0.8234} \\
+Mean validation loss$^{\dagger}$ (lower is better; raw log stores $-\text{loss}$) & \texttt{0.0851} (LM-only) & \texttt{0.7226} (S1+S2) & \texttt{0.8234} (S1+S2) \\
 \midrule
 Native 8-subset test overall AST ($N=515$) & \textbf{\texttt{54.0\%}} & \texttt{48.0\%} & \texttt{45.4\%} \\
 Native positive AST ($n=350$) & \textbf{\texttt{41.1\%}} & \texttt{28.6\%} & \texttt{23.1\%} \\
 Native Stage-1 tool exact match ($n=350$) & \textbf{\texttt{75.1\%}} & \texttt{66.6\%} & \texttt{53.4\%} \\
 Conditional Stage-2 Arg-EM (given exact Stage-1 tool) & \textbf{\texttt{54.8\%}} (\texttt{144/263}) & \texttt{42.9\%} (\texttt{100/233}) & N/A \\
-Native abstention accuracy ($n=165$) & \texttt{81.2\%} & \textbf{\texttt{89.1\%}} & \textbf{\texttt{92.7\%}} \\
-Length-matched official slice ($n=328$) & \textbf{\texttt{64.3\%}} & \texttt{59.1\%} & \texttt{57.9\%} \\
+Native abstention recall ($n=165$ abstention subset) & \texttt{81.2\%} (\texttt{134/165}) & \textbf{\texttt{89.1\%}} (\texttt{147/165}) & \textbf{\texttt{92.7\%}} (\texttt{153/165}) \\
+Positive false-abstain rate ($n=350$) / Abstention F1 & \textbf{\texttt{15.7\%}} / \texttt{75.7\%} & \texttt{20.6\%} / \textbf{\texttt{76.6\%}} & \texttt{28.9\%} / \texttt{73.0\%} \\
+Length-matched custom slice ($n=328$) & \textbf{\texttt{64.3\%}} & \texttt{59.1\%} & \texttt{57.9\%} \\
 \midrule
 Zero-shot \texttt{K=32} positive AST ($n=350$) & \textbf{\texttt{11.7\%}} & \texttt{0.3\%} & \texttt{0.3\%} \\
 Zero-shot \texttt{K=32} Stage-1 tool exact ($n=350$) & \textbf{\texttt{20.3\%}} & \texttt{2.3\%} & \texttt{2.0\%} \\
 \midrule
 Eager PyTorch native p50 wall time / mean tokens & \texttt{1,065.8~ms} / \texttt{38.7} & \textbf{\texttt{336.7~ms} (3.17$\times$)} / \textbf{\texttt{23.6}} & \textbf{\texttt{277.9~ms}} / \textbf{\texttt{20.6}} \\
-Single-KV vs.\ batched exact match ($N=64$) & \texttt{93.75\%} & \texttt{95.31\%} & \texttt{92.19\%} \\
+Single-KV (\texttt{bs=1}) vs.\ batched parity rate$^{\ddagger}$ ($N=64$) & \texttt{93.75\%} (100\% / 87.5\%) & \texttt{95.31\%} (100\% / 90.6\%) & \texttt{92.19\%} (90.6\% / 93.8\%) \\
 \bottomrule
 \end{tabular}%
 }
+\vspace{2pt}
+\footnotesize\emph{Notes:} $^{\dagger}$The training harness logs \texttt{valid\_nll\_score} $= -\text{mean\_loss}$ for checkpoint maximization; because \texttt{AR+GBNF} computes Stage-2 LM loss alone while \texttt{PSD} sums Stage-1 route/slot loss and Stage-2 LM loss, the two values are not cross-arm comparable NLLs (use Conditional Stage-2 Arg-EM above for direct Stage-2 comparison). $^{\ddagger}$Parity rate over 32 native + 32 \texttt{K=32} prompts (parentheses show native / \texttt{K=32}): both BF16 arms match \texttt{32/32} (\texttt{100.0\%}) on native prompts; the 4.7--7.8\% combined drift stems from BF16 left-padded batched GEMM/SDPA floating-point reduction order flipping borderline greedy argmax tokens.
 \end{table*}
 
 \subsection{Four Concrete Engineering Failure Modes}
 
 \paragraph{1. Joint Head--LoRA Gradient Starvation (\texttt{grad\_norm=90.01} vs.\ \texttt{1.92}).}
-Table~\ref{tab:bfcl8-postmortem} shows a sharp contradiction: PSD won clearly on abstention (\texttt{89.1\%} vs.\ \texttt{81.2\%}) and cut mean generated tokens (\texttt{23.6} vs.\ \texttt{38.7}), yet lagged \texttt{AR+GBNF} by \texttt{-12.5~pp} on positive AST (\texttt{28.6\%} vs.\ \texttt{41.1\%}) and \texttt{-11.9~pp} on Stage-2 argument exact match even when Stage~1 picked the exact right tool (\texttt{42.9\%} vs.\ \texttt{54.8\%}). Inspecting the step-50 telemetry and saved checkpoint tensors isolated the exact bug: the prototype head passed unnormalized raw \texttt{last\_hidden\_state} vectors directly into \texttt{route\_proj}, \texttt{query\_proj}, and \texttt{slot\_proj} (placing \texttt{LayerNorm} \emph{after} the linear projections rather than before them). That raised total gradient norm to \texttt{90.01} (compared to \texttt{1.92} for \texttt{AR+GBNF}), so shared \texttt{clip\_grad\_norm\_(1.0)} scaled down every Stage-2 LoRA update by roughly $90\times$ (\texttt{valid\_nll} stalled at \texttt{-0.7226} vs.\ \texttt{-0.0851}), while the pointer head parameters barely moved across three epochs (\texttt{logit\_scale} \texttt{1.3863} $\to$ \texttt{1.4163}).
+Table~\ref{tab:bfcl8-postmortem} shows a sharp imbalance: PSD achieved higher abstention recall (\texttt{89.1\%} vs.\ \texttt{81.2\%}, though higher positive false-abstain \texttt{20.6\%} vs.\ \texttt{15.7\%} kept abstention F1 within \texttt{+0.9~pp} at \texttt{76.6\%} vs.\ \texttt{75.7\%}, while PTQ over-abstained to \texttt{28.9\%} false-abstain and \texttt{73.0\%} F1) and cut mean generated tokens (\texttt{23.6} vs.\ \texttt{38.7}), yet lagged \texttt{AR+GBNF} by \texttt{-12.5~pp} on positive AST (\texttt{28.6\%} vs.\ \texttt{41.1\%}) and \texttt{-11.9~pp} on Stage-2 argument exact match even when Stage~1 picked the exact right tool (\texttt{42.9\%} vs.\ \texttt{54.8\%}). Inspecting the step-50 telemetry and saved checkpoint tensors isolated the exact bug: the prototype head passed unnormalized raw \texttt{last\_hidden\_state} vectors directly into \texttt{route\_proj}, \texttt{query\_proj}, and \texttt{slot\_proj} (placing \texttt{LayerNorm} \emph{after} the linear projections rather than before them). That raised total gradient norm to \texttt{90.01} (compared to \texttt{1.92} for \texttt{AR+GBNF}), so shared \texttt{clip\_grad\_norm\_(1.0)} scaled down every Stage-2 LoRA update by roughly $90\times$, directly explaining the \texttt{-11.9~pp} conditional Stage-2 Arg-EM drop while pointer head parameters barely moved across three epochs (\texttt{logit\_scale} \texttt{1.3863} $\to$ \texttt{1.4163}).
 \emph{Engineering fix:} Always apply pre-projection \texttt{RMSNorm} (as in Section~\ref{sec:method-heads}), use separate gradient clipping and learning rates for the Stage-1 head versus backbone LoRA (or freeze the backbone completely during Stage-1 training), and configure step-50 telemetry gates to hard-abort on abnormal gradient norms rather than checking only \texttt{math.isfinite}.
 
 \paragraph{2. Zero-Shot Large-Catalog (\texttt{K=32}) Collapse Under Compact 0.3B Anisotropy.}

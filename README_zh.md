@@ -9,7 +9,7 @@
 <p>
   <a href="https://psd.bakeyzhang.dev"><img src="https://img.shields.io/badge/项目主页-psd.bakeyzhang.dev-0F766E.svg?logo=githubpages&logoColor=white" alt="项目主页"></a>
   <a href="https://doi.org/10.5281/zenodo.25436807"><img src="https://zenodo.org/badge/github/1503899180.svg" alt="Zenodo DOI"></a>
-  <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.0/tech_report_zh.pdf"><img src="https://img.shields.io/badge/中文技术报告_PDF-v1.3.0-0072B2.svg?logo=adobeacrobatreader&logoColor=white" alt="中文技术报告 PDF v1.3.0"></a>
+  <a href="https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.1/tech_report_zh.pdf"><img src="https://img.shields.io/badge/中文技术报告_PDF-v1.3.1-0072B2.svg?logo=adobeacrobatreader&logoColor=white" alt="中文技术报告 PDF v1.3.1"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-2563EB.svg" alt="Apache-2.0 License"></a>
 </p>
 
@@ -21,7 +21,7 @@
   <a href="https://www.modelscope.ai/models/CONG_ZHANG/pointer-slot-decoding-0.3b-mcp"><img src="https://img.shields.io/badge/ModelScope-原型权重-0F766E.svg" alt="ModelScope 原型权重"></a>
 </p>
 
-**[项目主页](https://psd.bakeyzhang.dev) · [英文技术报告 (`v1.3.0`)](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.0/tech_report_en.pdf) · [中文技术报告 (`v1.3.0`)](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.0/tech_report_zh.pdf) · [Release `v1.3.0`](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.3.0) · [历史归档 `v1.2.4`](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.4) · [MLX 4-Bit 实测](#mlx-edge-runtime) · [BFCL v4 踩坑复盘](#bfcl-postmortem) · [选型建议](#decision-guide) · [快速上手](#quickstart)**
+**[项目主页](https://psd.bakeyzhang.dev) · [英文技术报告 (`v1.3.1`)](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.1/tech_report_en.pdf) · [中文技术报告 (`v1.3.1`)](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.1/tech_report_zh.pdf) · [Release `v1.3.1`](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.3.1) · [历史归档 `v1.2.4`](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.4) · [MLX 4-Bit 实测](#mlx-edge-runtime) · [BFCL v4 踩坑复盘](#bfcl-postmortem) · [选型建议](#decision-guide) · [快速上手](#quickstart)**
 
 <br/>
 
@@ -29,19 +29,20 @@
 
 </div>
 
-> **项目定位声明（`v1.3.0` 工程技术报告）：**
-> 本仓库定位为**开源工程原型与技术复盘报告（Engineering Technical Report & Postmortem）**，不再作为学术论文、理论创新或 SOTA 榜单宣称。PSD 在同一份共享 KV 缓存中组合了三项已有工程机制（隐状态路由探针 + 双线性指针选槽 + 前缀固定受限解码）。经过事后反作弊审计与官方 8 子集 BFCL v4 洁净实跑，`v1.3.0` 取代早期 `v1.2.4` 的论文体叙事，聚焦四块真实硬干货：
+> **项目定位声明（`v1.3.1` 工程技术报告）：**
+> 本仓库定位为**开源工程原型与技术复盘报告（Engineering Technical Report & Postmortem）**，不再作为学术论文、理论创新或 SOTA 榜单宣称。PSD 在同一份共享 KV 缓存中组合了三项已有工程机制（隐状态路由探针 + 双线性指针选槽 + 前缀固定受限解码）。**旧版 `v1.2.4` 撤回说明：** 早期 `v1.2.4` 报告的 `97.17%`（合成 MCP）与 `60.08%`（5 子集 BFCL）等结论因事后审计查出捷径已正式撤出主结论并降级归档（见第 5 节与报告附录）。从 `v1.3` 起本仓库聚焦四块真实硬干货：
 > 1. 完整的单 KV 开源实现与零 PyTorch 依赖的打包 4-bit Apple MLX 端侧运行时（核心包 `169.15 MiB`）；
 > 2. 同硬件 Apple M2 Ultra 真实 4-bit 带宽实测（揭示真实 `~5–6` 词元盈亏平衡点）；
-> 3. 官方 8 子集 BFCL v4 无作弊复验踩坑复盘（4 条直接可避坑的工程根因）；
-> 4. 坦诚披露并降级归档早期 `v1.2.x` 合成 MCP / GUI / 5 子集 BFCL 中的基准捷径缺陷。
+> 3. 基于官方 8 子集 BFCL v4 数据（自定义工具互斥切分，不可与官方榜单直接对比）的洁净复验踩坑复盘；
+> 4. 坦诚披露并降级归档早期 `v1.2.x` 合成 MCP / GUI / 5 子集 BFCL 缺陷。
 
 ---
 
 <a id="news"></a>
 ## 版本更新
 
-- **`2026-12-27` · Release `v1.3.0`（工程技术报告版）：** 全面将仓库、官网（`psd.bakeyzhang.dev`）、中英文 PDF（`tech_report_en.pdf` / `tech_report_zh.pdf`）与 `CITATION.cff`（`type: report`）改版为开源工程技术报告与踩坑复盘；新增官方 8 子集 BFCL v4 洁净实跑法证分析；勘误 `MNN-Pocket-0.3B` 精确去重绑定参数量（`302.831M` = `0.303B`）；将旧版 `v1.2.x` 合成 MCP / GUI / 5 子集表全部移入历史归档附录并明文披露捷径缺陷；清理无关研究预告。旧 tag [`v1.2.4`](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.4) 原样保留。同步提供 [中文工程技术报告精读版 (`v1.3.0`)](paper/zh/Pointer-Slot-Decoding_中文工程技术报告精读_v1.3.0.md)。
+- **`2026-12-27` · Release `v1.3.1`（口径与命名勘误补丁）：** 明确标注 BFCL v4 洁净实验采用自定义工具互斥切分（不可直接对标官方榜单）；将日志负值 `valid_nll_score` 修正为正值平均验证损失并披露 AR（仅 LM）与 PSD（S1+S2 联合）不可跨臂比 NLL；补齐正例误拒率（`n=350`）与拒答 F1；将单 KV 批处理指标规范为一致率并给足原生 `100.0%` 与 `K=32` 拆解；修正中文 `subrun` 译名并在顶部明示旧版 `v1.2.4` 数字已撤。同步提供 [中文工程技术报告精读版 (`v1.3.1`)](paper/zh/Pointer-Slot-Decoding_中文工程技术报告精读_v1.3.1.md)。
+- **`2026-12-27` · Release `v1.3.0`（工程技术报告版）：** 全面将仓库、官网（`psd.bakeyzhang.dev`）、中英文 PDF 与 `CITATION.cff`（`type: report`）改版为开源工程技术报告与踩坑复盘；勘误 `MNN-Pocket-0.3B` 精确去重绑定参数量（`302.831M` = `0.303B`）；将旧版 `v1.2.x` 合成表全部移入历史归档附录。旧 tag [`v1.2.4`](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.4) 原样保留。
 - **`2026-12-22` · 纯 MLX 打包 4-Bit 运行时与权重上线：** 发布零 PyTorch 依赖的纯 MLX 4-bit 运行时（[`mlx_runtime.py`](src/ptrslot/backends/mlx_runtime.py)、[`export_mlx_4bit.py`](scripts/export_mlx_4bit.py)、[`demo_mlx_4bit.py`](examples/demo_mlx_4bit.py)、[`EDGE_MLX_BENCH_REPORT.md`](docs/EDGE_MLX_BENCH_REPORT.md)）及同硬件 M2 Ultra 带宽实测。
 
 ---
@@ -85,24 +86,28 @@ PSD 在同一个未修改的标准因果语言模型（`MNN-Pocket-0.3B` [`302.8
 ---
 
 <a id="bfcl-postmortem"></a>
-## 3. 官方 8 子集 BFCL v4 洁净复验踩坑复盘（四条直接避坑经验）
+## 3. BFCL v4 洁净复验踩坑复盘（官方 8 子集数据、自定义工具互斥切分）
 
-剔除所有历史合成捷径后，我们在**官方全部 8 个 BFCL v4 子集**（`simple`、`live_simple`、`multiple`、`live_multiple`、`parallel`、`parallel_multiple`、`irrelevance`、`live_irrelevance`）上做了严格工具互斥切分（`train=2,404 / valid=516 / test=515`，正样本 `350` + 拒答 `165`，原题等字数切片 `n=328`）、对称 `tie_eps=1e-6`、真实编译 `xgrammar==0.2.9` 的 A100-80GB 实测（`MNN-Pocket-0.3B`，`302.831M` 绑定参数，`seed=42`）：
+剔除所有历史合成捷径后，我们基于**官方全部 8 个 BFCL v4 子集数据**（`simple`、`live_simple`、`multiple`、`live_multiple`、`parallel`、`parallel_multiple`、`irrelevance`、`live_irrelevance`）重新构造了**自定义工具连通分量互斥切分**（`train=2,404 / valid=516 / test=515`，正样本 `350` + 拒答 `165`，原题等字数切片 `n=328`；**不可与官方 BFCL 榜单直接对比**），采用对称 `tie_eps=1e-6` 与真实编译 `xgrammar==0.2.9` 在 A100-80GB 上实测（`MNN-Pocket-0.3B`，`302.831M` 绑定参数，`seed=42`）。本轮扫描在第 4 个实验子运行（`AR+GBNF W4A16 PTQ` 在 `K=32` 上）触发溢出后中止，完整保留前 3 个实验子运行（均跑完全部 8 个子集）：
 
 | 指标（`MNN-Pocket-0.3B`，`seed=42`，A100-80GB） | `AR+GBNF (BF16)` | `PSD (BF16)` | `PSD (W4A16 PTQ)` |
 | :--- | :---: | :---: | :---: |
 | 第 50 步 `mean_loss` / `grad_norm` | `1.5627` / **`1.92`** | `4.1435` / `90.01` | *（0 轮 PTQ）* |
-| 验证集 `valid_nll_score` | **`-0.0851`** | `-0.7226` | `-0.8234` |
+| 平均验证集损失 *（越低越好；AR/PSD 口径不同不可跨臂比）* | `0.0851` *（仅 LM）* | `0.7226` *（S1+S2 联合）* | `0.8234` *（S1+S2 联合）* |
 | 原生 8 子集总 AST 准确率（`N=515`） | **`54.0%`** | `48.0%` | `45.4%` |
 | 原生正样本 AST（`n=350`）/ 阶段 1 选槽精确率 | **`41.1%`** / **`75.1%`** | `28.6%` / `66.6%` | `23.1%` / `53.4%` |
 | 选对工具后的条件阶段 2 吐参数（Arg-EM） | **`54.8%`**（`144/263`） | `42.9%`（`100/233`） | `N/A` |
-| 原生拒答准确率（`n=165`） | `81.2%` | **`89.1%`** | **`92.7%`** |
+| 原生拒答召回率（仅 `n=165` 拒答子集） | `81.2%`（`134/165`） | **`89.1%`**（`147/165`） | **`92.7%`**（`153/165`） |
+| 正例误拒率（`n=350`）/ 拒答 F1 | **`15.7%`** / `75.7%` | `20.6%` / **`76.6%`** | `28.9%` / `73.0%` |
 | 原题等字数切片总准确率（`n=328`） | **`64.3%`** | `59.1%` | `57.9%` |
 | 零样本 `K=32` 正样本 AST / 阶段 1 选槽（`n=350`） | **`11.7%`** / **`20.3%`** | `0.3%` / `2.3%` | `0.3%` / `2.0%` |
 | Eager PyTorch 原生 p50 耗时 / 平均词元 | `1,065.8 ms` / `38.7` | **`336.7 ms`（`3.17×`）** / **`23.6`** | **`277.9 ms`** / **`20.6`** |
+| 单 KV（`bs=1`）与批处理一致率（`N=64`：32 原生 / 32 K32） | `93.75%`（`100%`/`87.5%`） | `95.31%`（`100%`/`90.6%`） | `92.19%`（`90.6%`/`93.8%`） |
+
+*（注：原训练日志把 `valid_nll_score` 记为 `-mean_loss` 供选优；因 AR 仅算 LM 损失而 PSD 算 S1+S2 联合损失，请以「条件 Stage-2 Arg-EM」做跨臂吐参对比。单 KV 批处理一致率在原生 BF16 切片上双臂均为严格 `100.0%` [`32/32`]，剩余 4.7–7.8% 差异来自 BF16 左填充批处理矩阵乘/SDPA 浮点归约顺序改变边界步贪心 argmax。）*
 
 ### 四条工程踩坑根因与修法
-1. **联合训练梯度压制（`grad_norm=90.01` 饿死 Stage-2 LoRA）：** 指针头在投影前未归一化原始末层隐状态（把 `LayerNorm` 放在了线性投影之后），引发 `90.01` 梯度峰值，共享 `clip_grad_norm_(1.0)` 把 Stage-2 LoRA 更新压小约 90 倍（`valid_nll = -0.7226` 对 `-0.0851`，连 Stage-1 选对工具后的条件 Arg-EM 都跌了 `-11.9 pp`）。**修法**：投影前强制 `RMSNorm` + 指针头与 LoRA 独立梯度裁剪（或冻结底座）+ 第 50 步异常 `grad_norm` 硬熔断。
+1. **联合训练梯度压制（`grad_norm=90.01` 饿死 Stage-2 LoRA）：** 指针头在投影前未归一化原始末层隐状态（把 `LayerNorm` 放在了线性投影之后），引发 `90.01` 梯度峰值，共享 `clip_grad_norm_(1.0)` 把 Stage-2 LoRA 更新压小约 90 倍，直接导致连 Stage-1 选对工具后的条件 Arg-EM 都跌了 `-11.9 pp`（`42.9%` 对 `54.8%`）。**修法**：投影前强制 `RMSNorm` + 指针头与 LoRA 独立梯度裁剪（或冻结底座）+ 第 50 步异常 `grad_norm` 硬熔断。
 2. **短目录头在 0.3B 高各向异性下零样本 `K=32` 塌陷：** 仅用 `K=1..6` 训练的 128 维新指针头零样本测 6k 词元 `K=32` 跌到 `2.3%`（低于随机 `3.1%`），且原生集上已随工具数单调掉点（`K=2: 79.2% → K=5: 30.3%`）；`MNN-Pocket-0.3B` 末层实体非对角余弦高达 `0.937`（中心化后降为 `0.243`）。**修法**：大目录优先用外部 BM25/双塔检索先剪枝，或在训练分布中对称加入多干扰项并做中层特征中心化。
 3. **Eager PyTorch 加速比失真：** `3.17×` 大部分是 Python 逐步推理开销放大，真实 4-bit MLX 看第 2 节。
 4. **4-Bit GBNF 超大整数溢出：** 4-bit PTQ + JSON Schema `type: "integer"` 约束下模型生成超 309 位合法大整数，评测器调用 `math.isfinite(float(pred))` 直接触发 `OverflowError`。**修法**：`math.isfinite` 仅对 `float` 执行，整数直接比较，上云前用 400 位大整数做模糊测试。
@@ -135,7 +140,7 @@ PSD 在同一个未修改的标准因果语言模型（`MNN-Pocket-0.3B` [`302.8
 3. 旧版 `ar_qat.py` 与 PSD 存在非对称 `tie_eps`（`0.005` 对 `1e-6`）；
 4. 旧版 `BalancedJsonValueGrammar` 仅查括号配平而非完整 JSON Schema（区别于编译型 `xgrammar==0.2.9`）。
 
-仓库内原有 `experiments/` JSON 日志与 `paper/tables/*.tex` / `paper/figures/*.pdf` 原样保留仅用于历史追溯与 `generate_paper_assets.py --verify` 校验，详见 [`tech_report_zh.pdf`](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.0/tech_report_zh.pdf) 附录 A 与不可变归档 tag [`v1.2.4`](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.4)。
+仓库内原有 `experiments/` JSON 日志与 `paper/tables/*.tex` / `paper/figures/*.pdf` 原样保留仅用于历史追溯与 `generate_paper_assets.py --verify` 校验，详见 [`tech_report_zh.pdf`](https://github.com/yes999zc/pointer-slot-decoding/releases/download/v1.3.1/tech_report_zh.pdf) 附录 A 与不可变归档 tag [`v1.2.4`](https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v1.2.4)。
 
 </details>
 
@@ -183,7 +188,7 @@ env -u PYTHONPATH python3 scripts/check_repo_hygiene.py
   institution   = {Independent Researcher},
   year          = {2026},
   month         = dec,
-  number        = {v1.3.0},
+  number        = {v1.3.1},
   doi           = {10.5281/zenodo.25436807},
   url           = {https://doi.org/10.5281/zenodo.25436807},
   note          = {Open-Source Engineering Technical Report & Postmortem. Code: https://github.com/yes999zc/pointer-slot-decoding | Project Page: https://psd.bakeyzhang.dev}

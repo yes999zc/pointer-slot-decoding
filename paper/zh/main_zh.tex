@@ -51,7 +51,7 @@
 单 KV 工具路由、语法约束参数解码与\\
 端侧 4-Bit 打包推理实践与复盘\\[0.4em]
 \normalsize\normalfont\color{black!65} Pointer-Slot Decoding (PSD): An Engineering Technical Report on Single-KV Tool Routing, Constrained Argument Decoding, and Packed 4-Bit Edge Inference\\[0.2em]
-\small 中文工程技术报告 v1.3.0（主文聚焦实测硬件运行时与官方 BFCL~v4 踩坑复盘；\\
+\small 中文工程技术报告 v1.3.1（主文聚焦实测硬件运行时与 BFCL~v4 踩坑复盘；\\
 旧版 v1.2.x 争议基准移入附录并明文披露）}
 
 \author{
@@ -61,7 +61,7 @@
   \small\texttt{https://github.com/yes999zc/pointer-slot-decoding} \quad|\quad \texttt{https://psd.bakeyzhang.dev}
 }
 
-\date{2026 年 12 月（工程技术报告 v1.3.0）}
+\date{2026 年 12 月（工程技术报告 v1.3.1）}
 
 \begin{document}
 \maketitle
@@ -69,7 +69,7 @@
 \begin{abstract}
 \noindent 本文档是指针-槽位解码（Pointer-Slot Decoding，简称 PSD）的开源工程技术报告与实证复盘，取代早期的 \texttt{v1.2.4} 学术论文体叙事。我们明确将 PSD 定位为实用系统工程架构，而非新的基础数学理论或学术 SOTA 宣称。PSD 在同一个未修改的因果语言模型与同一份共享 KV 缓存中组合了三项已有机制：挂载轻量 FP32 指针与路由头（0.3B 上为 \HomeRThreeHeadsMb{}，4B 上为 \FourBHeadsFpMb{}）完成目录选槽与零词元拒答早退、向同一缓存注入执行器锁定的槽位前缀、以及对短参数执行语法约束解码。
 
-本报告主文聚焦三项经实测核验的工程产出与复盘教训：第一，完整给出单 KV 架构开源实现与零 PyTorch 依赖的打包 4-bit Apple MLX 端侧运行时（核心包 \texttt{169.15~MiB}，运行内存 \texttt{402.9}--\texttt{428.4~MiB}，与 PyTorch 伪量化解析一致率 \texttt{96.88\%}）。第二，通过同硬件 Apple M2 Ultra（\texttt{800~GB/s} 统一内存）交替实测拆穿 eager PyTorch 加速比（\texttt{3.17}$\times$）在真实端侧硬件上的失真现象：PSD 的查询条件化后缀带来 \texttt{+24.8~ms} 热预填充开销，真实 4-bit 盈亏平衡点落在约 5--6 个节省词元（并行双工具调用提速 \MlxFourBitParSpd{}，而 3 词元拒答反为 \texttt{0.77}$\times$）。第三，公开官方 8 子集 BFCL~v4 无作弊洁净复验的踩坑复盘（\texttt{MNN-Pocket-0.3B}，实测绑定去重参数 \texttt{302.831M} = \texttt{0.303B}，\texttt{xgrammar==0.2.9}，对称 \texttt{tie\_eps=1e-6}）：PSD 在拒答准确率（\texttt{89.1\%} 对 \texttt{81.2\%}）与生成词元数（\texttt{23.6} 对 \texttt{38.7}）上占优，但正样本 AST 准确率显著落后对称 AR+GBNF（\texttt{28.6\%} 对 \texttt{41.1\%}），并在零样本 \texttt{K=32} 上跌至 \texttt{2.3\%} 选槽准确率。法证定位出四类具体工程根因：投影前未归一化引发 \texttt{grad\_norm=90.0} 导致共享梯度裁剪压死 Stage-2 LoRA、短目录训练头在 0.3B 高各向异性下无法零样本泛化至 \texttt{K=32}、Python 调度开销与真实端侧带宽错位、以及 4-bit GBNF 下超 309 位大整数触发 AST 评测器 \texttt{float()} 溢出。文末附录完整归档了 \texttt{v1.2.x} 历史 MCP、GUI 与 5 子集 BFCL 表格，并透明披露事后审计查出的捷径与容差不对称问题，明确声明其仅作历史记录而不作学术评测结论。
+本报告主文聚焦三项经实测核验的工程产出与复盘教训：第一，完整给出单 KV 架构开源实现与零 PyTorch 依赖的打包 4-bit Apple MLX 端侧运行时（核心包 \texttt{169.15~MiB}，运行内存 \texttt{402.9}--\texttt{428.4~MiB}，与 PyTorch 伪量化解析一致率 \texttt{96.88\%}）。第二，通过同硬件 Apple M2 Ultra（\texttt{800~GB/s} 统一内存）交替实测拆穿 eager PyTorch 加速比（\texttt{3.17}$\times$）在真实端侧硬件上的失真现象：PSD 的查询条件化后缀带来 \texttt{+24.8~ms} 热预填充开销，真实 4-bit 盈亏平衡点落在约 5--6 个节省词元（并行双工具调用提速 \MlxFourBitParSpd{}，而 3 词元拒答反为 \texttt{0.77}$\times$）。第三，公开基于官方 8 子集 BFCL~v4 数据并按工具连通分量自定义互斥切分（不可与官方榜单直接对比）的无作弊洁净复验踩坑复盘（\texttt{MNN-Pocket-0.3B}，实测绑定去重参数 \texttt{302.831M} = \texttt{0.303B}，\texttt{xgrammar==0.2.9}，对称 \texttt{tie\_eps=1e-6}）：PSD 在拒答召回（\texttt{89.1\%} 对 \texttt{81.2\%}，正例误拒 \texttt{20.6\%} 对 \texttt{15.7\%}，拒答 F1 \texttt{76.6\%} 对 \texttt{75.7\%}）与生成词元数（\texttt{23.6} 对 \texttt{38.7}）上略占优，但正样本 AST 准确率显著落后对称 AR+GBNF（\texttt{28.6\%} 对 \texttt{41.1\%}），并在零样本 \texttt{K=32} 上跌至 \texttt{2.3\%} 选槽准确率。法证定位出四类具体工程根因：投影前未归一化引发 \texttt{grad\_norm=90.0} 导致共享梯度裁剪压死 Stage-2 LoRA、短目录训练头在 0.3B 高各向异性下无法零样本泛化至 \texttt{K=32}、Python 调度开销与真实端侧带宽错位、以及 4-bit GBNF 下超 309 位大整数触发 AST 评测器 \texttt{float()} 溢出。文末附录完整归档了 \texttt{v1.2.x} 历史 MCP、GUI 与 5 子集 BFCL 表格，并透明披露事后审计查出的捷径与容差不对称问题，明确声明其仅作历史记录而不作学术评测结论。
 \end{abstract}
 
 \section{概述、定位变更与核心工程结论}
@@ -77,11 +77,11 @@
 
 工具调用智能体需要将用户请求准确映射到动态变化的工具、接口或界面控件目录，在无匹配候选时可靠拒答，并输出合法的结构化参数~\cite{mcpbench2025,mcpatlas2026,guijev2026,patil2025bfcl}。工程界常见两类路线：一是基于语法引擎（XGrammar~\cite{dong2024xgrammar}、FACT~\cite{fact2026}、PTC-Decoder~\cite{ptcdecoder2026}、DCCD~\cite{dccd2026}）的自回归受限解码；二是仅预填充的决策与分类模型（Gemini Decision~2~\cite{geminidecision2026}、Kev~\cite{jaredpalmer2026kev}、Clef~\cite{clef2026}、System~X~\cite{systemx2026}、决策评测基准~\cite{decisionmodels2026}）。PSD 的工程初衷是在同一因果骨干和同一份 KV 缓存内将二者衔接起来。
 
-\paragraph{为什么 \texttt{v1.3.0} 正式降级并改写为工程技术报告。}
+\paragraph{为什么 \texttt{v1.3} 正式降级并改写为工程技术报告。}
 仓库的早期版本（\texttt{v1.1.0}--\texttt{v1.2.4}）按学术论文形式发布。后续经过外部独立审计与洁净环境复验，我们直面两项事实并决定彻底改变定位：
 \begin{enumerate}
   \item 方法属于工程组合而非基础理论创新：PSD 将隐状态探针路由、双线性指针打分与前缀固定受限解码串联在同一 KV 缓存中，并未提出新的底层数学定理或新算子。
-  \item 历史基准缺陷与洁净实测的真实边界：事后审计发现早期自建的合成 MCP、GUI 以及 5 子集 BFCL 评测脚本存在盲猜捷径和非对称容差（详见附录~\ref{app:audit}）；在剔除全部捷径的官方 8 子集 BFCL~v4 复验中，0.3B 联合训练暴露出明显的梯度失衡与大目录塌陷。
+  \item 历史基准缺陷与洁净实测的真实边界：事后审计发现早期自建的合成 MCP、GUI 以及 5 子集 BFCL 评测脚本存在盲猜捷径和非对称容差（早期 \texttt{v1.2.4} 报告的 \texttt{97.17\%} 合成 MCP 与 \texttt{60.08\%} 5 子集 BFCL 数字已正式撤出主结论，详见附录~\ref{app:audit}）；在剔除全部捷径的 BFCL~v4 自定义工具互斥切分复验中，0.3B 联合训练暴露出明显的梯度失衡与大目录塌陷。
 \end{enumerate}
 与其勉强维护一篇站不住脚的学术稿，不如把真正有价值的代码实现、端侧 4-bit MLX 真机带宽账本和洁净 BFCL 踩坑复盘摊开写成开源技术报告，帮后来者少走弯路。
 
@@ -202,16 +202,16 @@ Pointer Networks~\cite{vinyals2015pointer} 提出了基于注意力的输入元�
 关于 GGUF（\texttt{llama.cpp}）与阿里 \texttt{MNN-LLM} 的导出可行性详见 \texttt{docs/EDGE\_FORMATS\_REPORT.md}：标准 GGUF 运行器无法直接挂载外部 FP32 \texttt{dual\_heads.safetensors} 且 \texttt{Q4\_K\_M} 网格不对齐；MNN 量化网格兼容但需自行源码编译与定制 C++ 封装，未实测二进制包均不发布。
 \FloatBarrier
 
-\section{官方 8 子集 BFCL~v4 洁净实跑复盘与四类工程踩坑}
+\section{BFCL~v4 洁净实跑复盘（官方 8 子集数据、自定义工具互斥切分）}
 \label{sec:results}
 
-在审计发现旧版 \texttt{v1.2.x} 基准捷径（附录~\ref{app:audit}）后，我们在官方全部 8 个 BFCL~v4 子集~\cite{patil2025bfcl}（\texttt{simple}、\texttt{live\_simple}、\texttt{multiple}、\texttt{live\_multiple}、\texttt{parallel}、\texttt{parallel\_multiple}、\texttt{irrelevance}、\texttt{live\_irrelevance}）上执行了严格去捷径的洁净复验：按工具连通分量互斥切分（\texttt{train=2,404 / valid=516 / test=515}，其中正样本 \texttt{350} 条、拒答 \texttt{165} 条，原题等字数切片 \texttt{n=328}），对称 \texttt{tie\_eps=1e-6}，真实编译 \texttt{xgrammar==0.2.9}，硬件为 NVIDIA A100-SXM4-80GB，底座为 \texttt{MNN-Pocket-0.3B}（\texttt{302.831M} 绑定参数，\texttt{seed=42}）。
+在审计发现旧版 \texttt{v1.2.x} 基准捷径（附录~\ref{app:audit}）后，我们基于官方全部 8 个 BFCL~v4 子集数据~\cite{patil2025bfcl}（\texttt{simple}、\texttt{live\_simple}、\texttt{multiple}、\texttt{live\_multiple}、\texttt{parallel}、\texttt{parallel\_multiple}、\texttt{irrelevance}、\texttt{live\_irrelevance}）按工具连通分量重新构造了\emph{自定义工具互斥切分}（\texttt{train=2,404 / valid=516 / test=515}，其中正样本 \texttt{350} 条、拒答 \texttt{165} 条，原题等字数切片 \texttt{n=328}；\emph{该切分不同于官方测试切分，不可与官方 BFCL 榜单直接对比}），统一采用对称 \texttt{tie\_eps=1e-6} 与真实编译 \texttt{xgrammar==0.2.9}，硬件为 NVIDIA A100-SXM4-80GB，底座为 \texttt{MNN-Pocket-0.3B}（\texttt{302.831M} 绑定参数，\texttt{seed=42}）。
 
-该轮实验在第 4 个子任务触发评测器确定性溢出异常后即时止损停机，保留了 3 个经 SHA-256 验签的完整子任务（\texttt{AR+GBNF BF16}、\texttt{PSD BF16}、\texttt{PSD W4A16 PTQ}）。表~\ref{tab:bfcl8-postmortem} 完整公开真实数字，并提炼出 4 条直接可复用的工程教训。
+该轮实验扫描在第 4 个实验子运行（\texttt{AR+GBNF W4A16 PTQ} 在 \texttt{K=32} 上）触发评测器确定性溢出异常后即时止损停机，完整保留了前 3 个经 SHA-256 验签的实验子运行（\texttt{AR+GBNF BF16}、\texttt{PSD BF16}、\texttt{PSD W4A16 PTQ}，每个子运行均跑完全部 8 个子集）。表~\ref{tab:bfcl8-postmortem} 完整公开真实数字，并提炼出 4 条直接可复用的工程教训。
 
 \begin{table*}[!htbp]
 \centering
-\caption{官方 8 子集 BFCL~v4 洁净实跑法证对照（\texttt{MNN-Pocket-0.3B}，\texttt{302.831M} 绑定参数，\texttt{seed=42}，A100-SXM4-80GB，\texttt{xgrammar==0.2.9}，对称 \texttt{tie\_eps=1e-6}）。原生测试 $N=515$（正样本 350、拒答 165）；原题等字数切片 $n=328$；零样本 \texttt{K=32} 正样本压力探针 $n=350$（最长 \texttt{6,361} 词元）。}
+\caption{BFCL~v4 官方 8 子集数据（自定义工具互斥切分，不可与官方榜单直接对比）洁净实跑对照（\texttt{MNN-Pocket-0.3B}，\texttt{302.831M} 绑定参数，\texttt{seed=42}，A100-SXM4-80GB，\texttt{xgrammar==0.2.9}，对称 \texttt{tie\_eps=1e-6}）。原生测试 $N=515$（正样本 350、拒答 165）；原题等字数切片 $n=328$；零样本 \texttt{K=32} 正样本压力探针 $n=350$（最长 \texttt{6,361} 词元）。}
 \label{tab:bfcl8-postmortem}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lccc@{}}
@@ -219,29 +219,32 @@ Pointer Networks~\cite{vinyals2015pointer} 提出了基于注意力的输入元�
 \textbf{指标（\texttt{MNN-Pocket-0.3B}，\texttt{seed=42}）} & \textbf{\texttt{AR+GBNF (BF16)}} & \textbf{\texttt{PSD (BF16)}} & \textbf{\texttt{PSD (W4A16 PTQ)}} \\
 \midrule
 第 50 步 \texttt{mean\_loss} / \texttt{grad\_norm} & \texttt{1.5627} / \textbf{\texttt{1.92}} & \texttt{4.1435} / \texttt{90.01} & （0 轮 PTQ） \\
-验证集 NLL 分数（\texttt{valid\_nll}） & \textbf{\texttt{-0.0851}} & \texttt{-0.7226} & \texttt{-0.8234} \\
+平均验证集损失$^{\dagger}$（越低越好；原日志取负作选优分） & \texttt{0.0851}（仅 LM） & \texttt{0.7226}（S1+S2 联合） & \texttt{0.8234}（S1+S2 联合） \\
 \midrule
 原生 8 子集总 AST 准确率（$N=515$） & \textbf{\texttt{54.0\%}} & \texttt{48.0\%} & \texttt{45.4\%} \\
 原生正样本 AST 准确率（$n=350$） & \textbf{\texttt{41.1\%}} & \texttt{28.6\%} & \texttt{23.1\%} \\
 原生阶段 1 工具选槽精确率（$n=350$） & \textbf{\texttt{75.1\%}} & \texttt{66.6\%} & \texttt{53.4\%} \\
 选对工具后的条件阶段 2 吐参数（Arg-EM） & \textbf{\texttt{54.8\%}}（\texttt{144/263}） & \texttt{42.9\%}（\texttt{100/233}） & N/A \\
-原生拒答准确率（$n=165$） & \texttt{81.2\%} & \textbf{\texttt{89.1\%}} & \textbf{\texttt{92.7\%}} \\
+原生拒答召回率（仅 $n=165$ 拒答子集） & \texttt{81.2\%}（\texttt{134/165}） & \textbf{\texttt{89.1\%}}（\texttt{147/165}） & \textbf{\texttt{92.7\%}}（\texttt{153/165}） \\
+正例误拒率（$n=350$） / 拒答 F1 & \textbf{\texttt{15.7\%}} / \texttt{75.7\%} & \texttt{20.6\%} / \textbf{\texttt{76.6\%}} & \texttt{28.9\%} / \texttt{73.0\%} \\
 原题等字数切片总准确率（$n=328$） & \textbf{\texttt{64.3\%}} & \texttt{59.1\%} & \texttt{57.9\%} \\
 \midrule
 零样本 \texttt{K=32} 正样本 AST（$n=350$） & \textbf{\texttt{11.7\%}} & \texttt{0.3\%} & \texttt{0.3\%} \\
 零样本 \texttt{K=32} 阶段 1 工具精确率（$n=350$） & \textbf{\texttt{20.3\%}} & \texttt{2.3\%} & \texttt{2.0\%} \\
 \midrule
 Eager PyTorch 原生 p50 耗时 / 平均词元数 & \texttt{1,065.8~ms} / \texttt{38.7} & \textbf{\texttt{336.7~ms}（3.17$\times$）} / \textbf{\texttt{23.6}} & \textbf{\texttt{277.9~ms}} / \textbf{\texttt{20.6}} \\
-单 KV 与批处理一致率（$N=64$） & \texttt{93.75\%} & \texttt{95.31\%} & \texttt{92.19\%} \\
+单 KV（\texttt{bs=1}）与批处理一致率$^{\ddagger}$（$N=64$） & \texttt{93.75\%}（100\% / 87.5\%） & \texttt{95.31\%}（100\% / 90.6\%） & \texttt{92.19\%}（90.6\% / 93.8\%） \\
 \bottomrule
 \end{tabular}%
 }
+\vspace{2pt}
+\footnotesize\emph{注：}$^{\dagger}$训练日志将 \texttt{valid\_nll\_score} 定义为 $-\text{mean\_loss}$ 供选优；因 \texttt{AR+GBNF} 仅统计阶段 2 LM 损失，而 \texttt{PSD} 为阶段 1 路由/选槽损失与阶段 2 LM 损失之和，二者不可直接跨臂比较，请以“条件阶段 2 Arg-EM”衡量吐参差距。$^{\ddagger}$覆盖 32 条原生 + 32 条 \texttt{K=32} 样本（括号内为原生 / \texttt{K=32}）：两个 BF16 子运行在原生切片上均为严格 \texttt{100.0\%}（\texttt{32/32}）一致，其余 4.7--7.8\% 分歧来自 BF16 左填充批处理矩阵乘/SDPA 浮点归约顺序改变边界步贪心 argmax。
 \end{table*}
 
 \subsection{四条可直接避坑的工程复盘结论}
 
 \paragraph{1. 联合训练梯度压制（\texttt{grad\_norm=90.01} 饿死 Stage-2 LoRA）。}
-PSD 在拒答率上领先（\texttt{89.1\%} 对 \texttt{81.2\%}），但正样本 AST 落后 \texttt{-12.5~pp}，甚至在 Stage-1 已经选对工具的样本上条件吐参数准确率也落后 \texttt{-11.9~pp}（\texttt{42.9\%} 对 \texttt{54.8\%}）。拆解第 50 步遥测与保存的权重发现：该原型把未经归一化的原始末层隐状态直接送入线性投影（将 \texttt{LayerNorm} 放到了投影之后而非之前），导致梯度范数冲到 \texttt{90.01}（AR 仅 \texttt{1.92}），共享 \texttt{clip\_grad\_norm\_(1.0)} 把 LoRA 更新整体压小近 90 倍（\texttt{valid\_nll} 停在 \texttt{-0.7226} 对 \texttt{-0.0851}），而指针头自身权重几乎原地不动（\texttt{logit\_scale} 仅从 \texttt{1.3863} 变到 \texttt{1.4163}）。\emph{工程修复}：必须在投影前做输入 \texttt{RMSNorm}，并对 Stage-1 指针头与骨干 LoRA 实施独立梯度裁剪/独立学习率（或直接冻结骨干），同时让前 50 步门禁直接拦截异常梯度范数而非仅查 \texttt{isfinite}。
+PSD 在拒答召回率上更高（\texttt{89.1\%} 对 \texttt{81.2\%}，但伴随更高的正例误拒率 \texttt{20.6\%} 对 \texttt{15.7\%}，整体拒答 F1 仅高 \texttt{+0.9~pp}： \texttt{76.6\%} 对 \texttt{75.7\%}；PTQ 则因过度拒答使正例误拒升至 \texttt{28.9\%}、F1 降至 \texttt{73.0\%}），而正样本 AST 落后 \texttt{-12.5~pp}，甚至在 Stage-1 已经选对工具的样本上条件吐参数准确率也落后 \texttt{-11.9~pp}（\texttt{42.9\%} 对 \texttt{54.8\%}）。拆解第 50 步遥测与保存的权重发现：该原型把未经归一化的原始末层隐状态直接送入线性投影（将 \texttt{LayerNorm} 放到了投影之后而非之前），导致梯度范数冲到 \texttt{90.01}（AR 仅 \texttt{1.92}），共享 \texttt{clip\_grad\_norm\_(1.0)} 把 LoRA 更新整体压小近 90 倍（直接造成条件 Stage-2 Arg-EM 掉点 \texttt{-11.9~pp}），而指针头自身权重几乎原地不动（\texttt{logit\_scale} 仅从 \texttt{1.3863} 变到 \texttt{1.4163}）。\emph{工程修复}：必须在投影前做输入 \texttt{RMSNorm}，并对 Stage-1 指针头与骨干 LoRA 实施独立梯度裁剪/独立学习率（或直接冻结骨干），同时让前 50 步门禁直接拦截异常梯度范数而非仅查 \texttt{isfinite}。
 
 \paragraph{2. 短目录训练头在 0.3B 高各向异性下的零样本 \texttt{K=32} 塌陷。}
 仅在原生 $K=1$--$6$ 目录（大量 $K=1$ 样本对列表交叉熵无负样本对比）上训出的 128 维新指针头，零样本面对 6k 词元 \texttt{K=32} 考题时选槽率直接跌至 \texttt{2.3\%}（低于随机猜测 $1/32 = 3.1\%$，AST \texttt{0.3\%}），而预训练 \texttt{AR+GBNF} 仍有 \texttt{20.3\%} 选槽率（AST \texttt{11.7\%}）；即使在原生测试集上，PSD 选槽率也随工具数单调下滑（$K=2$: \texttt{79.2\%} $\to$ $K=3$: \texttt{59.3\%} $\to$ $K=5$: \texttt{30.3\%} 对 AR \texttt{63.6\%}）。独立层解剖显示，\texttt{MNN-Pocket-0.3B} 末层隐状态存在极高各向异性（实体对非对角余弦达 \texttt{0.937}，中心化后降至 \texttt{0.243}，零样本对齐峰值在中前层而非末层），这也与单向量检索容量上限~\cite{limit2026}及 Transformer 上下文绑定机制~\cite{feng2024binding}一致。\emph{工程修复}：大目录场景切勿指望短目录指针头零样本泛化，优先采用外部 BM25/双塔检索先裁剪目录，或在训练分布中对称引入多干扰项并做样本内槽位中心化。
@@ -250,7 +253,7 @@ PSD 在拒答率上领先（\texttt{89.1\%} 对 \texttt{81.2\%}），但正样�
 表~\ref{tab:bfcl8-postmortem} 中 eager PyTorch 测出的 \texttt{3.17}$\times$ 提速主要由 Python 逐步推理调度放大，不可直接外推到编译引擎或高带宽 Apple MLX（第~\ref{sec:setup}~节）。
 
 \paragraph{4. 4-Bit 量化 + GBNF 下的超大整数溢出。}
-第 4 个子任务（4-bit PTQ \texttt{AR+GBNF}）在 JSON Schema \texttt{type: "integer"} 约束下生成了超 309 位的合法大整数；Python \texttt{json.loads()} 正常解析为任意精度 \texttt{int}，但 AST 评测器调用 \texttt{math.isfinite(float(pred))} 直接抛出 \texttt{OverflowError}。\emph{工程修复}：\texttt{math.isfinite} 仅对 \texttt{float} 调用，整数直接比较，并在上云前用 400 位大整数与畸形 JSON 对评测器做模糊测试。
+第 4 个实验子运行（4-bit PTQ \texttt{AR+GBNF} 在 \texttt{K=32} 上）在 JSON Schema \texttt{type: "integer"} 约束下生成了超 309 位的合法大整数；Python \texttt{json.loads()} 正常解析为任意精度 \texttt{int}，但 AST 评测器调用 \texttt{math.isfinite(float(pred))} 直接抛出 \texttt{OverflowError}。\emph{工程修复}：\texttt{math.isfinite} 仅对 \texttt{float} 调用，整数直接比较，并在上云前用 400 位大整数与畸形 JSON 对评测器做模糊测试。
 
 \paragraph{阶段 2 置信度校准复盘。}
 归档实验中有一项机制仍具备通用工程价值：无需重训将阶段 1 置信度乘以阶段 2 词元序列似然（\texttt{seq\_prod}）可显著改善校准度（与函数调用不确定性研究~\cite{ye2026fcuq}及拒答偏置研究~\cite{sabeval2026}吻合）。

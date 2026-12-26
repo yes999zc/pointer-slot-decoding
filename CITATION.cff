@@ -12,13 +12,14 @@ url: "https://psd.bakeyzhang.dev"
 abstract: >-
   Open-source engineering technical report and postmortem for Pointer-Slot Decoding (PSD),
   a single-backbone, single-KV prototype combining a lightweight FP32 pointer-and-route head
-  with executor-pinned grammar-constrained argument decoding. Version 1.3.0 reframes the
+  with executor-pinned grammar-constrained argument decoding. Version 1.3.1 reframes the
   repository explicitly as an engineering technical report rather than a theoretical or
   academic SOTA claim. It documents the single-KV implementation, a standalone zero-PyTorch
   packed 4-bit Apple MLX runtime (169.15 MiB bundle) with interleaved same-hardware Apple M2
-  Ultra bandwidth measurements (5-6 saved-token break-even), a clean-room 8-subset Official
-  BFCL v4 forensic postmortem exposing four concrete engineering failure modes, and a
-  transparent archival disclosure of shortcut defects found in legacy v1.2.x synthetic runs.
+  Ultra bandwidth measurements (5-6 saved-token break-even), a clean-room BFCL v4 postmortem
+  (official 8-subset data under a custom tool-disjoint split, not comparable with the official
+  leaderboard) exposing four concrete engineering failure modes, and a transparent archival
+  disclosure of shortcut defects found in legacy v1.2.x synthetic runs.
 keywords:
   - pointer-slot decoding
   - technical report
@@ -28,7 +29,7 @@ keywords:
   - 4-bit edge inference
   - engineering postmortem
 license: Apache-2.0
-version: "1.3.0"
+version: "1.3.1"
 identifiers:
   - type: doi
     value: "10.5281/zenodo.25436807"
