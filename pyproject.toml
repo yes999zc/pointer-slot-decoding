@@ -4,12 +4,12 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ptrslot"
-version = "1.3.1"
-description = "Pointer-Slot Decoding (PSD): Open-Source Engineering Prototype for Single-KV Tool Routing, Constrained Argument Decoding, and Packed 4-Bit Edge Inference"
+version = "2.0.0"
+description = "Pointer-Slot Decoding (PSD) 2.0: Multi-Slot Static-KV Routing, Edge Compression, and Deterministic Guard Architectures"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "Apache-2.0" }
-authors = [{ name = "Cong Zhang", email = "bakeyzhang.dev" }]
+authors = [{ name = "Cong Zhang" }]
 dependencies = [
     "torch>=2.2.0",
     "transformers>=4.51.0",
@@ -22,7 +22,9 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://psd.bakeyzhang.dev"
+Author = "https://bakeyzhang.dev"
 Repository = "https://github.com/yes999zc/pointer-slot-decoding"
+"Companion MCP Proxy" = "https://mcpsifter.bakeyzhang.dev"
 DOI = "https://doi.org/10.5281/zenodo.25436807"
 
 [project.optional-dependencies]

@@ -18,7 +18,9 @@ venv/
 *.zip
 *.parquet
 *.arrow
-data/
+/data/
+!docs/data/
+!docs/data/**
 datasets/
 checkpoints/
 build/
@@ -27,11 +29,20 @@ runs/
 results/*.jsonl
 experiments/**/*.jsonl
 
+# Release staging isolation (never commit to git)
+.release_staging_v2/
+.release_staging_v2_assets/
+
 # LaTeX build artifacts
 paper/*.pdf
 paper/zh/*.pdf
-paper/tmlr/main_tmlr.pdf
+paper_v2/build/*.pdf
+paper_v2/build/*.aux
+paper_v2/build/*.log
+paper_v2/build/*.out
+paper_v2/build/*.toc
 !paper/figures/*.pdf
+!paper_v2/figures/*.pdf
 paper/*.aux
 paper/*.bbl
 paper/*.blg

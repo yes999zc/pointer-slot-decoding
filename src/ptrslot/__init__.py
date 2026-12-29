@@ -1,2 +1,2 @@
-"""Pointer-Slot Decoding (PSD) research package."""
-__version__ = "1.2.4"
+"""Pointer-Slot Decoding (PSD) 2.0 open-source engineering and verification package."""
+__version__ = "2.0.0"
