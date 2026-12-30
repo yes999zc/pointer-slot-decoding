@@ -8,6 +8,7 @@
 
 <p>
   <a href="https://psd.bakeyzhang.dev"><img src="https://img.shields.io/badge/Project_Page-psd.bakeyzhang.dev-1E40AF.svg?logo=githubpages&logoColor=white" alt="Project Page"></a>
+  <a href="https://github.com/yes999zc/pointer-slot-decoding/actions/workflows/verify-psd2.yml"><img src="https://github.com/yes999zc/pointer-slot-decoding/actions/workflows/verify-psd2.yml/badge.svg" alt="Verify PSD 2.0"></a>
   <a href="https://doi.org/10.5281/zenodo.25436807"><img src="https://zenodo.org/badge/github/1503899180.svg" alt="Zenodo DOI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-0A6B63.svg" alt="Apache-2.0 License"></a>
 </p>
@@ -19,11 +20,11 @@
   <a href="https://psd.bakeyzhang.dev/v1.3.1.html"><img src="https://img.shields.io/badge/Archive-v1.3.1-B45309.svg" alt="v1.3.1 Archive"></a>
 </p>
 
-**[Project Page (`psd.bakeyzhang.dev`)](https://psd.bakeyzhang.dev) · [9-Module Verification Suite (`verification_v2/`)](verification_v2/README.md) · [Research Hub (`bakeyzhang.dev`)](https://bakeyzhang.dev) · [v1.3.1 Archive](https://psd.bakeyzhang.dev/v1.3.1.html)**
+**[Project Page (`psd.bakeyzhang.dev`)](https://psd.bakeyzhang.dev) · [EN PDF (`v2.0.0`)](https://github.com/yes999zc/pointer-slot-decoding/releases/latest/download/psd2_tech_report_en.pdf) · [中文 PDF (`v2.0.0`)](https://github.com/yes999zc/pointer-slot-decoding/releases/latest/download/psd2_tech_report_zh.pdf) · [9-Module Suite (`verification_v2/`)](verification_v2/README.md) · [Research Hub (`bakeyzhang.dev`)](https://bakeyzhang.dev)**
 
 <br/>
 
-<img src="docs/assets/psd2_architecture.svg" alt="Pointer-Slot Decoding (PSD) 2.0 Four-Layer Multi-Slot Static-KV Architecture" width="98%"/>
+<img src="docs/assets/psd2_how_it_works_en.svg" alt="How Pointer-Slot Decoding (PSD) 2.0 Works: Single Static-KV Cache Across Four Layers" width="98%"/>
 
 </div>
 
@@ -32,7 +33,17 @@
 
 ---
 
-## 1. PSD 2.0 Four-Layer Architecture & 9-Module Verification Matrix (`M1–M9`)
+## 1. Before vs. After & Four-Layer Architecture
+
+<div align="center">
+  <img src="docs/assets/psd2_before_after_en.svg" alt="PSD 2.0 Before vs After: Single Static-KV Architecture Comparison" width="98%"/>
+  <br/><br/>
+  <img src="docs/assets/psd2_architecture.svg" alt="Pointer-Slot Decoding (PSD) 2.0 Four-Layer Multi-Slot Static-KV Architecture" width="98%"/>
+</div>
+
+---
+
+## 2. Nine-Module Verification Matrix (`M1–M9`)
 
 All nine modules below are verified across 5 independent seeds (`42..46`) with pure-CPU NumPy/SciPy/SymPy scripts, frozen JSON artifacts, explicit failure counterexamples, and automated SHA-256 + AST parity checks (`verification_v2/run_all_audits.py`):
 
@@ -50,7 +61,7 @@ All nine modules below are verified across 5 independent seeds (`42..46`) with p
 
 ---
 
-## 2. Preserved Real-Hardware Edge Runtime & v1.3.1 Archive
+## 3. Preserved Real-Hardware Edge Runtime & v1.3.1 Archive
 
 - **Standalone Pure-MLX Packed 4-Bit Runtime (`src/ptrslot/backends/mlx_runtime.py`):** `169.15 MiB` total disk bundle, zero PyTorch dependency (`402.9–428.4 MiB` RSS on Apple M2 Ultra), establishing the `~5–6` saved-token break-even (`1.09×–1.10×` on parallel 2-tool calls vs `0.74×–0.77×` on 3-token abstention). Full measurements in [`docs/EDGE_MLX_BENCH_REPORT.md`](docs/EDGE_MLX_BENCH_REPORT.md).
 - **Companion Zero-Training MCP Proxy (`mcp-sifter`):** For a standalone drop-in proxy that applies M1–M2 and M8–M9 principles to black-box Model Context Protocol endpoints without fine-tuning, see **[mcpsifter.bakeyzhang.dev](https://mcpsifter.bakeyzhang.dev)** and **[`yes999zc/mcp-sifter`](https://github.com/yes999zc/mcp-sifter)**.
@@ -58,23 +69,25 @@ All nine modules below are verified across 5 independent seeds (`42..46`) with p
 
 ---
 
-## 3. Quick Verification (CPU)
+## 4. Quick Verification (Pure CPU)
 
 ```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev,paper]"
-
-# 1. Verify all 9 modules' SHA-256 digests, AST purity, frozen JSON theorems, and parity
+# 1. Verify all 9 modules' SHA-256 digests, AST purity, frozen JSON theorems, and website/report parity
+#    (pure Python standard library, < 2 s)
 python3 verification_v2/run_all_audits.py
 
-# 2. Run repository hygiene & core package tests
+# 2. Verify repository hygiene (size caps, forbidden extensions, zero credential/private leaks)
 python3 scripts/check_repo_hygiene.py
+
+# 3. Optional: install package and run unit tests
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev,paper]"
 pytest
 ```
 
 ---
 
-## Citation & License
+## Citation, Contributing & License
 
 ```bibtex
 @techreport{zhang2026psd2,
@@ -91,4 +104,5 @@ pytest
 ```
 
 - **Author:** Cong Zhang · Independent Researcher · [bakeyzhang.dev](https://bakeyzhang.dev) · [psd.bakeyzhang.dev](https://psd.bakeyzhang.dev) · [github.com/yes999zc](https://github.com/yes999zc) · [`CITATION.cff`](CITATION.cff)
+- **Contributing & Security:** [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`SECURITY.md`](SECURITY.md) · [GitHub Discussions](https://github.com/yes999zc/pointer-slot-decoding/discussions) · [Issues](https://github.com/yes999zc/pointer-slot-decoding/issues)
 - **License:** [Apache License 2.0](LICENSE)

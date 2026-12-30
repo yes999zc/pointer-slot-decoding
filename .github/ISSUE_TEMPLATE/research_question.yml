@@ -1,0 +1,29 @@
+name: Architecture / Theory Question
+description: Ask a question about PSD 2.0 theorems, counterexamples, or M1-M9 verification
+title: "[Question]: "
+labels: ["question"]
+body:
+  - type: dropdown
+    id: module
+    attributes:
+      label: Related Module
+      options:
+        - M1 (Dynamic Block KV & Ridge Whitening)
+        - M2 (Mondrian-k Conformal Pruning & 3-State Routing)
+        - M3 (Paley-Kronecker Hadamard 4-Bit PTQ & BF16 Bound)
+        - M4 (Zero-SGD Sparse MoE Carving)
+        - M5 (Hybrid Manifold Binding & PSGuard-v2)
+        - M6 (Cross-Turn Provenance Register & DAG-Guard)
+        - M7 (2D/3D Spatial Kernel & Spatial-Guard)
+        - M8 (ASR Dual-Channel & PIRC-1..4 Firewall)
+        - M9 (Dynamic ReAct Field-Delta Keying & Loop-Guard)
+        - General / v1.3.1 Archive
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Question or discussion topic
+      description: Reference the relevant theorem, script, or section in the PSD 2.0 Technical Report.
+    validations:
+      required: true

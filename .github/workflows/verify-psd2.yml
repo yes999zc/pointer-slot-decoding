@@ -1,0 +1,30 @@
+name: Verify PSD 2.0
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: M1-M9 Audit & Repo Hygiene
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run 9-module verification audit (SHA-256, AST, JSON theorems, parity)
+        run: python verification_v2/run_all_audits.py
+
+      - name: Run repository hygiene guardrail
+        run: python scripts/check_repo_hygiene.py

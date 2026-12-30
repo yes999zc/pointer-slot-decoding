@@ -1,0 +1,31 @@
+name: Bug / Verification Issue
+description: Report a bug in verification_v2 (M1-M9), the Apple MLX 4-bit runtime, or docs
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the bug, verification discrepancy, or broken link.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Verification Suite (verification_v2, M1-M9)
+        - Pure-MLX 4-Bit Runtime (src/ptrslot/backends/mlx_runtime.py)
+        - Technical Report PDF / LaTeX (paper_v2)
+        - Website (psd.bakeyzhang.dev)
+        - Repository / Packaging
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction steps
+      render: bash
+    validations:
+      required: true

@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Project Page & Technical Reports
+    url: https://psd.bakeyzhang.dev
+    about: Interactive M1-M9 explorer, EN/ZH technical report PDFs, and v1.3.1 archive
+  - name: Companion Zero-Training MCP Proxy (mcp-sifter)
+    url: https://github.com/yes999zc/mcp-sifter
+    about: Drop-in black-box MCP router & runtime safety proxy
+  - name: Discussions
+    url: https://github.com/yes999zc/pointer-slot-decoding/discussions
+    about: Open-ended architecture and research discussions

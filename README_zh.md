@@ -8,6 +8,7 @@
 
 <p>
   <a href="https://psd.bakeyzhang.dev"><img src="https://img.shields.io/badge/项目主页-psd.bakeyzhang.dev-1E40AF.svg?logo=githubpages&logoColor=white" alt="项目主页"></a>
+  <a href="https://github.com/yes999zc/pointer-slot-decoding/actions/workflows/verify-psd2.yml"><img src="https://github.com/yes999zc/pointer-slot-decoding/actions/workflows/verify-psd2.yml/badge.svg" alt="Verify PSD 2.0"></a>
   <a href="https://doi.org/10.5281/zenodo.25436807"><img src="https://zenodo.org/badge/github/1503899180.svg" alt="Zenodo DOI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-0A6B63.svg" alt="Apache-2.0 License"></a>
 </p>
@@ -19,11 +20,11 @@
   <a href="https://psd.bakeyzhang.dev/v1.3.1.html"><img src="https://img.shields.io/badge/历史归档-v1.3.1-B45309.svg" alt="v1.3.1 历史归档"></a>
 </p>
 
-**[项目主页 (`psd.bakeyzhang.dev`)](https://psd.bakeyzhang.dev) · [9 模块验证套件 (`verification_v2/`)](verification_v2/README.md) · [个人研究母站 (`bakeyzhang.dev`)](https://bakeyzhang.dev) · [v1.3.1 归档](https://psd.bakeyzhang.dev/v1.3.1.html)**
+**[项目主页 (`psd.bakeyzhang.dev`)](https://psd.bakeyzhang.dev) · [英文 PDF (`v2.0.0`)](https://github.com/yes999zc/pointer-slot-decoding/releases/latest/download/psd2_tech_report_en.pdf) · [中文 PDF (`v2.0.0`)](https://github.com/yes999zc/pointer-slot-decoding/releases/latest/download/psd2_tech_report_zh.pdf) · [9 模块验证套件 (`verification_v2/`)](verification_v2/README.md) · [研究母站 (`bakeyzhang.dev`)](https://bakeyzhang.dev)**
 
 <br/>
 
-<img src="docs/assets/psd2_architecture.svg" alt="Pointer-Slot Decoding (PSD) 2.0 四层多槽静态 KV 架构图" width="98%"/>
+<img src="docs/assets/psd2_how_it_works_zh.svg" alt="Pointer-Slot Decoding (PSD) 2.0 一图读懂：单块静态 KV 缓存串起四层确定性模块" width="98%"/>
 
 </div>
 
@@ -32,7 +33,17 @@
 
 ---
 
-## 1. PSD 2.0 四层架构与 9 模块验证矩阵（`M1–M9`）
+## 1. 架构对比与四层全景图
+
+<div align="center">
+  <img src="docs/assets/psd2_before_after_zh.svg" alt="传统文本生成与 PSD 2.0 单静态 KV 架构前后对比" width="98%"/>
+  <br/><br/>
+  <img src="docs/assets/psd2_architecture.svg" alt="Pointer-Slot Decoding (PSD) 2.0 四层多槽静态 KV 架构图" width="98%"/>
+</div>
+
+---
+
+## 2. 九模块验证矩阵（`M1–M9`）
 
 以下 9 个模块均包含闭式证明、显式反例与 5 种子（`42..46`）纯 CPU 矩阵核验，可通过 `python3 verification_v2/run_all_audits.py` 一键复核：
 
@@ -50,7 +61,7 @@
 
 ---
 
-## 2. 端侧真机基线、配套零训练代理与历史归档
+## 3. 端侧真机基线、配套零训练代理与历史归档
 
 - **纯 MLX 打包 4-Bit 运行时（`src/ptrslot/backends/mlx_runtime.py`）：** `169.15 MiB` 核心包、零 PyTorch 依赖（Apple M2 Ultra 运行内存 `402.9–428.4 MiB`），实测揭示约 `5–6` 词元真实盈亏平衡点（并行双工具 `1.09×–1.10×`，3 词元拒答 `0.74×–0.77×`），详见 [`docs/EDGE_MLX_BENCH_REPORT.md`](docs/EDGE_MLX_BENCH_REPORT.md)。
 - **配套黑盒 MCP 代理（`mcp-sifter`）：** 基于本文 M1–M2 与 M8–M9 原理实现的零微调透明 MCP 路由网关，独立维护于 **[mcpsifter.bakeyzhang.dev](https://mcpsifter.bakeyzhang.dev)** 与 **[`yes999zc/mcp-sifter`](https://github.com/yes999zc/mcp-sifter)**（含独立技术报告与跨目录实测）。
@@ -58,23 +69,24 @@
 
 ---
 
-## 3. 本地一键校验（纯 CPU）
+## 4. 本地一键校验（纯 CPU）
 
 ```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev,paper]"
-
-# 1. 一键校验 M1–M9 的 SHA-256、AST 洁净度、冻结 JSON 定理与官网/宏一致性
+# 1. 一键校验 M1–M9 的 SHA-256、AST 洁净度、冻结 JSON 定理与官网/宏一致性（纯标准库，< 2 秒）
 python3 verification_v2/run_all_audits.py
 
-# 2. 仓库卫生与核心包单测
+# 2. 仓库卫生校验（体积上限、禁用二进制后缀、零隐私与密钥泄露）
 python3 scripts/check_repo_hygiene.py
+
+# 3. 可选：安装完整包并运行单元测试
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev,paper]"
 pytest
 ```
 
 ---
 
-## 引用与开源协议
+## 引用、贡献与开源协议
 
 ```bibtex
 @techreport{zhang2026psd2,
@@ -91,4 +103,5 @@ pytest
 ```
 
 - **作者：** Cong Zhang（张聪）· 独立研究者 · [bakeyzhang.dev](https://bakeyzhang.dev) · [psd.bakeyzhang.dev](https://psd.bakeyzhang.dev) · [github.com/yes999zc](https://github.com/yes999zc) · [`CITATION.cff`](CITATION.cff)
+- **参与贡献与安全披露：** [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`SECURITY.md`](SECURITY.md) · [GitHub Discussions](https://github.com/yes999zc/pointer-slot-decoding/discussions) · [Issues](https://github.com/yes999zc/pointer-slot-decoding/issues)
 - **开源协议：** [Apache License 2.0](LICENSE)
