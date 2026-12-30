@@ -1,103 +1,73 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 484" width="1280" height="484" role="img" aria-label="How Pointer-Slot Decoding (PSD) 2.0 Works — 4 Core Blocks, 1 Shared KV Cache">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420" role="img" aria-label="How Pointer-Slot Decoding (PSD) 2.0 Works">
   <defs>
-    <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#506075"/>
+    <style>
+      .bg { fill: #FFFFFF; stroke: #E2E8F0; stroke-width: 1.5; }
+      .t { font-family: 'IBM Plex Sans', 'PingFang SC', system-ui, -apple-system, sans-serif; font-size: 20px; font-weight: 700; fill: #0F172A; }
+      .sub { font-family: 'IBM Plex Sans', 'PingFang SC', system-ui, -apple-system, sans-serif; font-size: 13px; fill: #475569; }
+      .card { fill: #F8FAFC; stroke: #CBD5E1; stroke-width: 1.4; }
+      .card-blue { fill: #EFF6FF; stroke: #1E40AF; stroke-width: 1.6; }
+      .card-teal { fill: #F0FDFA; stroke: #0A6B63; stroke-width: 1.6; }
+      .card-amber { fill: #FFFBEB; stroke: #B45309; stroke-width: 1.5; }
+      .kv { fill: #0F172A; }
+      .ch { font-family: 'IBM Plex Sans', 'PingFang SC', system-ui, sans-serif; font-size: 14px; font-weight: 700; fill: #0F172A; }
+      .cm { font-family: 'IBM Plex Sans', 'PingFang SC', system-ui, sans-serif; font-size: 12.5px; font-weight: 600; fill: #1E40AF; }
+      .cm-teal { font-family: 'IBM Plex Sans', 'PingFang SC', system-ui, sans-serif; font-size: 12.5px; font-weight: 600; fill: #0A6B63; }
+      .cm-amber { font-family: 'IBM Plex Sans', 'PingFang SC', system-ui, sans-serif; font-size: 12.5px; font-weight: 600; fill: #92400E; }
+      .cs { font-family: 'IBM Plex Mono', 'PingFang SC', monospace; font-size: 11.5px; fill: #334155; }
+      .kvt { font-family: 'IBM Plex Mono', 'PingFang SC', monospace; font-size: 12.5px; font-weight: 600; fill: #F8FAFC; }
+      .ar { stroke: #475569; stroke-width: 1.8; fill: none; marker-end: url(#arr); }
+      .kv-up { stroke: #1E40AF; stroke-width: 1.4; stroke-dasharray: 4 3; fill: none; marker-end: url(#arr-b); }
+    </style>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
     </marker>
-    <marker id="arr-cobalt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1E40AF"/>
-    </marker>
-    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0A6B63"/>
-    </marker>
-    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#9A4A0B"/>
-    </marker>
-    <marker id="arr-crimson" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#B42318"/>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E40AF"/>
     </marker>
   </defs>
-  <rect x="0" y="0" width="1280" height="484" rx="10" fill="#F8FAFC"/>
 
-  <text x="640" y="38" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="22" font-weight="700" fill="#111827">How Pointer-Slot Decoding (PSD) 2.0 Works — 4 Core Blocks, 1 Shared KV Cache</text>
-  <text x="640" y="61" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="13.5" fill="#506075">White-box multi-slot static-KV architecture: read once, reuse KV memory directly, and scale to large catalogs, DAGs, and 3D space</text>
+  <rect class="bg" x="1" y="1" width="1278" height="418" rx="12"/>
+  <text x="34" y="42" class="t">How Pointer-Slot Decoding (PSD) 2.0 Works</text>
+  <text x="34" y="66" class="sub">One quantized backbone, one reusable block KV cache, and three static-KV mechanisms replacing verbose JSON generation</text>
 
-  <!-- Connectors -->
-  <line x1="204" y1="168" x2="280" y2="168" stroke="#506075" stroke-width="1.8" marker-end="url(#arr-slate)"/>
-  <line x1="488" y1="168" x2="578" y2="168" stroke="#1E40AF" stroke-width="1.8" marker-end="url(#arr-cobalt)"/>
-  <line x1="387" y1="234" x2="387" y2="384" stroke="#1E40AF" stroke-width="2" marker-end="url(#arr-cobalt)"/>
-  <path d="M 894 140 L 1010 140" fill="none" stroke="#9A4A0B" stroke-width="2" marker-end="url(#arr-ochre)"/>
-  <path d="M 678 238 L 678 298 L 746 298" fill="none" stroke="#0A6B63" stroke-width="2" marker-end="url(#arr-teal)"/>
-  <line x1="853" y1="388" x2="853" y2="353" stroke="#0A6B63" stroke-width="2" marker-end="url(#arr-teal)"/>
-  <line x1="954" y1="298" x2="1046" y2="298" stroke="#0A6B63" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <!-- Input Pill -->
+  <rect class="card" x="34" y="92" width="1212" height="42" rx="8"/>
+  <text x="54" y="118" class="ch">User Query + Static Catalog  <tspan class="sub" dx="8">Prefill once into aligned block KV</tspan></text>
 
-  <!-- Box 0: Input -->
-  <rect x="24" y="106" width="180" height="126" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.6"/>
-  <text x="114" y="135" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="700" fill="#111827">Input (Single Prefill)</text>
-  <text x="114" y="162" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" fill="#334155">User query (text / ASR)</text>
-  <text x="114" y="185" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" fill="#334155">Dynamic tools / UI / 3D</text>
-  <text x="114" y="208" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" font-weight="600" fill="#1E40AF">Untrusted data isolated (M8)</text>
+  <!-- 4 Flow Blocks -->
+  <rect class="card-teal" x="34" y="156" width="276" height="122" rx="10"/>
+  <text x="52" y="188" class="ch">1. Open Backbone (4-Bit)</text>
+  <text x="52" y="216" class="cm-teal">0%-Pad Paley-Kronecker Hadamard</text>
+  <text x="52" y="246" class="cs">Rescues outliers 1.33% → 100%</text>
 
-  <!-- Box 1: Base LLM -->
-  <rect x="286" y="106" width="202" height="128" rx="10" fill="#1E40AF" stroke="#1E40AF" stroke-width="1.6"/>
-  <text x="387" y="136" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF">Block 1: Open Base LLM</text>
-  <text x="387" y="163" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.2" fill="#E0E7FF">0%-pad 4-bit Hadamard (M3)</text>
-  <text x="387" y="186" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.2" fill="#E0E7FF">10% budget MoE carving (M4)</text>
-  <text x="387" y="211" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.5" font-weight="700" fill="#FFFFFF">Reads input ONCE only</text>
+  <line class="ar" x1="310" y1="217" x2="342" y2="217"/>
 
-  <!-- Box 3: Multi-Slot & Structure Heads -->
-  <rect x="584" y="96" width="310" height="142" rx="10" fill="#FFF8EB" stroke="#F59E0B" stroke-width="2"/>
-  <rect x="594" y="104" width="290" height="32" rx="6" fill="#9A4A0B"/>
-  <text x="739" y="125" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">Block 3: Multi-Slot &amp; Structure Heads</text>
-  <text x="602" y="162" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.1" fill="#111827">• Conformal pruning: 10.86× smaller sets (M2)</text>
-  <text x="602" y="187" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.1" fill="#111827">• Hybrid manifolds + Rank-16 DAG order (M5/M6)</text>
-  <text x="602" y="212" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.1" fill="#111827">• Exact 2D/3D spatial kernels r*=6/8 (M7)</text>
+  <rect class="card-blue" x="346" y="156" width="276" height="122" rx="10"/>
+  <text x="364" y="188" class="ch">2. Pointer &amp; Whitening Head</text>
+  <text x="364" y="216" class="cm">Unified RoPE + Online Ridge (λ*)</text>
+  <text x="364" y="246" class="cs">62.26 µs hot-swap · −87.93% KV</text>
 
-  <!-- Exit A: STOP -->
-  <rect x="1016" y="94" width="240" height="94" rx="10" fill="#9A4A0B" stroke="#9A4A0B" stroke-width="1.6"/>
-  <text x="1136" y="123" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF">Exit A: STOP (0 Tokens)</text>
-  <text x="1136" y="148" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.2" fill="#FEF3C7">OOV abstain / escalate (M2)</text>
-  <text x="1136" y="170" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.2" font-weight="600" fill="#FFFFFF">PIRC firewall: 0.00% hijack (M8)</text>
+  <line class="ar" x1="622" y1="217" x2="654" y2="217"/>
 
-  <!-- Box 4: Same LLM Fill-In -->
-  <rect x="752" y="250" width="202" height="96" rx="10" fill="#0A6B63" stroke="#0A6B63" stroke-width="1.6"/>
-  <text x="853" y="276" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">Block 4: Same LLM (Fill-In)</text>
-  <text x="853" y="299" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.6" fill="#CCFBF1">Reads locked slots + reused KV</text>
-  <text x="853" y="319" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.6" fill="#CCFBF1">Write-Once + Spatial/DAG/Loop</text>
-  <text x="853" y="337" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.3" font-weight="600" fill="#FFFFFF">Sub-ms guards 0.27–0.34 ms</text>
+  <rect class="card-blue" x="658" y="156" width="276" height="122" rx="10"/>
+  <text x="676" y="188" class="ch">3. Conformal Escalation Gate</text>
+  <text x="676" y="216" class="cm">Mondrian-k + 3-State Pareto</text>
+  <text x="676" y="246" class="cs">99.26% cov · 4.89 slots (10.86×)</text>
 
-  <!-- Exit B: Verified Execution -->
-  <rect x="1052" y="241" width="204" height="114" rx="10" fill="#FFFFFF" stroke="#0A6B63" stroke-width="1.8"/>
-  <text x="1154" y="269" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.2" font-weight="700" fill="#0A6B63">Exit B: Verified Execution</text>
-  <text x="1154" y="294" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" fill="#111827">Parallel calls / ordered DAG</text>
-  <text x="1154" y="316" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="600" fill="#0A6B63">0% hallucinated IDs · 0% loops</text>
-  <text x="1154" y="338" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.8" fill="#506075">Hybrid args &amp; 3D grounding</text>
+  <line class="ar" x1="934" y1="217" x2="966" y2="217"/>
 
-  <!-- Box 2: Shared Dynamic Block KV Cache -->
-  <rect x="260" y="390" width="746" height="72" rx="10" fill="#ECFDF9" stroke="#0A6B63" stroke-width="1.8"/>
-  <text x="633" y="419" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="15.5" font-weight="700" fill="#0A6B63">Block 2: Shared Dynamic Block KV Cache (Memory)</text>
-  <text x="633" y="444" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.2" fill="#334155">Reused directly without re-prefill  ·  62.3 µs hot-swap ridge whitening (M1)  ·  0 B/turn provenance register (M6)</text>
+  <rect class="card-amber" x="970" y="156" width="276" height="122" rx="10"/>
+  <text x="988" y="188" class="ch">4. Outcome: 0-Tok Exit or Fill</text>
+  <text x="988" y="216" class="cm-amber">LOCAL slot / ASK abstain / ESCALATE</text>
+  <text x="988" y="246" class="cs">0% out-of-catalog ID hallucination</text>
 
-  <!-- Connector labels cleanly centered inside gaps -->
-    <rect x="210.0" y="156.0" width="64" height="24" rx="5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
-  <text x="242.0" y="171.8" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="10.8" font-weight="600" fill="#334155">one pass</text>
+  <!-- Dashed read/write arrows to shared KV bar -->
+  <line class="kv-up" x1="172" y1="322" x2="172" y2="282"/>
+  <line class="kv-up" x1="484" y1="322" x2="484" y2="282"/>
+  <line class="kv-up" x1="796" y1="322" x2="796" y2="282"/>
+  <line class="kv-up" x1="1108" y1="322" x2="1108" y2="282"/>
 
-    <rect x="494.0" y="156.0" width="78" height="24" rx="5" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1"/>
-  <text x="533.0" y="171.8" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="10.8" font-weight="600" fill="#1E40AF">hidden vecs</text>
-
-    <rect x="336.0" y="298.0" width="102" height="24" rx="5" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1"/>
-  <text x="387.0" y="313.8" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="10.8" font-weight="600" fill="#1E40AF">save block KV</text>
-
-    <rect x="905.0" y="128.0" width="94" height="24" rx="5" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1"/>
-  <text x="952.0" y="143.8" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="10.8" font-weight="600" fill="#9A4A0B">abstain / block</text>
-
-    <rect x="621.0" y="286.0" width="114" height="24" rx="5" fill="#FFFFFF" stroke="#5EEAD4" stroke-width="1"/>
-  <text x="678.0" y="301.7" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="10.6" font-weight="600" fill="#0A6B63">lock slots &amp; DAG</text>
-
-    <rect x="795.0" y="359.5" width="116" height="21" rx="5" fill="#FFFFFF" stroke="#5EEAD4" stroke-width="1"/>
-  <text x="853.0" y="373.6" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="10.4" font-weight="600" fill="#0A6B63">reuse KV directly</text>
-
-    <rect x="962.0" y="286.0" width="76" height="24" rx="5" fill="#FFFFFF" stroke="#5EEAD4" stroke-width="1"/>
-  <text x="1000.0" y="301.7" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="10.6" font-weight="600" fill="#0A6B63">short JSON</text>
-
-
+  <!-- Shared Dynamic Block KV Cache Bar -->
+  <rect class="kv" x="34" y="324" width="1212" height="58" rx="10"/>
+  <text x="640" y="358" class="kvt" text-anchor="middle">Shared Dynamic Block KV Cache  ·  Prefilled once, updated in-place via O(d²) Sherman-Morrison  ·  Apple M2 Ultra 4-Bit MLX: 169.15 MiB (5–6 tok break-even)</text>
 </svg>

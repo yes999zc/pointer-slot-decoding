@@ -19,11 +19,11 @@
       } catch (e) {}
     })();
   </script>
-  <title>Pointer-Slot Decoding (PSD) 2.0 — Multi-Slot Static-KV Architecture</title>
+  <title>Pointer-Slot Decoding (PSD) 2.0 — Scalable Static-KV Routing &amp; 4-Bit Edge Architecture</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231E40AF'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='20' fill='%23FFFFFF'%3EP%3C/text%3E%3C/svg%3E">
-  <meta name="description" content="Pointer-Slot Decoding (PSD) 2.0: Multi-Slot Static-KV architecture specification, 9-module pure-CPU verification suite (M1-M9), packed 4-bit Apple MLX runtime, and v1.3.1 archive.">
-  <meta property="og:title" content="Pointer-Slot Decoding (PSD) 2.0 — Multi-Slot Static-KV Architecture">
-  <meta property="og:description" content="Four-layer Multi-Slot Static-KV architecture spanning dynamic block KV whitening, conformal pruning, 0%-padding 4-bit quantization, sparse MoE carving, cross-turn DAGs, 2D/3D spatial grounding, and deterministic guards (M1-M9).">
+  <meta name="description" content="Pointer-Slot Decoding (PSD) 2.0: Scalable static-KV pointer routing, online ridge whitening, Mondrian-k conformal pruning, zero-padding 4-bit Hadamard quantization, packed Apple MLX runtime, and v1.3.1 archive.">
+  <meta property="og:title" content="Pointer-Slot Decoding (PSD) 2.0 — Scalable Static-KV Routing & 4-Bit Edge Architecture">
+  <meta property="og:description" content="White-box single-KV pointer-slot architecture addressing dynamic block-KV whitening, conformal slot pruning and escalation, and zero-padding 4-bit edge quantization above a 169.15 MiB Apple MLX runtime.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://psd.bakeyzhang.dev/">
   <meta property="og:image" content="https://psd.bakeyzhang.dev/assets/psd2_architecture.svg">
@@ -101,6 +101,7 @@
       font-family: var(--font-sans);
       font-size: 1rem;
       line-height: 1.66;
+      caret-color: var(--accent);
       -webkit-font-smoothing: antialiased;
       text-rendering: optimizeLegibility;
     }
@@ -310,7 +311,7 @@
 
     .hero-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr);
       gap: clamp(1.5rem, 4vw, 3rem);
       align-items: start;
     }
@@ -430,7 +431,7 @@
     .ledger-val {
       display: block;
       font-family: var(--font-mono);
-      font-size: 1.04rem;
+      font-size: 1.02rem;
       font-weight: 600;
       color: var(--ink);
       font-variant-numeric: tabular-nums;
@@ -578,10 +579,10 @@
       gap: 0.5rem;
     }
 
-    /* Evolution Grid */
-    .evo-grid {
+    /* Evolution List (3 concrete v1.3.1 bottlenecks) */
+    .evo-list {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 0.9rem;
       margin-block: 1.25rem 0;
     }
@@ -593,55 +594,54 @@
     }
     .evo-item-head {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 0.5rem;
+      gap: 0.45rem;
       font-weight: 600;
       font-size: 0.92rem;
       margin-block-end: 0.45rem;
     }
     .evo-item p { margin: 0; font-size: 0.87rem; color: var(--ink-secondary); }
 
-    /* M1-M9 Layered Accordion */
-    .layer-group { margin-block: 1.4rem; }
-    .layer-header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 0.5rem;
-      padding-block-end: 0.45rem;
-      border-block-end: 1px solid var(--border-strong);
-      margin-block-end: 0.65rem;
-    }
-    .layer-header h3 { margin: 0; font-size: 1.02rem; }
-    .layer-sub { font-size: 0.82rem; color: var(--ink-muted); }
+    /* Core Pillars Accordion (native details with progressive ::details-content transition) */
+    .pillar-list { display: flex; flex-direction: column; gap: 0.7rem; }
 
-    .track-list { display: flex; flex-direction: column; gap: 0.55rem; }
-
-    details.track-item {
+    details.pillar-item {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
       box-shadow: var(--shadow-sm);
     }
-    details.track-item[open] { border-color: var(--accent-border); }
-    details.track-item > summary {
+    details.pillar-item[open] { border-color: var(--accent-border); }
+    details.pillar-item > summary {
       list-style: none;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 0.85rem;
-      padding: 0.82rem 1rem;
+      padding: 0.9rem 1.05rem;
       cursor: pointer;
       user-select: none;
     }
-    details.track-item > summary::-webkit-details-marker { display: none; }
+    details.pillar-item > summary::-webkit-details-marker { display: none; }
+    details.pillar-item::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      contain: layout;
+    }
+    details.pillar-item:not([open])::details-content { block-size: 0; }
+    @media (prefers-reduced-motion: no-preference) {
+      details.pillar-item::details-content {
+        transition: block-size 220ms ease-out, content-visibility 220ms ease-out;
+        transition-behavior: allow-discrete;
+      }
+    }
 
     .summary-left {
       display: flex;
       align-items: center;
-      gap: 0.6rem;
+      gap: 0.65rem;
       min-inline-size: 0;
     }
     .chevron {
@@ -652,10 +652,10 @@
       transition: rotate 180ms ease;
       rotate: -90deg;
     }
-    details.track-item[open] > summary .chevron { rotate: 0deg; color: var(--accent); }
-    .track-code {
+    details.pillar-item[open] > summary .chevron { rotate: 0deg; color: var(--accent); }
+    .pillar-dir {
       font-family: var(--font-mono);
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       font-weight: 600;
       padding: 0.22rem 0.52rem;
       border-radius: 4px;
@@ -664,8 +664,18 @@
       color: var(--accent);
       flex-shrink: 0;
     }
-    .track-title { font-weight: 600; font-size: 0.94rem; color: var(--ink); }
-    .track-headline-metric {
+    .pillar-dir.teal {
+      background: var(--verdigris-wash);
+      border-color: var(--verdigris-border);
+      color: var(--verdigris);
+    }
+    .pillar-dir.amber {
+      background: var(--amber-wash);
+      border-color: var(--amber-border);
+      color: var(--amber);
+    }
+    .pillar-title { font-weight: 600; font-size: 0.96rem; color: var(--ink); }
+    .pillar-headline-metric {
       font-family: var(--font-mono);
       font-size: 0.8rem;
       font-weight: 600;
@@ -674,33 +684,33 @@
       flex-shrink: 0;
     }
 
-    .track-body {
-      padding: 0.85rem 1.1rem 1.1rem 2.6rem;
-      font-size: 0.89rem;
+    .pillar-body {
+      padding: 0.9rem 1.15rem 1.15rem 2.65rem;
+      font-size: 0.9rem;
       color: var(--ink-secondary);
       border-block-start: 1px solid var(--border);
     }
-    .track-body p { margin: 0 0 0.6rem; max-inline-size: 74ch; }
-    .track-kv {
+    .pillar-body p { margin: 0 0 0.65rem; max-inline-size: 74ch; }
+    .pillar-kv {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 0.65rem;
-      margin-block: 0.7rem 0.75rem;
+      margin-block: 0.75rem 0.8rem;
     }
-    .track-kv-box {
+    .pillar-kv-box {
       background: var(--surface-muted);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       padding: 0.75rem 0.9rem;
     }
-    .track-kv-box strong {
+    .pillar-kv-box strong {
       display: block;
       font-family: var(--font-mono);
       font-size: 0.86rem;
       color: var(--ink);
     }
-    .track-kv-box span { display: block; font-size: 0.77rem; color: var(--ink-muted); }
-    .track-boundary { font-size: 0.83rem; color: var(--ink-muted); margin-block-start: 0.5rem; }
+    .pillar-kv-box span { display: block; font-size: 0.77rem; color: var(--ink-muted); }
+    .pillar-boundary { font-size: 0.84rem; color: var(--ink-muted); margin-block-start: 0.5rem; }
 
     /* Responsive Table */
     .table-wrapper {
@@ -735,7 +745,7 @@
     thead th {
       position: sticky;
       inset-block-start: 0;
-      z-index: 1;
+      z-index: 2;
       background: var(--surface-muted);
       color: var(--ink);
       font-weight: 600;
@@ -745,15 +755,23 @@
       white-space: nowrap;
     }
     tbody th, tbody td {
-      padding: 0.6rem 0.8rem;
+      padding: 0.62rem 0.8rem;
       border-block-end: 1px solid var(--border);
       vertical-align: top;
     }
     tbody tr:last-child th, tbody tr:last-child td { border-block-end: 0; }
-    tbody th { text-align: start; font-weight: 600; color: var(--ink); background: var(--surface); }
+    tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      text-align: start;
+      font-weight: 600;
+      color: var(--ink);
+      background: var(--surface);
+    }
 
     @container (width < 620px) {
-      table { font-size: 0.78rem; }
+      table { font-size: 0.79rem; }
       thead th, tbody th, tbody td { padding: 0.48rem 0.55rem; }
     }
 
@@ -892,16 +910,18 @@
       .wordmark { font-size: 0.96rem; gap: 0.35rem; }
       .wordmark-tag { display: none; }
       .lang-btn { padding: 0.3rem 0.54rem; font-size: 0.75rem; }
+      .summary-left { flex-wrap: wrap; }
+      .pillar-title { flex-basis: 100%; }
       .ledger-grid { grid-template-columns: minmax(0, 1fr); }
       .ledger-cell { border-inline-end: 0; border-block-end: 1px solid var(--border); }
       .ledger-cell:last-child { border-block-end: 0; }
     }
 
     @media (max-width: 900px) {
-      .hero-grid, .evo-grid, .report-grid { grid-template-columns: minmax(0, 1fr); }
+      .hero-grid, .evo-list, .report-grid { grid-template-columns: minmax(0, 1fr); }
       .nav-links { display: none; }
-      details.track-item > summary { flex-wrap: wrap; align-items: flex-start; }
-      .track-body { padding-inline-start: 1rem; }
+      details.pillar-item > summary { flex-wrap: wrap; align-items: flex-start; }
+      .pillar-body { padding-inline-start: 1rem; }
     }
   </style>
 </head>
@@ -922,8 +942,8 @@
         </a>
       </div>
       <nav class="nav-links" aria-label="Primary sections">
-        <a href="#architecture"><span data-en>Architecture</span><span data-zh>四层架构</span></a>
-        <a href="#modules"><span data-en>Modules M1&ndash;M9</span><span data-zh>模块 M1&ndash;M9</span></a>
+        <a href="#architecture"><span data-en>Architecture</span><span data-zh>核心架构</span></a>
+        <a href="#pillars"><span data-en>Core Pillars</span><span data-zh>三大底座机制</span></a>
         <a href="#boundaries"><span data-en>Verification</span><span data-zh>验证总账</span></a>
         <a href="#companion"><span data-en>Companion</span><span data-zh>配套代理</span></a>
         <a href="#report"><span data-en>Report</span><span data-zh>技术报告</span></a>
@@ -952,29 +972,29 @@
             <span data-zh>Pointer-Slot Decoding 2.0</span>
           </h1>
           <p class="hero-lead" data-en>
-            A four-layer Multi-Slot Static-KV architecture and nine-module verification specification (<code>M1&ndash;M9</code>) spanning dynamic block KV whitening, conformal pruning, 0%-padding 4-bit Hadamard quantization, hybrid-attention MoE carving, cross-turn execution DAGs, 2D/3D spatial grounding, and zero-mutual-information prompt-injection firewalls.
+            White-box static-KV tool decoding that replaces autoregressive tool-ID generation and repetitive schema prefills with lightweight FP32 pointer readout over a single shared KV cache &mdash; unifying dynamic block-KV whitening, <code>Mondrian-k</code> conformal escalation, and zero-padding 4-bit Hadamard quantization over our packed Apple MLX runtime.
           </p>
           <p class="hero-lead" data-zh>
-            面向多槽静态 KV 工具路由的四层开源架构与九模块验证规范（<code>M1&ndash;M9</code>）：涵盖动态分块 KV 在线岭白化、保形剪枝、零填充 4-bit Hadamard 量化、混合注意力 MoE 雕刻、跨轮执行 DAG、2D/3D 空间锚定与零互信息间接注入防火墙。
+            白盒单 KV 指针槽推理架构：在单块共享静态 KV 缓存上挂载轻量 FP32 指针头，替代逐词元拼写工具名与重复预填充 Schema。PSD 2.0 聚焦解决动态分块 KV 在线白化、<code>Mondrian-k</code> 保形剪枝与端云升级、以及零填充 4-bit Hadamard 量化三项底座难题，并与 Apple MLX 实测运行时联合开源。
           </p>
           <div class="hero-meta">
             <span><strong data-en>Cong Zhang</strong><strong data-zh>张聪（Cong Zhang）</strong></span>
-            <span><span data-en>Release</span><span data-zh>版本</span> <code>v2.0.0</code></span>
+            <span><span data-en>Release</span><span data-zh>版本</span> <code>v2.0.1</code></span>
             <span>Concept DOI <a href="https://doi.org/10.5281/zenodo.25436807" target="_blank" rel="noopener"><code>10.5281/zenodo.25436807</code></a></span>
             <span>Apache-2.0</span>
           </div>
           <div class="actions">
             <a class="btn btn-primary" href="#report">
-              <span data-en>Read Technical Report (v2.0.0)</span>
+              <span data-en>Read Technical Report (v2.0.1)</span>
               <span data-zh>阅读 PSD 2.0 技术报告</span>
             </a>
             <a class="btn" href="https://github.com/yes999zc/pointer-slot-decoding" target="_blank" rel="noopener">
               <span data-en>GitHub Repository</span>
               <span data-zh>GitHub 源码仓</span>
             </a>
-            <a class="btn btn-subtle" href="#modules">
-              <span data-en>Inspect M1&ndash;M9 Suite</span>
-              <span data-zh>浏览 M1&ndash;M9 验证模块</span>
+            <a class="btn btn-subtle" href="#pillars">
+              <span data-en>Inspect Core Pillars</span>
+              <span data-zh>浏览三大底座机制</span>
             </a>
           </div>
         </div>
@@ -982,7 +1002,7 @@
         <!-- Right Column: Pure-CPU Verification Quickstart & Core PSD 2.0 Ledger -->
         <aside class="terminal-plate" aria-label="PSD 2.0 verification quickstart and key metrics">
           <div class="terminal-head">
-            <span class="mono">ptrslot v2.0.0 · 9-module pure-CPU audit</span>
+            <span class="mono">ptrslot v2.0.1 · 3-pillar pure-CPU audit</span>
             <span class="copy-wrap">
               <button type="button" class="copy-mini" id="copy-cli-btn" data-copy-target="cli-snippet">
                 <span data-en>Copy</span>
@@ -992,7 +1012,7 @@
             </span>
           </div>
           <div class="terminal-body">
-<pre><code id="cli-snippet"><span class="tok-comment"># 1. Verify M1–M9 SHA-256 digests, AST purity &amp; JSON invariants</span>
+<pre><code id="cli-snippet"><span class="tok-comment"># 1. Verify SHA-256 digests, AST purity &amp; 3 core theorem suites</span>
 <span class="tok-cmd">python3</span> verification_v2/run_all_audits.py
 
 <span class="tok-comment"># 2. Run repository hygiene &amp; core package tests</span>
@@ -1000,424 +1020,268 @@
           </div>
           <div class="ledger-grid">
             <div class="ledger-cell">
-              <span class="ledger-val accent">9 Modules (M1&ndash;M9)</span>
-              <span class="ledger-key" data-en>5-seed pure-CPU proofs, counterexamples &amp; 11 frozen JSONs</span>
-              <span class="ledger-key" data-zh>5 种子纯 CPU 证明、反例与 11 份冻结 JSON</span>
+              <span class="ledger-val accent">91.15% vs 35.10%</span>
+              <span class="ledger-key" data-en>Unified RoPE block KV · 62.26 &micro;s hot-swap · &minus;87.93% KV</span>
+              <span class="ledger-key" data-zh>统一 RoPE 分块 KV · 62.26 &micro;s 热插拔 · 省 87.93% KV</span>
+            </div>
+            <div class="ledger-cell">
+              <span class="ledger-val">99.26% / 4.89 slots</span>
+              <span class="ledger-key" data-en>Mondrian-k pruning (10.86&times; tighter than RAG, 38.5&times; lower cloud cost)</span>
+              <span class="ledger-key" data-zh>Mondrian-k 保形剪枝（较 RAG 小 10.86&times;，降本 38.5&times;）</span>
+            </div>
+            <div class="ledger-cell">
+              <span class="ledger-val accent">1.33% &rarr; 100.0%</span>
+              <span class="ledger-key" data-en>0%-pad Paley-Kronecker 4-bit rescue &amp; 0.00% FP32 log underflow</span>
+              <span class="ledger-key" data-zh>零填充 4-bit 离群救回与 FP32 对数域 0.00% 下溢</span>
             </div>
             <div class="ledger-cell">
               <span class="ledger-val">169.15 MiB MLX</span>
               <span class="ledger-key" data-en>Zero-PyTorch packed 4-bit M2 Ultra runtime (5&ndash;6 tok break-even)</span>
               <span class="ledger-key" data-zh>零 PyTorch 打包 4-bit M2 Ultra 基线（5&ndash;6 词元拐点）</span>
             </div>
-            <div class="ledger-cell">
-              <span class="ledger-val accent">100.0% / 97.19%</span>
-              <span class="ledger-key" data-en>0%-pad 4-bit outlier rescue (M3) &amp; 10%-MoE routing EM (M4)</span>
-              <span class="ledger-key" data-zh>零填充 4-bit 离群救回（M3）与 10% MoE 路由 EM（M4）</span>
-            </div>
-            <div class="ledger-cell">
-              <span class="ledger-val">0.00% Violations</span>
-              <span class="ledger-key" data-en>PGD hijack (M8), DAG cycles (M6) &amp; 0.27&ndash;0.34 ms spatial guards (M7)</span>
-              <span class="ledger-key" data-zh>PGD 劫持（M8）、DAG 环路（M6）与 0.27&ndash;0.34 ms 空间护栏（M7）</span>
-            </div>
           </div>
         </aside>
       </div>
     </section>
 
-    <!-- SECTION 1: FOUR-LAYER ARCHITECTURE & EVOLUTION -->
+    <!-- SECTION 1: CORE ARCHITECTURE & EVOLUTION -->
     <section id="architecture" class="band">
       <div class="container">
         <h2>
-          <span data-en>Four-Layer Architecture: Evolution from v1.3.1</span>
-          <span data-zh>四层系统架构：针对 v1.3.1 瓶颈的模块化演进</span>
+          <span data-en>Core Static-KV Architecture: Solving Three v1.3.1 Bottlenecks</span>
+          <span data-zh>核心静态 KV 架构：精准破解 v1.3.1 的三项底座瓶颈</span>
         </h2>
         <p class="section-intro" data-en>
-          Each layer in PSD 2.0 addresses a concrete failure mode measured during our <a href="v1.3.1.html">v1.3.1 hardware and BFCL v4 audit</a>, replacing single-pass heuristics with closed-form bounds and deterministic runtime guards around Multi-Slot Static-KV Routing.
+          Same-hardware Apple M2 Ultra measurements and our eight-subset BFCL v4 audit (<a href="v1.3.1.html">v1.3.1 archive</a>) pinpointed three bottlenecks in single-KV pointer decoding. PSD 2.0 focuses directly on resolving those three core inference mechanisms over a single shared KV cache.
         </p>
         <p class="section-intro" data-zh>
-          PSD 2.0 的四个分层分别对应 <a href="v1.3.1.html">v1.3.1 硬件与 BFCL v4 复盘</a>中定位的四类结构瓶颈，以闭式界、显式反例与确定性运行时护栏重构多槽静态 KV 路由。
+          <a href="v1.3.1.html">v1.3.1 硬件实测与 BFCL v4 复验</a>暴露了单 KV 指针解码落地的三项具体瓶颈。PSD 2.0 聚焦单块共享 KV 缓存，逐一解决这三项核心推理底座机制。
         </p>
 
-        <!-- Figure 1: 3-Second Plain-Language Visual Explainer (inspired by v1.3.1) -->
+        <!-- Figure 1: At-a-glance Workflow -->
         <figure class="figure-plate">
-          <button type="button" class="figure-trigger" data-lb-en="assets/psd2_how_it_works_en.svg" data-lb-zh="assets/psd2_how_it_works_zh.svg" data-lb-title-en="How Pointer-Slot Decoding (PSD) 2.0 Works — 4 Core Blocks, 1 Shared KV Cache" data-lb-title-zh="Pointer-Slot Decoding (PSD) 2.0 怎么工作？—— 4 大核心模块 + 1 份共享动态缓存" aria-label="Zoom how PSD 2.0 works diagram">
-            <img data-en src="assets/psd2_how_it_works_en.svg" alt="How Pointer-Slot Decoding (PSD) 2.0 Works: 4 Core Blocks and 1 Shared Dynamic Block KV Cache" width="1280" height="484">
-            <img data-zh src="assets/psd2_how_it_works_zh.svg" alt="Pointer-Slot Decoding (PSD) 2.0 工作流程：4 大核心模块与 1 份共享动态缓存" width="1280" height="484">
+          <button type="button" class="figure-trigger" data-lb-en="assets/psd2_how_it_works_en.svg" data-lb-zh="assets/psd2_how_it_works_zh.svg" data-lb-title-en="How Pointer-Slot Decoding (PSD) 2.0 Works — 1 Shared Block KV Cache" data-lb-title-zh="一图看懂 Pointer-Slot Decoding (PSD) 2.0 工作原理" aria-label="Zoom how PSD 2.0 works diagram">
+            <img data-en src="assets/psd2_how_it_works_en.svg" alt="How Pointer-Slot Decoding (PSD) 2.0 Works: One quantized backbone, one reusable block KV cache, and three static-KV mechanisms" width="1280" height="420">
+            <img data-zh src="assets/psd2_how_it_works_zh.svg" alt="Pointer-Slot Decoding (PSD) 2.0 工作原理：单个 4-bit 底座、一份可复用分块 KV 缓存与三大静态 KV 机制" width="1280" height="420">
           </button>
           <figcaption class="figure-caption">
-            <span data-en><strong>Figure 1. At-a-glance workflow (4 blocks, 1 shared KV cache).</strong> The open base LLM reads input once, writes reusable dynamic block KV memory, and delegates selection, ordering, and safety checks to lightweight heads before early exit (0 tokens) or in-place slot fill-in.</span>
-            <span data-zh><strong>图 1. 一图看懂 PSD 2.0（4 大核心模块 + 1 份共享缓存）：</strong>开源基础模型只读一遍输入并存入下方可复用动态分块 KV 缓存；轻量多槽与结构头决定「0 字立刻停/拦截」或「复用缓存原地填空」。</span>
+            <span data-en><strong>Figure 1. At-a-glance workflow.</strong> Static candidate definitions are prefilled once into an aligned dynamic block KV cache; compact FP32 pointer and conformal gates emit either a zero-token exit (<code>LOCAL</code> / <code>ASK</code>) or a pruned escalation set without regenerating tool names.</span>
+            <span data-zh><strong>图 1. 一图看懂 PSD 2.0：</strong>静态候选目录一次性预填充进对齐分块 KV 缓存；轻量 FP32 指针与保形门控直接输出本地直出、零词元拒答或极窄端云升级候选集，从机制上消除目录外工具名幻觉。</span>
             <span class="mono" style="color:var(--accent);"><span data-en>Click diagram to zoom</span><span data-zh>点击查看大图</span></span>
           </figcaption>
         </figure>
 
-        <!-- Figure 2: Baseline Bottlenecks vs PSD 2.0 Verified Gains -->
+        <!-- Figure 2: Naive Baselines vs PSD 2.0 Core -->
         <figure class="figure-plate">
-          <button type="button" class="figure-trigger" data-lb-en="assets/psd2_before_after_en.svg" data-lb-zh="assets/psd2_before_after_zh.svg" data-lb-title-en="Baseline Bottlenecks vs. PSD 2.0 Verified Gains (Pure-CPU 5-Seed Suite)" data-lb-title-zh="基线瓶颈 vs. PSD 2.0 模块化实测跃迁（纯 CPU 5 种子验证）" aria-label="Zoom PSD 2.0 before-after comparison chart">
-            <img data-en src="assets/psd2_before_after_en.svg" alt="Before vs After bar chart comparing naive baselines against PSD 2.0 modules M1 through M9" width="1200" height="452" loading="lazy">
-            <img data-zh src="assets/psd2_before_after_zh.svg" alt="常规基线与 PSD 2.0 各模块（M1 至 M9）纯 CPU 验证指标横向对比图" width="1200" height="452" loading="lazy">
+          <button type="button" class="figure-trigger" data-lb-en="assets/psd2_before_after_en.svg" data-lb-zh="assets/psd2_before_after_zh.svg" data-lb-title-en="Naive Baselines vs. PSD 2.0 Static-KV Core Mechanisms (Pure-CPU 5-Seed Suite)" data-lb-title-zh="朴素基线 vs. PSD 2.0 静态 KV 核心机制实测对比（纯 CPU 5 种子验证）" aria-label="Zoom PSD 2.0 before-after comparison chart">
+            <img data-en src="assets/psd2_before_after_en.svg" alt="Paired bar comparison of naive baselines versus PSD 2.0 static-KV core mechanisms from three frozen pure-CPU JSONs" width="1200" height="480" loading="lazy">
+            <img data-zh src="assets/psd2_before_after_zh.svg" alt="朴素基线与 PSD 2.0 静态 KV 核心机制纯 CPU 5 种子对比图" width="1200" height="480" loading="lazy">
           </button>
           <figcaption class="figure-caption">
-            <span data-en><strong>Figure 2. Baseline vs. PSD 2.0 quantitative comparison.</strong> Drawn directly from frozen <code>psd2_tracks_metrics.json</code> (5 seeds, pure-CPU): ridge whitening (<code>M1</code>), 0%-pad 4-bit Hadamard (<code>M3</code>), 10%-budget MoE carving (<code>M4</code>), hybrid manifolds (<code>M5</code>), provenance registers (<code>M6</code>), conformal sets (<code>M2</code>), and 0.00% violation guards (<code>M7&ndash;M9</code>).</span>
-            <span data-zh><strong>图 2. 基线瓶颈与 PSD 2.0 实测跃迁对照：</strong>全部数值源自冻结 <code>psd2_tracks_metrics.json</code>（5 种子纯 CPU），一目了然展示 <code>M1&ndash;M9</code> 在白化、4-bit 救回、MoE 雕刻、流形绑定、跨轮溯源与零违例护栏上的实测对比。</span>
+            <span data-en><strong>Figure 2. Baseline vs. PSD 2.0 core verification.</strong> Programmatically rendered from the three frozen pure-CPU JSON artifacts in <code>verification_v2/</code> (5 seeds, <code>42..46</code>): unified block RoPE, closed-form ridge whitening, 0%-pad 4-bit/3-bit Hadamard rotation, FP32 log-space integrity, and <code>Mondrian-k</code> conformal compression.</span>
+            <span data-zh><strong>图 2. 朴素基线与 PSD 2.0 核心机制对照：</strong>由 <code>verification_v2/</code> 三份冻结纯 CPU JSON（5 种子 <code>42..46</code>）确定性渲染，涵盖统一分块 RoPE、闭式岭白化、零填充 4-bit/3-bit Hadamard、FP32 对数域零下溢与 <code>Mondrian-k</code> 压缩率。</span>
             <span class="mono" style="color:var(--accent);"><span data-en>Click diagram to zoom</span><span data-zh>点击查看大图</span></span>
           </figcaption>
         </figure>
 
-        <!-- Figure 3: Four-Layer Architecture Technical Map -->
+        <!-- Figure 3: Core Inference Architecture Map -->
         <figure class="figure-plate">
-          <button type="button" class="figure-trigger" id="open-arch-lightbox" data-lb-en="assets/psd2_architecture.svg" data-lb-zh="assets/psd2_architecture.svg" data-lb-title-en="PSD 2.0 Four-Layer Multi-Slot Static-KV Architecture" data-lb-title-zh="PSD 2.0 四层多槽静态 KV 架构全景" aria-label="Zoom PSD 2.0 four-layer technical map">
-            <img src="assets/psd2_architecture.svg" alt="Pointer-Slot Decoding (PSD) 2.0 Four-Layer Architecture Diagram" loading="lazy">
+          <button type="button" class="figure-trigger" id="open-arch-lightbox" data-lb-en="assets/psd2_architecture.svg" data-lb-zh="assets/psd2_architecture.svg" data-lb-title-en="Pointer-Slot Decoding (PSD) 2.0 Core Static-KV Inference Architecture" data-lb-title-zh="Pointer-Slot Decoding (PSD) 2.0 核心静态 KV 推理架构图" aria-label="Zoom PSD 2.0 core architecture diagram">
+            <img src="assets/psd2_architecture.svg" alt="Pointer-Slot Decoding (PSD) 2.0 Core Static-KV Inference Architecture" width="1120" height="470" loading="lazy">
           </button>
           <figcaption class="figure-caption">
-            <span data-en><strong>Figure 3. Full four-layer technical map (<code>M1&ndash;M9</code>).</strong> Connects Layer 1 routing and conformal pruning (<code>M1&ndash;M2</code>), Layer 2 edge compression (<code>M3&ndash;M4</code>), Layer 3 structured binding guards (<code>M5&ndash;M7</code>), and Layer 4 security and closed-loop control (<code>M8&ndash;M9</code>).</span>
-            <span data-zh><strong>图 3. PSD 2.0 四层完整技术映射（<code>M1&ndash;M9</code>）：</strong>涵盖第一层动态路由与保形剪枝（<code>M1&ndash;M2</code>）、第二层端侧压缩（<code>M3&ndash;M4</code>）、第三层结构化绑定护栏（<code>M5&ndash;M7</code>）及第四层开放安全与闭环控制（<code>M8&ndash;M9</code>）。</span>
+            <span data-en><strong>Figure 3. Core static-KV inference architecture.</strong> Three pure-CPU verified white-box pillars sit directly above the preserved Apple M2 Ultra packed 4-bit MLX runtime baseline, keeping controlled theoretical verification and real-hardware numbers explicitly separated.</span>
+            <span data-zh><strong>图 3. PSD 2.0 核心静态 KV 推理架构：</strong>三项纯 CPU 验证的白盒底座机制坐落于保留的 Apple M2 Ultra 打包 4-bit MLX 实机基线之上，严格区分纯 CPU 理论验证与真机硬件数据。</span>
             <span class="mono" style="color:var(--accent);"><span data-en>Click diagram to zoom</span><span data-zh>点击查看大图</span></span>
           </figcaption>
         </figure>
 
-        <div class="evo-grid">
+        <div class="evo-list">
           <div class="evo-item">
             <div class="evo-item-head">
-              <span data-en>v1.3.1 Limit 1 · Zero-Shot K=32 Collapse (2.3%)</span>
-              <span data-zh>v1.3.1 瓶颈 1 · 短目录头零样本 K=32 塌陷（2.3%）</span>
-              <span class="scope-tag cpu">M1 + M2</span>
+              <span data-en>v1.3.1 Limit: Zero-Shot K=32 Collapse (2.3%)</span>
+              <span data-zh>v1.3.1 瓶颈：零样本 K=32 选槽塌陷（2.3%）</span>
+              <span class="scope-tag cpu">Block KV</span>
             </div>
-            <p data-en>Resolves representation crowding and positional drift via unified RoPE offsets, closed-form online ridge whitening (&lambda;*), Gray-Zone Two-Hop (-87.93% KV), and observable <code>Mondrian-k</code> conformal pruning.</p>
-            <p data-zh>通过统一 RoPE 偏移对齐、闭式在线岭白化（&lambda;*）、灰区 Two-Hop（省 87.93% KV）与可观测 <code>Mondrian-k</code> 保形剪枝解决大目录拥挤与漏选。</p>
+            <p data-en>Eliminates rotary phase drift and backbone anisotropy (0.937 cosine crowding) via unified RoPE offsets, closed-form online ridge whitening (&lambda;*), rank-1 Sherman-Morrison hot-swaps, and Gray-Zone Two-Hop (&minus;87.93% KV).</p>
+            <p data-zh>以统一 RoPE 偏移对齐、闭式在线岭白化（&lambda;*）、秩-1 Sherman-Morrison 热插拔与灰区两跳（省 87.93% KV）破解目录扩展与表征拥挤。</p>
           </div>
           <div class="evo-item">
             <div class="evo-item-head">
-              <span data-en>v1.3.1 Limit 2 · 4-Bit Bandwidth &amp; Outlier Cliffs</span>
-              <span data-zh>v1.3.1 瓶颈 2 · 4-Bit 端侧带宽拐点与离群擦除</span>
-              <span class="scope-tag cpu">M3 + M4</span>
+              <span data-en>v1.3.1 Limit: Uncalibrated Logits &amp; OOV Misses</span>
+              <span data-zh>v1.3.1 瓶颈：多槽置信度失准与域外误触</span>
+              <span class="scope-tag cpu">Conformal</span>
             </div>
-            <p data-en>Introduces <code>0%</code>-padding Paley-Kronecker Hadamard rotation (rescuing 4-bit outlier binding 1.33% &rarr; 100.00%), FP32 log-space heads avoiding BF16 <code>2<sup>&minus;9</sup></code> underflow, and zero-SGD hybrid-attention MoE water-filling.</p>
-            <p data-zh>提出零填充 Paley-Kronecker Hadamard 旋转（4-bit 离群绑定 1.33% &rarr; 100.00%）、规避 BF16 <code>2<sup>&minus;9</sup></code> 下溢的 FP32 对数头及混合注意力稀疏 MoE 层间注水定律。</p>
+            <p data-en>Replaces fixed Top-K heuristics with extended-real set-inclusion <code>Mondrian-k</code> conformal pruning (99.26% coverage in 4.89 slots) and three-state Lagrangian Pareto routing (<code>LOCAL / ASK / ESCALATE</code>).</p>
+            <p data-zh>用扩展实数域集合包含 <code>Mondrian-k</code> 保形剪枝（99.26% 覆盖、均值 4.89 槽）与三态拉格朗日帕累托决策（<code>LOCAL / ASK / ESCALATE</code>）取代固定 Top-K。</p>
           </div>
           <div class="evo-item">
             <div class="evo-item-head">
-              <span data-en>v1.3.1 Limit 3 · Flat Single-Turn Call Scope</span>
-              <span data-zh>v1.3.1 瓶颈 3 · 扁平单轮调用局限</span>
-              <span class="scope-tag cpu">M5 + M6 + M7</span>
+              <span data-en>v1.3.1 Limit: 4-Bit Cliffs &amp; Bandwidth Floor</span>
+              <span data-zh>v1.3.1 瓶颈：低比特离群悬崖与带宽拐点</span>
+              <span class="scope-tag real">Quant + MLX</span>
             </div>
-            <p data-en>Extends Multi-Slot Static-KV routing to hybrid continuous/circular manifolds (<code>PSGuard-v2</code>), zero-KV-growth cross-turn provenance + <code>DAG-Guard</code> (0.00% cycles), and exact minimal 2D/3D spatial kernels + sub-ms <code>Spatial-Guard</code>.</p>
-            <p data-zh>扩展至连续/圆周混合流形（<code>PSGuard-v2</code>）、零 KV 增长跨轮溯源寄存器 + <code>DAG-Guard</code>（0.00% 环路）及 2D/3D 精确最小空间核 + 亚毫秒 <code>Spatial-Guard</code>。</p>
-          </div>
-          <div class="evo-item">
-            <div class="evo-item-head">
-              <span data-en>v1.3.1 Limit 4 · Open-World Safety &amp; Loop Control</span>
-              <span data-zh>v1.3.1 瓶颈 4 · 开放语音噪声、注入与 ReAct 死循环</span>
-              <span class="scope-tag cpu">M8 + M9</span>
-            </div>
-            <p data-en>Adds Chernoff-minimax acoustic-semantic ASR fusion, <code>PIRC-1..4</code> zero-mutual-information prompt-injection firewall (0.00% white-box PGD hijack), AST <code>Field-Delta Keying</code>, finite-horizon POMDP stopping, and <code>Loop-Guard + Brent</code>.</p>
-            <p data-zh>补齐 ASR 声学-语义双通道最优融合、<code>PIRC-1..4</code> 零互信息防火墙（0.00% 白盒 PGD 劫持）、AST <code>Field-Delta Keying</code>、有限期 POMDP 最优停机与 <code>Loop-Guard + Brent</code>。</p>
+            <p data-en>Adds <code>0%</code>-padding Paley-Kronecker Hadamard rotation (rescuing 4-bit outliers 1.33% &rarr; 100.00%) and FP32 log-space heads avoiding BF16 <code>2<sup>&minus;9</sup></code> underflow, anchored to the 169.15 MiB M2 Ultra MLX runtime.</p>
+            <p data-zh>引入零填充 Paley-Kronecker Hadamard 旋转（4-bit 离群 1.33% &rarr; 100.00%）与规避 BF16 <code>2<sup>&minus;9</sup></code> 下溢的 FP32 对数头，并保留 169.15 MiB M2 Ultra MLX 真机基准。</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 2: NINE MODULES M1-M9 -->
-    <section id="modules" class="band">
+    <!-- SECTION 2: THREE CORE STATIC-KV PILLARS -->
+    <section id="pillars" class="band">
       <div class="container">
         <h2>
-          <span data-en>Nine-Module Verification Specification (M1&ndash;M9)</span>
-          <span data-zh>九大核心模块验证规范（M1&ndash;M9）</span>
+          <span data-en>Three Core Static-KV Verification Pillars</span>
+          <span data-zh>三大静态 KV 核心验证支柱</span>
         </h2>
         <p class="section-intro" data-en>
-          Each module pairs closed-form bounds and explicit counterexamples with 5-seed (<code>42..46</code>) pure-CPU matrix experiments reproducible via <code>python3 verification_v2/run_all_audits.py</code>. Expand any row for exact frozen metrics and operating boundaries.
+          Every pillar below pairs closed-form proofs and explicit refutation counterexamples with 5-seed (<code>42..46</code>) pure-CPU matrix suites reproducible via <code>python3 verification_v2/run_all_audits.py</code>. Expand any panel to inspect frozen metrics and operating scope.
         </p>
         <p class="section-intro" data-zh>
-          以下 9 个模块均包含闭式界、显式反例、SymPy 符号核验与 5 随机种子（<code>42..46</code>）纯 CPU 矩阵实验，可通过 <code>python3 verification_v2/run_all_audits.py</code> 一键复核。展开任意行可查看冻结指标与适用边界。
+          以下三项核心支柱均提供闭式证明、显式反例与 5 种子（<code>42..46</code>）纯 CPU 矩阵核验脚本，可通过 <code>python3 verification_v2/run_all_audits.py</code> 一键复核。展开任意面板查看冻结指标与适用边界。
         </p>
 
-        <!-- Layer 1 -->
-        <div class="layer-group">
-          <div class="layer-header">
-            <h3 class="icon-inline"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="13" width="7" height="7" rx="1.5"/><path d="M14 17h7M17.5 13.5v7"/></svg><span data-en>Layer 1 · Large-Catalog Dynamic Routing &amp; Conformal Pruning</span><span data-zh>第一层 · 大目录动态路由与保形剪枝</span></h3>
-            <span class="layer-sub"><code>M1</code> (<code>track_a_*</code>) &amp; <code>M2</code> (<code>track_b_*</code>)</span>
-          </div>
-          <div class="track-list">
-            <details class="track-item" open>
-              <summary>
-                <span class="summary-left">
-                  <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-                  <span class="track-code">M1</span>
-                  <span class="track-title" data-en>Dynamic Block KV, Unified RoPE &amp; Online Ridge Whitening</span>
-                  <span class="track-title" data-zh>动态分块 KV、统一 RoPE 对齐与在线岭白化</span>
-                </span>
-                <span class="track-headline-metric">62.26 &micro;s hot-swap · -87.93% KV</span>
-              </summary>
-              <div class="track-body">
-                <p data-en>Proves why unaligned block RoPE offsets collapse 500-tool routing (91.15% &rarr; 35.10%) and why causal prefixes induce 0-th sibling prototype-sink bias (43.40%), resolving both via unified RoPE offsets, closed-form optimal ridge whitening (&lambda;<sup>*</sup> = 0.004359) with O(d&sup2;) Sherman-Morrison hot-swaps, and Adaptive Gray-Zone Two-Hop routing.</p>
-                <p data-zh>证明未对齐分块 RoPE 偏移会使 500 工具路由从 91.15% 跌至 35.10%、真因果前缀会产生 0 号兄弟原型汇偏置（43.40%），并以统一 RoPE 偏移、闭式最优岭白化（&lambda;<sup>*</sup> = 0.004359）配 O(d&sup2;) Sherman-Morrison 热插拔及自适应灰区 Two-Hop 求解。</p>
-                <div class="track-kv">
-                  <div class="track-kv-box"><strong>85.61% vs 1.65% / 45.85%</strong><span data-en>256&times;384 real matrix: &lambda;* vs unreg / unwhitened</span><span data-zh>256&times;384 矩阵：&lambda;* 对 无正则 / 未白化</span></div>
-                  <div class="track-kv-box"><strong>62.26 &micro;s (2.42&times; speedup)</strong><span data-en>T=1,000 hot-swaps · 0 / 15,000 &kappa;<sub>2</sub> violations</span><span data-zh>T=1,000 热插拔 · 0 / 15,000 条件数违例</span></div>
-                  <div class="track-kv-box"><strong>0.81% err (-87.93% KV)</strong><span data-en>Gray-Zone Top-2 vs 0.78% Flat (&rho;<sub>out</sub>=0.65, G=20)</span><span data-zh>灰区 Top-2 对 0.78% 全目录扁平（&rho;<sub>out</sub>=0.65）</span></div>
-                </div>
-                <p class="track-boundary"><strong data-en>Scope:</strong><strong data-zh>适用边界：</strong> <span data-en>On strictly unit-norm keys (&sigma;<sub>u</sub>=0), whitening ties unified-RoPE cosine; whitening gains (+14.75 to +51.80 pp) emerge on unnormalized keys (&sigma;<sub>u</sub> &gt; 0). Over-fragmenting atomic servers (G &gt; 20) degrades cluster recall.</span><span data-zh>在严格单位范数键（&sigma;<sub>u</sub>=0）上白化与统一 RoPE 余弦打平，增益（+14.75 至 +51.80 pp）来源于非归一化键（&sigma;<sub>u</sub> &gt; 0）；过度切分原子服务簇会破坏簇间召回。</span></p>
+        <div class="pillar-list">
+          <!-- Pillar 1: Dynamic Block KV & Whitening -->
+          <details class="pillar-item" open>
+            <summary>
+              <span class="summary-left">
+                <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                <span class="pillar-dir">dynamic_block_kv/</span>
+                <span class="pillar-title" data-en>Dynamic Block KV, Unified RoPE Alignment &amp; Online Ridge Whitening</span>
+                <span class="pillar-title" data-zh>动态分块 KV、统一 RoPE 偏移对齐与在线岭白化</span>
+              </span>
+              <span class="pillar-headline-metric">62.26 &micro;s hot-swap · &minus;87.93% KV</span>
+            </summary>
+            <div class="pillar-body">
+              <p data-en>Proves why unaligned block RoPE offsets induce non-canceling O(&radic;&rho;) phase interference across rotary planes (dropping N=500, &rho;=0.96 routing accuracy from 91.15% to 35.10%) and why standard causal prefixes create a 0-th sibling prototype-sink bias (43.40%, 24.43% on later siblings). Resolves both via unified RoPE alignment, closed-form optimal ridge shrinkage (&lambda;* = 0.004359) updated in O(d&sup2;) via rank-1 Sherman-Morrison steps, and Adaptive Gray-Zone Two-Hop KV compression.</p>
+              <p data-zh>证明未对齐的分块 RoPE 位置偏移会引入不可抵消的 O(&radic;&rho;) 相位干扰（N=500, &rho;=0.96 路由准确率由 91.15% 跌至 35.10%），且标准因果前缀会造成 0 号兄弟原型汇偏置（总准确率 43.40%，后续兄弟仅 24.43%）。通过统一 RoPE 偏移、闭式最优岭收缩（&lambda;* = 0.004359）配 O(d&sup2;) 秩-1 Sherman-Morrison 热插拔及自适应灰区两跳压缩彻底求解。</p>
+              <div class="pillar-kv">
+                <div class="pillar-kv-box"><strong>85.61% vs 1.65% / 45.85%</strong><span data-en>256&times;384 noisy keys: closed-form &lambda;* vs unreg / unwhitened</span><span data-zh>256&times;384 含噪键矩阵：闭式 &lambda;* 对 无正则 / 未白化</span></div>
+                <div class="pillar-kv-box"><strong>62.26 &micro;s (2.42&times; speedup)</strong><span data-en>T=1,000 live hot-swaps · 0 / 15,000 &kappa;<sub>2</sub> violations</span><span data-zh>T=1,000 连续热插拔 · 0 / 15,000 条件数违例</span></div>
+                <div class="pillar-kv-box"><strong>0.81% err (&minus;87.93% KV)</strong><span data-en>Gray-Zone Top-2 vs 0.78% Flat (refutes 21.76% Top-1 floor)</span><span data-zh>灰区 Top-2 对 0.78% 全目录扁平（破解 21.76% Top-1 误差底）</span></div>
               </div>
-            </details>
+              <p class="pillar-boundary"><strong data-en>Operating scope:</strong><strong data-zh>适用边界：</strong> <span data-en>On strictly unit-norm keys (&sigma;<sub>u</sub>=0), whitening ties unified-RoPE cosine; whitening gains (+14.75 to +51.80 pp) emerge on realistic unnormalized keys (&sigma;<sub>u</sub> &gt; 0). Over-fragmenting atomic clusters (G &gg; &radic;N) degrades cluster boundaries.</span><span data-zh>在严格单位范数键（&sigma;<sub>u</sub>=0）上白化与统一 RoPE 余弦打平，显著增益（+14.75 至 +51.80 pp）源于非归一化键（&sigma;<sub>u</sub> &gt; 0）；过度切分原子服务簇会增加灰区溢出。</span></p>
+            </div>
+          </details>
 
-            <details class="track-item">
-              <summary>
-                <span class="summary-left">
-                  <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-                  <span class="track-code">M2</span>
-                  <span class="track-title" data-en>Mondrian-k Conformal Pruning &amp; Three-State Pareto Routing</span>
-                  <span class="track-title" data-zh>Mondrian-k 保形剪枝与三态帕累托路由</span>
-                </span>
-                <span class="track-headline-metric">99.26% cov · 10.86&times; smaller than RAG</span>
-              </summary>
-              <div class="track-body">
-                <p data-en>Refutes naive per-slot conformal calibration (collapsing to 57.60% at k=8, &alpha;=0.05) and proves extended-real set-inclusion <code>Mondrian-k CP</code> plus Lagrangian three-state routing (<code>LOCAL / ASK / ESCALATE</code>) with calibrated false-execution safety multiplier &lambda;<sub>FE</sub> &gt; 0.</p>
-                <p data-zh>反证朴素逐槽保形校准在多槽下坍塌（k=8, &alpha;=0.05 跌至 57.60%），提出扩展实数域集合包含 <code>Mondrian-k CP</code> 与带拉格朗日安全乘子 &lambda;<sub>FE</sub> &gt; 0 的三态帕累托路由（<code>LOCAL / ASK / ESCALATE</code>）。</p>
-                <div class="track-kv">
-                  <div class="track-kv-box"><strong>99.26% &plusmn; 0.20% cov</strong><span data-en>Mean set size 4.89 tools (99.02% compression, p95=9.0)</span><span data-zh>平均候选 4.89 工具（99.02% 压缩，p95=9.0）</span></div>
-                  <div class="track-kv-box"><strong>4.89 vs 53.15 (10.86&times;)</strong><span data-en>Compact O(k) sets vs Single-Vector RAG flooding</span><span data-zh>线性 O(k) 紧凑集合对比单向量 RAG 膨胀</span></div>
-                  <div class="track-kv-box"><strong>0.273 vs 10.531 (38.5&times;)</strong><span data-en>Expected cost vs 500-tool cloud; 0.47% sel FE, 95.90% OOV-ASK F1</span><span data-zh>较 500 工具全云省 38.5&times; 成本；选择性误执 0.47%，OOV-ASK F1 95.90%</span></div>
-                </div>
-                <p class="track-boundary"><strong data-en>Scope:</strong><strong data-zh>适用边界：</strong> <span data-en>OOV queries must be excluded from ID conformal calibration (otherwise q&#770; = +&infin;); set compactness requires slot-drop rate p<sub>drop</sub> &lt; &alpha;<sub>miss</sub>.</span><span data-zh>域外样本须排除在域内保形校准集之外（否则分位数退化为 +&infin;）；集合紧凑度要求漏槽率 p<sub>drop</sub> &lt; &alpha;<sub>miss</sub>。</span></p>
+          <!-- Pillar 2: Conformal Slot Pruning & Escalation -->
+          <details class="pillar-item">
+            <summary>
+              <span class="summary-left">
+                <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                <span class="pillar-dir amber">conformal_pruning/</span>
+                <span class="pillar-title" data-en>Extended-Real Mondrian-k Conformal Pruning &amp; Three-State Escalation</span>
+                <span class="pillar-title" data-zh>扩展实数域 Mondrian-k 保形剪枝与三态端云帕累托升级</span>
+              </span>
+              <span class="pillar-headline-metric">99.26% cov · 10.86&times; tighter than RAG</span>
+            </summary>
+            <div class="pillar-body">
+              <p data-en>Refutes naive per-slot conformal calibration on multi-slot prompts (collapsing to 57.60% at k=8, &alpha;=0.05; 97.32% overall and 95.63% at k=6 on N=500 near-neighbors at &alpha;=0.01). Establishes distribution-free finite-sample set-inclusion <code>Mondrian-k</code> pruning stratified by observable slot count, paired with Lagrangian three-state escalation (<code>LOCAL / ASK / ESCALATE</code>) with calibrated false-execution multiplier &lambda;<sub>FE</sub> &gt; 0.</p>
+              <p data-zh>反证朴素逐槽保形校准在多槽并发下的覆盖坍塌（k=8, &alpha;=0.05 跌至 57.60%；500 近邻工具 &alpha;=0.01 跌至 97.32%，k=6 仅 95.63%）。建立按可观测槽数分层的扩展实数域集合包含 <code>Mondrian-k</code> 保形剪枝，并结合带安全乘子 &lambda;<sub>FE</sub> &gt; 0 的三态端云帕累托路由（<code>LOCAL / ASK / ESCALATE</code>）。</p>
+              <div class="pillar-kv">
+                <div class="pillar-kv-box"><strong>99.26% &plusmn; 0.20% cov</strong><span data-en>Mean set size 4.89 slots (99.02% compression, p95=9.0; 99.31% at k=6)</span><span data-zh>均值 4.89 槽（99.02% 压缩，p95=9.0；k=6 覆盖 99.31%）</span></div>
+                <div class="pillar-kv-box"><strong>4.89 vs 53.15 (10.86&times;)</strong><span data-en>Linear O(k) multi-slot sets vs Single-Vector RAG flooding</span><span data-zh>线性 O(k) 紧凑候选集对比单向量 RAG 保形膨胀</span></div>
+                <div class="pillar-kv-box"><strong>0.273 vs 10.531 (38.5&times;)</strong><span data-en>Expected cost vs 500-tool cloud; 0.47% sel FE, 95.90% OOV-ASK F1, 0.39% OOV leak</span><span data-zh>较 500 工具全云降本 38.5&times;；选择性误执 0.47%，OOV-ASK F1 95.90%，域外泄露 0.39%</span></div>
               </div>
-            </details>
-          </div>
-        </div>
+              <p class="pillar-boundary"><strong data-en>Operating scope:</strong><strong data-zh>适用边界：</strong> <span data-en>Out-of-catalog (OOV) queries must be excluded from the in-domain conformal calibration split (otherwise empirical quantiles degenerate to +&infin;); compact sets require upstream slot-drop probability p<sub>drop</sub> &lt; &alpha;<sub>miss</sub>.</span><span data-zh>域外样本须剔除出域内保形校准集（否则经验分位数退化为 +&infin;）；候选集紧凑性要求上游漏槽概率 p<sub>drop</sub> &lt; &alpha;<sub>miss</sub>。</span></p>
+            </div>
+          </details>
 
-        <!-- Layer 2 -->
-        <div class="layer-group">
-          <div class="layer-header">
-            <h3 class="icon-inline"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9zM9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg><span data-en>Layer 2 · Edge Quantization Capacity &amp; Sparse MoE Carving</span><span data-zh>第二层 · 端侧量化容量与稀疏 MoE 零训练雕刻</span></h3>
-            <span class="layer-sub"><code>M3</code> (<code>track_c_*</code>) &amp; <code>M4</code> (<code>track_d_*</code>)</span>
-          </div>
-          <div class="track-list">
-            <details class="track-item">
-              <summary>
-                <span class="summary-left">
-                  <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-                  <span class="track-code">M3</span>
-                  <span class="track-title" data-en>0%-Padding Paley-Kronecker Hadamard 4-Bit PTQ &amp; BF16 2<sup>&minus;9</sup> Underflow</span>
-                  <span class="track-title" data-zh>0%-Padding Paley-Kronecker Hadamard 4-Bit 量化与 BF16 下溢界</span>
-                </span>
-                <span class="track-headline-metric">1.33% &rarr; 100.00% outlier rescue</span>
-              </summary>
-              <div class="track-body">
-                <p data-en>Constructs exact 0%-memory-padding Paley-Kronecker Hadamard transforms (<code>H<sub>28</sub> &otimes; H<sub>32</sub></code> for d=896, <code>H<sub>20</sub> &otimes; H<sub>128</sub></code> for d=2560) eliminating single-channel bin erasure with <code>1.00&times;</code> isotropic parity, derives exact rate-distortion bit gap for FP32 readout heads (+4.66 to +5.04 bits), and proves IEEE-754 BF16 rounds 1.0 &minus; p to 1.0 whenever p &le; 2<sup>&minus;9</sup>.</p>
-                <p data-zh>构造严格 0% 内存填充的 Paley-Kronecker Hadamard 旋转（d=896 用 <code>H<sub>28</sub> &otimes; H<sub>32</sub></code>，d=2560 用 <code>H<sub>20</sub> &otimes; H<sub>128</sub></code>），以 1.00&times; 各向同性消除单通道离群擦除；证明双读出头率失真最优比底座多 +4.66&ndash;5.04 bit，并严格证明 IEEE-754 BF16 在 p &le; 2<sup>&minus;9</sup> 处下溢。</p>
-                <div class="track-kv">
-                  <div class="track-kv-box"><strong>1.33% &rarr; 100.00%</strong><span data-en>4-bit binding rescue at &alpha;=2.0 single-channel outlier</span><span data-zh>&alpha;=2.0 单通道离群点下 4-bit 绑定恢复</span></div>
-                  <div class="track-kv-box"><strong>24.0% &rarr; 100.0%</strong><span data-en>3-bit Write-Once Guard pass at d=896 (0.3B scale)</span><span data-zh>d=896（0.3B 维度）3-bit Write-Once Guard 通过率</span></div>
-                  <div class="track-kv-box"><strong>51.61% &rarr; 0.00%</strong><span data-en>Tail underflow: BF16 prob-space vs FP32 log-space</span><span data-zh>尾部下溢：BF16 概率域 对 FP32 对数域</span></div>
-                </div>
-                <p class="track-boundary"><strong data-en>Scope:</strong><strong data-zh>适用边界：</strong> <span data-en>Global max inner-product error is 3.997&times;10<sup>&minus;15</sup>; real-backbone deployment requires fusing orthogonal Q into adjacent linear projections before weight packing.</span><span data-zh>旋转内积最大误差 3.997&times;10<sup>&minus;15</sup>；实机部署需在权重打包前将正交矩阵 Q 吸收进相邻线性层。</span></p>
+          <!-- Pillar 3: Zero-Padding 4-Bit Hadamard PTQ & BF16 Precision Bounds -->
+          <details class="pillar-item">
+            <summary>
+              <span class="summary-left">
+                <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                <span class="pillar-dir teal">quantized_capacity/</span>
+                <span class="pillar-title" data-en>Zero-Padding Paley-Kronecker Hadamard 4-Bit PTQ &amp; BF16 2<sup>&minus;9</sup> Underflow</span>
+                <span class="pillar-title" data-zh>零填充 Paley-Kronecker Hadamard 4-Bit 量化与 BF16 2<sup>&minus;9</sup> 下溢界</span>
+              </span>
+              <span class="pillar-headline-metric">1.33% &rarr; 100.00% outlier rescue</span>
+            </summary>
+            <div class="pillar-body">
+              <p data-en>Constructs exact 0%-memory-padding Paley-Kronecker Hadamard orthogonal transforms (<code>H<sub>28</sub> &otimes; H<sub>32</sub></code> for d=896, <code>H<sub>20</sub> &otimes; H<sub>128</sub></code> for d=2560) eliminating single-channel bin erasure with 0.996&ndash;1.001&times; isotropic parity and &le;3.997&times;10<sup>&minus;15</sup> inner-product error. Derives the rate-distortion optimality of keeping the compact pointer head in FP32 (+4.66 to +5.04 bits) and proves IEEE-754 BF16 rounds 1.0 &minus; p to 1.0 whenever p &le; 2<sup>&minus;9</sup>.</p>
+              <p data-zh>构造严格 0% 内存填充的 Paley-Kronecker Hadamard 正交旋转（0.3B 维度 d=896 用 <code>H<sub>28</sub> &otimes; H<sub>32</sub></code>，4B 维度 d=2560 用 <code>H<sub>20</sub> &otimes; H<sub>128</sub></code>），以 0.996&ndash;1.001&times; 各向同性与 &le;3.997&times;10<sup>&minus;15</sup> 内积误差消除单通道离群擦除；证明轻量指针头保持 FP32 最优（多 +4.66&ndash;5.04 比特），并严格证明 IEEE-754 BF16 在 p &le; 2<sup>&minus;9</sup> 处触发概率下溢。</p>
+              <div class="pillar-kv">
+                <div class="pillar-kv-box"><strong>1.33% &rarr; 100.00%</strong><span data-en>4-bit binding rescue under &alpha;=2.0 single-channel outlier</span><span data-zh>&alpha;=2.0 单通道离群点下 4-bit 绑定完全救回</span></div>
+                <div class="pillar-kv-box"><strong>24.0% &rarr; 100.0%</strong><span data-en>3-bit Write-Once Guard pass at d=896 (0.3B scale)</span><span data-zh>d=896（0.3B 维度）3-bit Write-Once Guard 通过率</span></div>
+                <div class="pillar-kv-box"><strong>51.61% &rarr; 0.00%</strong><span data-en>Tail underflow: BF16 prob-space vs FP32 log-space (+3.01 dB SNR @ 0.54% mem)</span><span data-zh>尾部下溢：BF16 概率域 对 FP32 对数域（+3.01 dB SNR，内存仅增 0.54%）</span></div>
               </div>
-            </details>
-
-            <details class="track-item">
-              <summary>
-                <span class="summary-left">
-                  <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-                  <span class="track-code">M4</span>
-                  <span class="track-title" data-en>Zero-SGD Sparse MoE Submodular Log-Det Carving &amp; Hybrid Water-Filling</span>
-                  <span class="track-title" data-zh>稀疏 MoE 零 SGD 次模 Log-Det 雕刻与混合注意力注水定律</span>
-                </span>
-                <span class="track-headline-metric">97.19% EM @ 10% experts (+71.3 pp)</span>
-              </summary>
-              <div class="track-body">
-                <p data-en>Refutes frequency and <code>router_weight &times; norm</code> Top-K expert pruning via an explicit boilerplate-dominance counterexample (0.0% specialist recall up to 20% retention), proving U-statistic variance-debiased Submodular Log-Det selection (Minoux Lazy Greedy + Woodbury, 79.01&times; speedup) paired with closed-form water-filling across hybrid <code>full_attention</code> vs <code>linear_attention</code> layers.</p>
-                <p data-zh>用显式样板专家压制反例证伪频率与 <code>router_weight &times; norm</code> Top-K 裁剪（20% 预算内专家召回仍为 0.0%），提出 U 统计量去偏次模 Log-Det 选优（Lazy Greedy + Woodbury 提速 79.01&times;）与混合注意力层间闭式注水分配。</p>
-                <div class="track-kv">
-                  <div class="track-kv-box"><strong>97.19% &plusmn; 0.46% EM</strong><span data-en>10% budget: Water-Filling vs 88.00% Uniform / 25.91% W&times;N</span><span data-zh>10% 预算：注水法 对 88.00% 均匀 / 25.91% 权重范数</span></div>
-                  <div class="track-kv-box"><strong>65.50% vs 6.88%</strong><span data-en>3% budget (&lt; p<sub>skip</sub>=5.16%): auto-skips linear-attn experts</span><span data-zh>3% 预算（&lt; 跳过阈值 5.16%）：自动跳过线性注意力层专家</span></div>
-                  <div class="track-kv-box"><strong>7.11&times;10<sup>&minus;15</sup> gap</strong><span data-en>Lazy Greedy exact match to Naive at 79.01&times; speedup</span><span data-zh>Lazy Greedy 与朴素贪心目标差值，提速 79.01&times;</span></div>
-                </div>
-                <p class="track-boundary"><strong data-en>Scope:</strong><strong data-zh>适用边界：</strong> <span data-en>Open-vocabulary KL remains high (6.40&ndash;6.96 nats) at 3%&ndash;20% retention; carved MoEs act strictly as structural routers backed by white-box slot cards rather than open-ended generators.</span><span data-zh>3%&ndash;20% 裁剪下开放词表生成 KL 偏高（6.40&ndash;6.96 nats），雕刻后的 MoE 仅承担结构路由并由白盒槽卡出词。</span></p>
-              </div>
-            </details>
-          </div>
-        </div>
-
-        <!-- Layer 3 -->
-        <div class="layer-group">
-          <div class="layer-header">
-            <h3 class="icon-inline"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3z"/><path d="M12 12 4 7.5M12 12l8-4.5M12 12v9"/></svg><span data-en>Layer 3 · Structured Arguments, Temporal DAGs &amp; Spatial Grounding</span><span data-zh>第三层 · 高维混合参数、跨轮 DAG 与 2D/3D 空间锚定</span></h3>
-            <span class="layer-sub"><code>M5</code> (<code>track_1_*</code>), <code>M6</code> (<code>track_2_*</code>) &amp; <code>M7</code> (<code>track_e_*</code>)</span>
-          </div>
-          <div class="track-list">
-            <details class="track-item">
-              <summary>
-                <span class="summary-left">
-                  <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-                  <span class="track-code">M5</span>
-                  <span class="track-title" data-en>Hybrid Continuous / Circular Manifold Binding &amp; Routing-Coupled PSGuard-v2</span>
-                  <span class="track-title" data-zh>高维混合连续 / 圆周流形参数绑定与路由耦合 PSGuard-v2</span>
-                </span>
-                <span class="track-headline-metric">90.53% EM · -94.23% clone FP</span>
-              </summary>
-              <div class="track-body">
-                <p data-en>Replaces exponential Cartesian grids (256<sup>6</sup> = 6,144 TiB &rarr; <code>1,812 floats</code> / <code>0.57 ms</code> CPU) for joint discrete &times; continuous &times; circular (R<sup>C</sup> &times; (S<sup>1</sup>)<sup>C</sup>) tool arguments. Derives the routing-coupled Neyman-Pearson test (<code>PSGuard-v2</code>), circular Helly threshold (&epsilon; &lt; &pi;/3), and chordal Fr&eacute;chet fusion eliminating midnight wraparound antipodal collapse.</p>
-                <p data-zh>以加性槽锚读出（<code>1,812 浮点</code> / <code>0.57 ms</code> CPU）替代离散 &times; 连续 &times; 圆周（<code>R<sup>C</sup> &times; (S<sup>1</sup>)<sup>C</sup></code>）指数网格（256<sup>6</sup> = 6,144 TiB）。导出路由耦合 Neyman-Pearson 检验（<code>PSGuard-v2</code>）、圆周 Helly 临界角（&epsilon; &lt; &pi;/3）与零奇点弦嵌入 Fr&eacute;chet 融合。</p>
-                <div class="track-kv">
-                  <div class="track-kv-box"><strong>90.53% &plusmn; 1.57% EM</strong><span data-en>4,500 blind 4D &times; (R&sup1;&times;S&sup1;) end-to-end 5-seed dynamics</span><span data-zh>4,500 轮 4D &times; (R&sup1;&times;S&sup1;) 全解析梯度端到端 5 种子实测</span></div>
-                  <div class="track-kv-box"><strong>-94.23% Clone-FP</strong><span data-en>0.0007/ep vs 0.0116 tight fixed-radius guard</span><span data-zh>克隆假阳性由 0.0116/轮 降至 0.0007/轮</span></div>
-                  <div class="track-kv-box"><strong>91.07% vs 34.27%</strong><span data-en>Micro-separated + midnight-wrap Case-B (+56.80 pp vs wide)</span><span data-zh>同目标微距 + 跨午夜双调用（较宽半径 +56.80 pp）</span></div>
-                </div>
-                <p class="track-boundary"><strong data-en>Scope:</strong><strong data-zh>适用边界：</strong> <span data-en>Scoped to discrete enums, bounded numbers, and circular coordinates; free-form text (email bodies, code) stays on Stage-2 short decoding. Identical-span same-target calls revert to the 4&sigma; limit and escalate.</span><span data-zh>处理枚举、有界数值与周期坐标，开放长文本交 Stage-2 短解码；同一词元跨度隐式触发的同目标双调用退回 4&sigma; 极限并升级澄清。</span></p>
-              </div>
-            </details>
-
-            <details class="track-item">
-              <summary>
-                <span class="summary-left">
-                  <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-                  <span class="track-code">M6</span>
-                  <span class="track-title" data-en>Cross-Turn Atomic Provenance Register, Rank-16 Precedence &amp; DAG-Guard</span>
-                  <span class="track-title" data-zh>跨轮原子溯源寄存器、Rank-16 非对称偏序头与 DAG-Guard</span>
-                </span>
-                <span class="track-headline-metric">0.00% cycles · 0 B KV growth</span>
-              </summary>
-              <div class="track-body">
-                <p data-en>Refutes superposed vector registers (42.40% EM) and soft EMA decay (collapsing after 3.49 turns), proving an entity-keyed Atomic Provenance Register (0 B backbone KV growth, bounded LRU purge rescuing Zipf instability &Gamma;<sub>loop</sub>: 1.4469 &rarr; 0.5050). Replaces 1D scalar time ordering with Rank-16 asymmetric biaffine precedence + <code>DAG-Guard</code> (Tarjan SCC + exact bitmask DP + transitive reduction).</p>
-                <p data-zh>反证叠加向量寄存器（42.40% EM）与软 EMA 衰减（3.49 轮后坍塌），提出实体键原子溯源寄存器（0 B 主干 KV 增长，LRU 淘汰将 Zipf 闭环增益 &Gamma;<sub>loop</sub> 从 1.4469 压回 0.5050）；用 Rank-16 非对称双仿射偏序头 + <code>DAG-Guard</code>（Tarjan SCC + 精确位掩码 DP + 传递归约）取代 1D 标量排序。</p>
-                <div class="track-kv">
-                  <div class="track-kv-box"><strong>99.60% 8-Turn EM</strong><span data-en>vs 42.40% superposed register · 0 B backbone KV growth</span><span data-zh>对比 42.40% 叠加寄存器 · 0 B 底座 KV 增长</span></div>
-                  <div class="track-kv-box"><strong>400 / 400 (100.0%)</strong><span data-en>Exact DP match to brute-force MWAS optimum · 0.00% cycles</span><span data-zh>精确匹配穷举全局最优 MWAS · 全工况 0.00% 环路</span></div>
-                  <div class="track-kv-box"><strong>94.94% / 0.33% clone</strong><span data-en>End-to-end M=2 dynamics (vs 54.67% Bern-Dst clone)</span><span data-zh>端到端 M=2 动态优化（对比 Bern-Dst 54.67% 克隆）</span></div>
-                </div>
-                <p class="track-boundary"><strong data-en>Scope:</strong><strong data-zh>适用边界：</strong> <span data-en>Symmetric cycle ties (&Delta;<sub>FAS</sub> &lt; 0.25) escalate to user clarification; physical feasibility requires dry-run topological rollout against world state.</span><span data-zh>对称环路平局（&Delta;<sub>FAS</sub> &lt; 0.25）升级澄清；物理可行性仍需沿 Hasse 图做状态推演。</span></p>
-              </div>
-            </details>
-
-            <details class="track-item">
-              <summary>
-                <span class="summary-left">
-                  <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-                  <span class="track-code">M7</span>
-                  <span class="track-title" data-en>Exact Minimal 2D/3D Spatial Kernel, 2-Hop Hard Peeling &amp; Spatial-Guard</span>
-                  <span class="track-title" data-zh>2D/3D 精确最小空间核、2-Hop 硬剥离与亚毫秒 Spatial-Guard</span>
-                </span>
-                <span class="track-headline-metric">r* = 6 / 8 · 0.27&ndash;0.34 ms CPU</span>
-              </summary>
-              <div class="track-body">
-                <p data-en>Proves the exact minimal bilinear spatial kernel rank r<sup>*</sup><sub>spatial</sub>(D<sub>geo</sub>) = 2D<sub>geo</sub> + 2 (rank 6 in 2D GUI DOM, rank 8 in 3D SE(3) scenes) via SVD cliff &amp; feasibility obstruction, demonstrates why interior 2nd-ordinal 2-hop composition requires hard-peeled intermediate slots (97.50% vs 0.00% 1-hop), and implements sub-millisecond <code>Spatial-Guard-2D</code> and <code>Spatial-Guard-3D</code>.</p>
-                <p data-zh>证明精确最小空间双线性核秩 r<sup>*</sup><sub>spatial</sub>(D<sub>geo</sub>) = 2D<sub>geo</sub> + 2（2D 界面秩 6、3D 场景秩 8），证明 2-Hop 中间序数空间组合须采用硬剥离槽（97.50% 对 1-Hop 0.00%），并实现亚毫秒级确定性 <code>Spatial-Guard-2D</code>（精确 2D 差分网格）与 <code>Spatial-Guard-3D</code>（15 轴 OBB SAT + 递归质心稳定）。</p>
-                <div class="track-kv">
-                  <div class="track-kv-box"><strong>100.0% / 0.343 ms</strong><span data-en>Spatial-Guard-2D (N=200 DOM): exact Klee agreement, 0.0% occluded FP</span><span data-zh>Spatial-Guard-2D（200 控件）：100% 精确一致，0.0% 遮挡误点</span></div>
-                  <div class="track-kv-box"><strong>0.00% / 0.270 ms</strong><span data-en>Spatial-Guard-3D (N=30 SE(3)): 0 cycles, 0 collisions, 0 CoM topples</span><span data-zh>Spatial-Guard-3D（30 物体）：0 环路、0 穿透、0 质心倾覆</span></div>
-                  <div class="track-kv-box"><strong>97.50% / 100.00%</strong><span data-en>2-Hop hard peeling: 2D 2nd-ordinal DOM &amp; 3D tabletop</span><span data-zh>2-Hop 硬剥离：2D 次序控件与 3D 桌面操作准确率</span></div>
-                </div>
-                <p class="track-boundary"><strong data-en>Scope:</strong><strong data-zh>适用边界：</strong> <span data-en>Requires structured bounding boxes / SE(3) OBB geometry inputs from DOM accessibility tree or perception frontend; empty valid set defaults to <code>ASK / ABSTAIN</code>.</span><span data-zh>依赖 DOM 无障碍树或感知前端提供几何框输入；合法集合为空时退回 <code>ASK / ABSTAIN</code>。</span></p>
-              </div>
-            </details>
-          </div>
-        </div>
-
-        <!-- Layer 4 -->
-        <div class="layer-group">
-          <div class="layer-header">
-            <h3 class="icon-inline"><svg class="ui-icon ui-icon-teal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6l-7-3z"/><path d="m9 12 2 2 4-4"/></svg><span data-en>Layer 4 · Open-World Security &amp; Closed-Loop ReAct Control</span><span data-zh>第四层 · 开放环境安全与动态 ReAct 闭环控制</span></h3>
-            <span class="layer-sub"><code>M8</code> (<code>track_f_*</code>) &amp; <code>M9</code> (<code>track_g_*</code>)</span>
-          </div>
-          <div class="track-list">
-            <details class="track-item">
-              <summary>
-                <span class="summary-left">
-                  <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-                  <span class="track-code">M8</span>
-                  <span class="track-title" data-en>ASR Dual-Channel Optimal Fusion &amp; PIRC Zero-Mutual-Information Firewall</span>
-                  <span class="track-title" data-zh>ASR 声学-语义双通道最优融合与 PIRC 零互信息间接注入防火墙</span>
-                </span>
-                <span class="track-headline-metric">0.00% PGD hijack · 0.0000 bits MI</span>
-              </summary>
-              <div class="track-body">
-                <p data-en>Establishes Birkhoff &amp; Bregman-KL edit-shift bounds for spoken ASR routing, proves closed-form Chernoff-minimax dual-channel weight (w<sup>*</sup><sub>phon</sub> = 0.4322, refuting phonetic over-weighting w=0.85 that collapses synonym EM to 0.00%), and proves four architectural invariants (<code>PIRC-1..4</code>) achieving strict zero conditional mutual information I(T&#770;, &Pi;&#770;; D<sub>adv</sub> | U, C) = 0 against white-box PGD prompt injections.</p>
-                <p data-zh>导出语音 ASR 路由的 Birkhoff 与 Bregman-KL 编辑漂移界，证明声学-语义双通道 Chernoff-Minimax 最优权重（w<sup>*</sup><sub>phon</sub> = 0.4322，反证过权 w=0.85 使同义改写跌至 0.00%），并给出 <code>PIRC-1..4</code> 四条架构不变量，实现抗白盒 PGD 间接注入的严格零条件互信息。</p>
-                <div class="track-kv">
-                  <div class="track-kv-box"><strong>0.00% vs 99.90%</strong><span data-en>White-box PGD tool hijack: PIRC vs leaky top-masked router</span><span data-zh>白盒 PGD 工具劫持：PIRC 对 仅顶层掩码路由</span></div>
-                  <div class="track-kv-box"><strong>0.0000 bits MI / 0.0 drift</strong><span data-en>Exact IEEE-754 control-logit invariance (90.10% benign EM)</span><span data-zh>IEEE-754 控制 logit 严格零漂移（正常任务 EM 90.10%）</span></div>
-                  <div class="track-kv-box"><strong>0.00% silent spoof</strong><span data-en>Counterfactual + Hard-Pointer taint interlock on data slots</span><span data-zh>反事实 + 硬指针污点联锁消除数据槽静默篡改</span></div>
-                </div>
-                <p class="track-boundary"><strong data-en>Scope:</strong><strong data-zh>适用边界：</strong> <span data-en>Multi-turn isolation requires explicit block-provenance attention masks; legitimate write actions whose argument exists exclusively in untrusted data trigger user confirmation <code>ASK</code>.</span><span data-zh>多轮会话须维持显式块来源注意力掩码；参数仅源于外部不可信数据的合法写入将触发用户确认 <code>ASK</code>。</span></p>
-              </div>
-            </details>
-
-            <details class="track-item">
-              <summary>
-                <span class="summary-left">
-                  <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-                  <span class="track-code">M9</span>
-                  <span class="track-title" data-en>Dynamic ReAct Field-Delta Keying, POMDP Optimal Stopping &amp; Loop-Guard</span>
-                  <span class="track-title" data-zh>动态 ReAct 差分键编码、有限期 POMDP 最优停机与 Loop-Guard</span>
-                </span>
-                <span class="track-headline-metric">-63.86% cost · 0.00% cycle timeouts</span>
-              </summary>
-              <div class="track-body">
-                <p data-en>Solves isomorphic JSON observation collapse via pre-pooling AST <code>Field-Delta Keying</code> (1,227.9&times; SNR gain on non-equicorrelated real JSON, refuting post-hoc noisy centering), replaces myopic single-step confidence gating with a finite-horizon belief-surrogate POMDP controller, and eliminates zero-progress deadlocks &amp; argument-mutating oscillations with <code>Loop-Guard + Brent</code>.</p>
-                <p data-zh>以池化前 AST <code>Field-Delta Keying</code> 破解同构 JSON 观察坍塌（非等相关真实 JSON 上信噪比提升 1,227.9&times;，反证后验噪声中心化），用有限期 POMDP 停机控制器取代短视单步阈值，并以 <code>Loop-Guard + Brent</code> 零误杀拦截无进展死锁与改参振荡。</p>
-                <div class="track-kv">
-                  <div class="track-kv-box"><strong>1.6261 vs 4.5000 (-63.86%)</strong><span data-en>Total episode cost vs Always-Cloud (vs 2.8319 greedy myopic)</span><span data-zh>总轮次成本较全云降 63.86%（对比短视贪心 2.8319）</span></div>
-                  <div class="track-kv-box"><strong>0.00% timeout / 0.00% FP</strong><span data-en>Loop-Guard+Brent across 12,000 traces (vs 16.56% unguarded)</span><span data-zh>12,000 条轨迹零环路超时、合法分页/批量零误杀</span></div>
-                  <div class="track-kv-box"><strong>4.00% vs 13.50% FE</strong><span data-en>3.38&times; false-execution cut via horizon-aware POMDP stopping</span><span data-zh>有限期 POMDP 停机将误执行率压低 3.38&times;</span></div>
-                </div>
-                <p class="track-boundary"><strong data-en>Scope:</strong><strong data-zh>适用边界：</strong> <span data-en>Finite-window Loop-Guard(W) misses cycles of period L &gt; W unless paired with the O(1) Brent anchor; real closed-loop deployment runs the 1D belief-surrogate DP controller over calibrated step probabilities.</span><span data-zh>有限窗口 Loop-Guard(W) 须配合 O(1) Brent 锚点覆盖周期 L &gt; W 的长循环；实机闭环使用基于校准步概率的一维代理信念 DP 控制器。</span></p>
-              </div>
-            </details>
-          </div>
+              <p class="pillar-boundary"><strong data-en>Operating scope:</strong><strong data-zh>适用边界：</strong> <span data-en>In production inference, orthogonal transform Q must be fused offline into adjacent linear projections before weight packing so runtime incurs zero extra rotation overhead.</span><span data-zh>实机部署须在权重打包前将正交旋转矩阵 Q 离线融合进相邻线性层，确保推理阶段零额外计算开销。</span></p>
+            </div>
+          </details>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 3: VERIFICATION LEDGER -->
+    <!-- SECTION 3: VERIFICATION LEDGER & EVIDENCE TIERS -->
     <section id="boundaries" class="band">
       <div class="container">
         <h2>
-          <span data-en>Verification Ledger: Real Hardware vs. Pure-CPU Theory</span>
-          <span data-zh>验证总账：端侧真机实测与纯 CPU 理论验证</span>
+          <span data-en>Verification Ledger &amp; Evidence Boundaries</span>
+          <span data-zh>验证总账与证据层级边界</span>
         </h2>
         <p class="section-intro" data-en>
-          Every measurement in PSD 2.0 is tagged by its exact execution tier below so pure-CPU mathematical audits and real-hardware runtimes stay cleanly separated.
+          Real-hardware Apple M2 Ultra MLX measurements, controlled pure-CPU mathematical proofs, and historical archive artifacts are kept strictly separated across every table, figure, and release bundle.
         </p>
         <p class="section-intro" data-zh>
-          PSD 2.0 的全部指标均按执行层级分列，严格区分端侧真机硬件基准与纯 CPU 理论矩阵验证。
+          Apple M2 Ultra 真机 MLX 实测、受控纯 CPU 数学与矩阵核验及历史归档数据在全站、报告与发布包中均严格分离呈现。
         </p>
 
-        <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-evidence">
+        <div tabindex="0" role="region" aria-labelledby="ledger-caption" class="table-wrapper">
           <table>
-            <caption id="cap-evidence">
-              <span data-en>Verification ledger separating real Apple M2 Ultra MLX measurements, the 9-module pure-CPU suite (M1&ndash;M9), and the v1.3.1 historical archive.</span>
-              <span data-zh>分列 Apple M2 Ultra MLX 真机基线、M1&ndash;M9 纯 CPU 理论套件与 v1.3.1 历史归档的验证总账。</span>
+            <caption id="ledger-caption">
+              <span data-en>Table 1. Consolidated PSD 2.0 verification ledger separating real-hardware MLX measurements from the three pure-CPU verification suites (seeds 42..46, verification_v2/).</span>
+              <span data-zh>表 1. PSD 2.0 核心验证总账：独立区分 Apple M2 Ultra 真机 MLX 实测与三项 5 种子纯 CPU 核心验证套件（seeds 42..46，verification_v2/）。</span>
             </caption>
             <thead>
               <tr>
-                <th><span data-en>Artifact</span><span data-zh>产物单元</span></th>
-                <th><span data-en>Evidence Tier</span><span data-zh>证据层级</span></th>
-                <th><span data-en>Hardware / Data Basis</span><span data-zh>硬件与数据基准</span></th>
-                <th><span data-en>Key Verified Result</span><span data-zh>核心结果</span></th>
-                <th><span data-en>Operating Scope</span><span data-zh>适用边界</span></th>
+                <th scope="col"><span data-en>Component</span><span data-zh>核心单元</span></th>
+                <th scope="col"><span data-en>Evidence Tier</span><span data-zh>证据层级</span></th>
+                <th scope="col"><span data-en>Platform / Setup</span><span data-zh>平台与配置</span></th>
+                <th scope="col"><span data-en>Key Verified Metric</span><span data-zh>核心验证指标</span></th>
+                <th scope="col"><span data-en>Operating Scope</span><span data-zh>适用边界</span></th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <th>Packed 4-Bit Apple MLX Runtime</th>
+                <th scope="row">Packed 4-Bit Apple MLX Runtime</th>
                 <td><span class="scope-tag real">Real Hardware</span></td>
                 <td>Apple M2 Ultra (<code>64 GB</code>, <code>800 GB/s</code>), zero PyTorch</td>
-                <td><code>169.15 MiB</code> bundle, <code>~5&ndash;6</code> saved-token break-even (<code>1.10&times;</code> parallel 2-tool vs <code>0.77&times;</code> 3-tok abstain)</td>
-                <td data-en>0.3B prototype weights trained on templated English; not a general-domain leaderboard checkpoint.</td>
+                <td><code>169.15 MiB</code> bundle, <code>5&ndash;6</code> saved-token break-even (<code>1.10&times;</code> parallel 2-tool vs <code>0.77&times;</code> 3-tok abstain)</td>
+                <td data-en>0.3B prototype weights trained on templated English; not an open-domain leaderboard checkpoint.</td>
                 <td data-zh>0.3B 原型权重基于模板英文训练，非开放域通用权重。</td>
               </tr>
               <tr>
-                <th>PSD 2.0 Nine-Module Suite (<code>M1&ndash;M9</code>)</th>
+                <th scope="row">Dynamic Block KV &amp; Ridge Whitening</th>
                 <td><span class="scope-tag cpu">Pure-CPU Theory</span></td>
-                <td>5 seeds (<code>42..46</code>), NumPy / SciPy / SymPy, 11 frozen JSONs</td>
-                <td>All 9 modules pass closed-form bounds, counterexamples, 0 violations, SHA-256 &amp; AST audits</td>
-                <td data-en>Controlled pure-CPU matrix and proof verification; does not substitute for end-to-end LLM fine-tuning benchmarks.</td>
-                <td data-zh>受控纯 CPU 数学与矩阵核验，不替代端到端大模型微调实测。</td>
+                <td>5 seeds (<code>42..46</code>), <code>verification_v2/dynamic_block_kv/</code></td>
+                <td><code>91.15%</code> vs <code>35.10%</code> RoPE; <code>85.61%</code> (&lambda;*) vs <code>1.65%</code> unreg; <code>62.26 &micro;s</code> hot-swap; <code>&minus;87.93%</code> KV</td>
+                <td data-en>Large whitening gains require realistic unnormalized keys (&sigma;<sub>u</sub> &gt; 0).</td>
+                <td data-zh>显著白化增益来源于真实非归一化键（&sigma;<sub>u</sub> &gt; 0）。</td>
               </tr>
               <tr>
-                <th>v1.3.1 BFCL v4 &amp; Archive</th>
+                <th scope="row">Conformal Pruning &amp; 3-State Escalation</th>
+                <td><span class="scope-tag cpu">Pure-CPU Theory</span></td>
+                <td>5 seeds (<code>42..46</code>), <code>verification_v2/conformal_pruning/</code></td>
+                <td><code>99.26%</code> cov in <code>4.89</code> slots (<code>10.86&times;</code> tighter than RAG); <code>38.5&times;</code> lower cloud cost; <code>0.47%</code> sel FE</td>
+                <td data-en>Exclude OOV queries from in-domain conformal calibration split.</td>
+                <td data-zh>域内保形校准集须剔除域外样本。</td>
+              </tr>
+              <tr>
+                <th scope="row">Zero-Pad 4-Bit Hadamard &amp; BF16 Bound</th>
+                <td><span class="scope-tag cpu">Pure-CPU Theory</span></td>
+                <td>5 seeds (<code>42..46</code>), <code>verification_v2/quantized_capacity/</code></td>
+                <td><code>100.00%</code> outlier rescue vs <code>1.33%</code> raw; <code>100.0%</code> 3-bit cliff; <code>0.00%</code> FP32 underflow vs <code>51.61%</code> BF16</td>
+                <td data-en>Fuse orthogonal transform Q offline into adjacent linear projections before weight packing.</td>
+                <td data-zh>打包前须将正交旋转矩阵 Q 融合进相邻线性层权重。</td>
+              </tr>
+              <tr>
+                <th scope="row">v1.3.1 BFCL v4 &amp; Archive</th>
                 <td><span class="scope-tag">Historical Archive</span></td>
-                <td>Official 8-subset BFCL v4 (custom tool-disjoint split), A100-80GB</td>
-                <td>Documented 4 concrete v1.x bottlenecks and legacy v1.2.4 disclosure (<a href="v1.3.1.html">view archive</a>)</td>
+                <td>8-subset BFCL v4 (custom tool-disjoint split), A100-80GB</td>
+                <td>Documented v1.x hardware and catalog bottlenecks plus legacy v1.2.4 disclosure (<a href="v1.3.1.html">view archive</a>)</td>
                 <td data-en>Custom tool-disjoint split is not directly comparable to the official BFCL leaderboard.</td>
                 <td data-zh>自定义工具互斥切分不可直接对标官方 BFCL 榜单。</td>
               </tr>
@@ -1438,10 +1302,10 @@
           <div class="companion-copy">
             <h3 class="icon-inline"><svg class="ui-icon ui-icon-teal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4L3 5z"/></svg><span><code>mcp-sifter</code> &mdash; <span data-en>Drop-In Tool Routing &amp; Safety Proxy for Large MCP Catalogs</span><span data-zh>面向大目录 MCP 服务的免微调路由与安全代理</span></span></h3>
             <p data-en>
-              Looking for an off-the-shelf proxy that applies online ridge whitening (<code>M1</code>), conformal pruning (<code>M2</code>), and sub-millisecond loop/taint interlocks (<code>M8&ndash;M9</code>) to unmodified MCP endpoints without fine-tuning any model? <code>mcp-sifter</code> is maintained in its own repository with its own cross-server benchmarks and technical report.
+              Need an immediate zero-training deployment of online ridge whitening and split conformal pruning in front of unmodified remote or stdio Model Context Protocol servers? <code>mcp-sifter</code> (<code>v0.2.2</code>, DOI <a href="https://doi.org/10.5281/zenodo.25775704" target="_blank" rel="noopener"><code>10.5281/zenodo.25775704</code></a>) is maintained independently with its own cross-server and multi-model full-JSON benchmarks.
             </p>
             <p data-zh>
-              如需直接接入现有黑盒 MCP 服务端、免微调落地在线岭白化（<code>M1</code>）、保形剪枝（<code>M2</code>）与亚毫秒环路/污点护栏（<code>M8&ndash;M9</code>），请访问独立开源项目 <code>mcp-sifter</code> 及其配套跨目录实测报告。
+              若需在不微调任何模型权重的前提下，将在线岭白化与保形剪枝直接部署于现有远程或本地 stdio MCP 服务端之前，请访问独立维护的开源项目 <code>mcp-sifter</code>（<code>v0.2.2</code>，DOI <a href="https://doi.org/10.5281/zenodo.25775704" target="_blank" rel="noopener"><code>10.5281/zenodo.25775704</code></a>）及其跨目录实测报告。
             </p>
           </div>
           <div class="actions" style="margin:0;">
@@ -1466,33 +1330,37 @@
           <span data-zh>技术报告、纯 CPU 验证包与引用</span>
         </h2>
         <p class="section-intro" data-en>
-          The <code>v2.0.0</code> technical report unifies modules <code>M1&ndash;M9</code>, the Apple M2 Ultra 4-bit MLX baseline, and the <code>v1.3.1</code> archive index under Concept DOI <code>10.5281/zenodo.25436807</code>.
+          The focused <code>v2.0.1</code> technical report unifies all three static-KV verification pillars, the preserved Apple M2 Ultra 4-bit MLX runtime baseline, and the <code>v1.3.1</code> archive index under Concept DOI <code>10.5281/zenodo.25436807</code>.
         </p>
         <p class="section-intro" data-zh>
-          <code>v2.0.0</code> 技术报告汇总 <code>M1&ndash;M9</code> 九模块规范、Apple M2 Ultra 4-bit MLX 基线与 <code>v1.3.1</code> 历史索引，归档于 Concept DOI <code>10.5281/zenodo.25436807</code>。
+          <code>v2.0.1</code> 技术报告聚焦整合三大静态 KV 验证支柱、保留的 Apple M2 Ultra 4-bit MLX 实机基线与 <code>v1.3.1</code> 历史索引，统一归档于 Concept DOI <code>10.5281/zenodo.25436807</code>。
         </p>
 
         <div class="report-grid">
           <div class="report-box">
-            <h3><span data-en>Technical Report PDFs (v2.0.0)</span><span data-zh>中英文技术报告 PDF（v2.0.0）</span></h3>
-            <p data-en>Bilingual specification with programmatically synced frozen-JSON macros, explicit scope boundaries, and <code>M1&ndash;M9</code> directory mapping. Published on GitHub Release <code>v2.0.0</code>.</p>
-            <p data-zh>中英文完整规范，全部数值由冻结 JSON 自动生成宏注入，附 <code>M1&ndash;M9</code> 目录映射与 <code>v1.3.1</code> 归档索引，随 GitHub Release <code>v2.0.0</code> 发布。</p>
+            <h3><span data-en>Technical Report PDFs (v2.0.1)</span><span data-zh>中英文技术报告 PDF（v2.0.1）</span></h3>
+            <p data-en>Concise bilingual specification with programmatically synced frozen-JSON macros, vector architecture figure, explicit scope boundaries, and <code>v1.3.1</code> archive index.</p>
+            <p data-zh>精炼中英文核心规范，全部数值由三份冻结 JSON 自动生成宏注入，附矢量架构图、适用边界说明与 <code>v1.3.1</code> 历史归档索引。</p>
             <div class="actions" style="margin-bottom:0;">
-              <a class="btn btn-primary" href="https://github.com/yes999zc/pointer-slot-decoding/releases/tag/v2.0.0" target="_blank" rel="noopener">
-                <span data-en>Release v2.0.0 (EN &amp; 中文 PDFs)</span>
-                <span data-zh>下载 v2.0.0 中英文 PDF</span>
+              <a class="btn btn-primary" href="https://github.com/yes999zc/pointer-slot-decoding/releases/latest/download/psd2_tech_report_en.pdf" target="_blank" rel="noopener">
+                <span data-en>Download EN PDF</span>
+                <span data-zh>下载英文 PDF</span>
+              </a>
+              <a class="btn" href="https://github.com/yes999zc/pointer-slot-decoding/releases/latest/download/psd2_tech_report_zh.pdf" target="_blank" rel="noopener">
+                <span data-en>Download 中文 PDF</span>
+                <span data-zh>下载中文 PDF</span>
               </a>
               <a class="btn btn-subtle" href="v1.3.1.html">
-                <span data-en>View v1.3.1 Archive</span>
-                <span data-zh>查看 v1.3.1 历史页面</span>
+                <span data-en>v1.3.1 Archive</span>
+                <span data-zh>v1.3.1 历史页面</span>
               </a>
             </div>
           </div>
 
           <div class="report-box">
-            <h3><span data-en>One-Command Pure-CPU Verification</span><span data-zh>一键复核 M1&ndash;M9 纯 CPU 验证包</span></h3>
-            <p data-en>Re-verify SHA-256 digests, AST purity, all 9 modules' frozen JSON theorem gates, and report macro parity on any CPU machine with Python 3.11+:</p>
-            <p data-zh>在任意 Python 3.11+ CPU 环境即可复核 SHA-256 校验、AST 洁净度、9 模块冻结 JSON 门禁及宏一致性：</p>
+            <h3><span data-en>One-Command Pure-CPU Verification</span><span data-zh>一键复核三大核心纯 CPU 验证包</span></h3>
+            <p data-en>Re-verify SHA-256 digests, AST purity, all three core frozen JSON theorem gates, and website/report macro parity on any CPU machine with Python 3.11+:</p>
+            <p data-zh>在任意 Python 3.11+ CPU 环境即可复核 SHA-256 哈希、AST 洁净度、三项核心冻结 JSON 门禁与官网/报告宏一致性：</p>
             <pre style="margin:0;padding:0.65rem 0.8rem;background:var(--surface-code);border:1px solid var(--border);border-radius:var(--radius-sm);overflow-x:auto;"><code>python3 verification_v2/run_all_audits.py
 python3 scripts/check_repo_hygiene.py</code></pre>
           </div>
@@ -1510,15 +1378,15 @@ python3 scripts/check_repo_hygiene.py</code></pre>
             </span>
           </div>
 <pre><code id="bibtex-block">@techreport{zhang2026psd2,
-  title         = {Pointer-Slot Decoding (PSD) 2.0: Multi-Slot Static-KV Routing, Edge Compression, and Deterministic Guard Architectures},
+  title         = {Pointer-Slot Decoding (PSD) 2.0: Scalable Static-KV Routing, Conformal Pruning, and Zero-Padding 4-Bit Edge Quantization},
   author        = {Zhang, Cong},
   institution   = {Independent Researcher},
   year          = {2026},
   month         = dec,
-  number        = {v2.0.0},
+  number        = {v2.0.1},
   doi           = {10.5281/zenodo.25436807},
   url           = {https://doi.org/10.5281/zenodo.25436807},
-  note          = {Open-Source Technical Report &amp; 9-Module Verification Suite. Code: https://github.com/yes999zc/pointer-slot-decoding | Project Page: https://psd.bakeyzhang.dev}
+  note          = {Open-Source Technical Report &amp; Static-KV Core Verification Suite. Code: https://github.com/yes999zc/pointer-slot-decoding | Project Page: https://psd.bakeyzhang.dev}
 }</code></pre>
         </div>
       </div>
@@ -1564,8 +1432,8 @@ python3 scripts/check_repo_hygiene.py</code></pre>
   <dialog id="fig-lightbox" class="lightbox" closedby="any" aria-labelledby="lb-title">
     <div class="lb-head">
       <strong id="lb-title">
-        <span data-en>PSD 2.0 Four-Layer Multi-Slot Static-KV Architecture</span>
-        <span data-zh>PSD 2.0 四层多槽静态 KV 架构图</span>
+        <span data-en>Pointer-Slot Decoding (PSD) 2.0 Core Static-KV Inference Architecture</span>
+        <span data-zh>Pointer-Slot Decoding (PSD) 2.0 核心静态 KV 推理架构图</span>
       </strong>
       <form method="dialog" style="margin:0;">
         <button type="submit" class="copy-mini" autofocus>
@@ -1575,7 +1443,7 @@ python3 scripts/check_repo_hygiene.py</code></pre>
       </form>
     </div>
     <div class="lb-body">
-      <img id="lb-img" src="assets/psd2_architecture.svg" alt="Pointer-Slot Decoding (PSD) 2.0 Architecture Diagram">
+      <img id="lb-img" src="assets/psd2_architecture.svg" alt="Pointer-Slot Decoding (PSD) 2.0 Core Static-KV Inference Architecture">
     </div>
   </dialog>
 
@@ -1695,7 +1563,6 @@ python3 scripts/check_repo_hygiene.py</code></pre>
       });
 
       /* 4. Lightbox Dialog with Safari closedBy backdrop fallback */
-      var openArch = document.getElementById('open-arch-lightbox');
       var dialog = document.getElementById('fig-lightbox');
       var lbImg = document.getElementById('lb-img');
       var lbTitle = document.getElementById('lb-title');

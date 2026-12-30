@@ -1,22 +1,17 @@
 name: Architecture / Theory Question
-description: Ask a question about PSD 2.0 theorems, counterexamples, or M1-M9 verification
+description: Ask a question about PSD 2.0 static-KV theorems, counterexamples, or verification
 title: "[Question]: "
 labels: ["question"]
 body:
   - type: dropdown
     id: module
     attributes:
-      label: Related Module
+      label: Related Core Pillar
       options:
-        - M1 (Dynamic Block KV & Ridge Whitening)
-        - M2 (Mondrian-k Conformal Pruning & 3-State Routing)
-        - M3 (Paley-Kronecker Hadamard 4-Bit PTQ & BF16 Bound)
-        - M4 (Zero-SGD Sparse MoE Carving)
-        - M5 (Hybrid Manifold Binding & PSGuard-v2)
-        - M6 (Cross-Turn Provenance Register & DAG-Guard)
-        - M7 (2D/3D Spatial Kernel & Spatial-Guard)
-        - M8 (ASR Dual-Channel & PIRC-1..4 Firewall)
-        - M9 (Dynamic ReAct Field-Delta Keying & Loop-Guard)
+        - Dynamic Block KV, Unified RoPE & Online Ridge Whitening (dynamic_block_kv/)
+        - Extended-Real Mondrian-k Conformal Pruning & 3-State Escalation (conformal_pruning/)
+        - Zero-Padding Paley-Kronecker 4-Bit PTQ & BF16 Bound (quantized_capacity/)
+        - Apple M2 Ultra Packed 4-Bit MLX Runtime (src/ptrslot/backends/mlx_runtime.py)
         - General / v1.3.1 Archive
     validations:
       required: true

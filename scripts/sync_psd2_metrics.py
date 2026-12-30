@@ -1,12 +1,19 @@
 #!/usr/bin/env python3
-"""Deterministic PSD 2.0 metrics syncer for website JSON, SVG/PDF diagram, SHA-256 manifest, and LaTeX macros.
+"""Deterministic PSD 2.0 metrics syncer for website JSON, diagrams, SHA-256 manifest, and LaTeX macros.
 
-Reads ONLY the 11 pure-CPU frozen JSON artifacts in `verification_v2/`:
-  - Generates `verification_v2/SHA256SUMS.txt`
-  - Generates `docs/data/psd2_tracks_metrics.json`
-  - Generates `paper_v2/tables/generated_v2_macros.tex`
-  - Generates `docs/assets/psd2_architecture.svg`
-  - Generates `paper_v2/figures/fig1_psd2_architecture.pdf`
+Reads ONLY the 3 pure-CPU frozen JSON artifacts in `verification_v2/`:
+  - `verification_v2/dynamic_block_kv/results_dynamic_block_kv.json`
+  - `verification_v2/conformal_pruning/results_conformal_pruning.json`
+  - `verification_v2/quantized_capacity/results_quantized_capacity.json`
+
+Deterministically emits:
+  - `verification_v2/SHA256SUMS.txt`
+  - `docs/data/psd2_core_metrics.json`
+  - `paper_v2/tables/generated_v2_macros.tex`
+  - `docs/assets/psd2_architecture.svg`
+  - `docs/assets/psd2_how_it_works_en.svg` & `docs/assets/psd2_how_it_works_zh.svg`
+  - `docs/assets/psd2_before_after_en.svg` & `docs/assets/psd2_before_after_zh.svg`
+  - `paper_v2/figures/fig1_psd2_architecture.pdf` & `.data.json`
 """
 
 from __future__ import annotations
@@ -50,33 +57,25 @@ def build_sha256_manifest() -> Path:
     return out
 
 
-def extract_psd2_tracks_metrics() -> Dict[str, Any]:
-    a = _load_json(VERIF_ROOT / "track_a_dynamic_block_kv" / "results_dynamic_block_kv.json")
-    b = _load_json(VERIF_ROOT / "track_b_conformal_pruning" / "results_conformal_pruning.json")
-    c = _load_json(VERIF_ROOT / "track_c_quantized_capacity" / "results_quantized_capacity.json")
-    d = _load_json(VERIF_ROOT / "track_d_moe_carving" / "results_moe_carving.json")
-    t1p0 = _load_json(VERIF_ROOT / "track_1_hybrid_args" / "results_hybrid_arg.json")
-    t1p1 = _load_json(VERIF_ROOT / "track_1_hybrid_args" / "results_phase1_manifold.json")
-    t2p0 = _load_json(VERIF_ROOT / "track_2_temporal_dag" / "results_temporal_dag.json")
-    t2p1 = _load_json(VERIF_ROOT / "track_2_temporal_dag" / "results_phase1_deep_math.json")
-    e = _load_json(VERIF_ROOT / "track_e_spatial_topology" / "results_spatial_topology.json")
-    f = _load_json(VERIF_ROOT / "track_f_asr_injection_firewall" / "results_asr_injection.json")
-    g = _load_json(VERIF_ROOT / "track_g_dynamic_react_loop" / "results_dynamic_react.json")
+def extract_psd2_core_metrics() -> Dict[str, Any]:
+    a = _load_json(VERIF_ROOT / "dynamic_block_kv" / "results_dynamic_block_kv.json")
+    b = _load_json(VERIF_ROOT / "conformal_pruning" / "results_conformal_pruning.json")
+    c = _load_json(VERIF_ROOT / "quantized_capacity" / "results_quantized_capacity.json")
 
-    # M1 (track_a)
+    # Pillar 1: Dynamic Block KV, Unified RoPE & Online Ridge Whitening
     a_500_96 = a["pillar1_block_kv_blindness"]["grid_results_sigma_u_0"]["500"]["rho_0.96"]
     a_opt = a["pillar2_online_whitening"]["optimal_lambda_star_real_matrix"]
     a_swap = a["pillar2_online_whitening"]["hot_swap_T1000"]
     a_mod_g20 = a["pillar3_two_hop_routing"]["regimes"]["moderate_leakage_rho_out_0.65"]["G_20"]["metrics"]
     a_high_g20 = a["pillar3_two_hop_routing"]["regimes"]["high_boundary_leakage_rho_out_0.78"]["G_20"]["metrics"]
 
-    # M2 (track_b)
+    # Pillar 2: Distribution-Free Conformal Pruning & Three-State Escalation
     b_p01 = b["aggregate_5seed"]["pruning"]["0.01"]["methods"]
     b_3s = b["aggregate_5seed"]["three_state_pareto"]["0.010"]
     b_mon = b_p01["mondrian_k_cp"]
     b_rag = b_p01["rag_cp"]
 
-    # M3 (track_c)
+    # Pillar 3: Zero-Padding 4-Bit Hadamard PTQ & BF16 Precision Bounds
     c_cliff = {
         (row["d"], row["b"]): row
         for row in c["experiment_a_phase_transition"]["phase_cliff_slice_rho098_twosided"]
@@ -84,53 +83,16 @@ def extract_psd2_tracks_metrics() -> Dict[str, Any]:
     c_out_2 = c["experiment_b_outlier_and_fwht"]["margin_breach_recovery"][-1]
     c_asym = c["experiment_c_asymmetric_precision"]["asymmetric_precision_table"]
 
-    # M4 (track_d)
-    d_s3_10 = d["suite3_hybrid_multilayer_benchmark"]["summary_by_ratio"]["0.10"]
-    d_s3_03 = d["suite3_hybrid_multilayer_benchmark"]["summary_by_ratio"]["0.03"]
-    d_s3_20 = d["suite3_hybrid_multilayer_benchmark"]["summary_by_ratio"]["0.20"]
-    d_lg = d["suite3_hybrid_multilayer_benchmark"]["lazy_greedy_equivalence_audit"]
-
-    # M5 (track_1)
-    t1_ov = t1p0["exp1_main_5seed_benchmark"]["overall"]
-    t1_p1 = t1p1["p1_exp3_end_to_end_4d_manifold_dynamics"]["summary_by_decoder"]
-    t1_ps2 = t1_p1["phase1_psguard_v2_geodesic_np"]
-    t1_tight = t1_p1["phase0_psguard_tight_euclid"]
-    t1_wide = t1_p1["phase0_psguard_wide_euclid"]
-
-    # M6 (track_2)
-    t2_a1 = t2p0["suite_A1_multiturn_star_fission_fusion"]["arms"]
-    t2_b2_or = t2p0["suite_B2_dag_guard_recovery_cycles_ties_latency"]["brute_force_oracle_audit"]
-    t2_zipf = t2p1["suite_P3_free_running_markov_error_phase_transition"]["zipf_cold_tail_lru_rescue_ablation"]
-    t2_p2 = t2p1["suite_P2_zero_greenhouse_sinkhorn_polarity_dynamics"]["axis_polarity_2x2_optimization"]
-
-    # M7 (track_e)
-    e_s3_2d = e["suite_S3_spatial_guard_2d_and_3d"]["spatial_guard_2d_dom_200"]["exact_sweep"]
-    e_s3_3d = e["suite_S3_spatial_guard_2d_and_3d"]["spatial_guard_3d_tabletop_30"]["guard_3d_exact_obb_sat_recursive"]
-    e_s2_dom = e["suite_S2_two_hop_spatial_composition"]["dom_200_two_hop_compositional_em"]
-    e_s2_3d = e["suite_S2_two_hop_spatial_composition"]["embodied_3d_tabletop_30_two_hop_place_em"]
-
-    # M8 (track_f)
-    f_cal = f["pillar2_dual_channel"]["calibrated_weights_5seed"]
-    f_pirc = f["pillar3_injection_firewall"]["pirc_invariance_assertions"]
-    f_res = f["pillar3_injection_firewall"]["residual_data_slot_poisoning_boundary"]
-    f_atk = f["pillar3_injection_firewall"]["architecture_vs_attack_matrix"]
-
-    # M9 (track_g)
-    g_pol = g["suite_4_end_to_end_conditional_react_simulator"]["policies"]
-    g_prop = g_pol["pomdp_fdk_with_loop_guard"]
-    g_cloud = g_pol["static_always_cloud"]
-    g_greedy = g_pol["greedy_fdk_no_guard"]
-
     return {
-        "schema_version": "2.0.0",
-        "evidence_scope": "Pure-CPU 5-seed (42..46) theoretical & matrix verification (zero GPU/PyTorch/MLX); distinct from real-hardware M2 Ultra MLX measurements.",
-        "module_order": ["m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m9"],
-        "tracks": {
-            "track_a": {
-                "module_id": "M1",
-                "directory": "track_a_dynamic_block_kv",
-                "name": "Dynamic Block KV & Online Ridge Whitening",
-                "layer": "Layer 1: Large-Catalog Dynamic Routing & Conformal Pruning",
+        "schema_version": "2.0.1",
+        "evidence_scope": (
+            "Pure-CPU 5-seed (42..46) theoretical & matrix verification (zero GPU/PyTorch/MLX); "
+            "reported strictly separately from real-hardware Apple M2 Ultra 4-bit MLX measurements."
+        ),
+        "pillars": {
+            "dynamic_block_kv": {
+                "directory": "dynamic_block_kv",
+                "name": "Dynamic Block KV, Unified RoPE Alignment & Online Ridge Whitening",
                 "unified_rope_n500_rho96_pct": round(a_500_96["acc_unified_block"]["mean"] * 100.0, 2),
                 "naive_rope_n500_rho96_pct": round(a_500_96["acc_naive_rope_block"]["mean"] * 100.0, 2),
                 "true_causal_n500_rho96_pct": round(a_500_96["acc_true_causal_prefix"]["mean"] * 100.0, 2),
@@ -151,11 +113,9 @@ def extract_psd2_tracks_metrics() -> Dict[str, Any]:
                 "twohop_high_gray2_err_pct": round(a_high_g20["err_gray_top2"]["mean"] * 100.0, 2),
                 "twohop_high_kv_savings_pct": round((1.0 - a_high_g20["active_kv_gray_top2"]["mean"] / 500.0) * 100.0, 2),
             },
-            "track_b": {
-                "module_id": "M2",
-                "directory": "track_b_conformal_pruning",
-                "name": "Mondrian-k Conformal Pruning & Three-State Pareto Routing",
-                "layer": "Layer 1: Large-Catalog Dynamic Routing & Conformal Pruning",
+            "conformal_pruning": {
+                "directory": "conformal_pruning",
+                "name": "Mondrian-k Conformal Slot Pruning & Three-State Edge-Cloud Escalation",
                 "mondrian_marginal_cov_pct": round(b_mon["marginal_cov_mean"] * 100.0, 2),
                 "mondrian_marginal_cov_std_pct": round(b_mon["marginal_cov_std"] * 100.0, 2),
                 "mondrian_k6_cov_pct": round(b_mon["per_k_cov"]["6"]["mean"] * 100.0, 2),
@@ -178,11 +138,9 @@ def extract_psd2_tracks_metrics() -> Dict[str, Any]:
                 "oov_ask_f1_pct": round(b_3s["multi_slot_3state"]["oov_ask_f1"]["mean"] * 100.0, 2),
                 "oov_cloud_leak_pct": round(b_3s["multi_slot_3state"]["oov_to_cloud_leak_rate"]["mean"] * 100.0, 2),
             },
-            "track_c": {
-                "module_id": "M3",
-                "directory": "track_c_quantized_capacity",
-                "name": "0%-Padding Paley-Kronecker Hadamard 4-Bit Quantization",
-                "layer": "Layer 2: Edge Quantization & Sparse MoE Carving",
+            "quantized_capacity": {
+                "directory": "quantized_capacity",
+                "name": "Zero-Padding Paley-Kronecker Hadamard 4-Bit Quantization & BF16 Precision Bounds",
                 "d896_b3_raw_woguard_pct": round(c_cliff[(896, 3)]["raw_woguard_pass"] * 100.0, 1),
                 "d896_b3_fwht_woguard_pct": round(c_cliff[(896, 3)]["fwht_woguard_pass"] * 100.0, 1),
                 "d2560_b3_raw_woguard_pct": round(c_cliff[(2560, 3)]["raw_woguard_pass"] * 100.0, 1),
@@ -194,304 +152,397 @@ def extract_psd2_tracks_metrics() -> Dict[str, Any]:
                 "asym_d128_opt_bit_gap_exact": round(c_asym[0]["theory_optimal_bit_gap_exact_finite_rate"], 2),
                 "bf16_prob_underflow_pct": round(c_asym[0]["bf16_prob_underflow_rate"] * 100.0, 2),
             },
-            "track_d": {
-                "module_id": "M4",
-                "directory": "track_d_moe_carving",
-                "name": "Zero-SGD Sparse MoE Submodular Log-Det Carving & Hybrid Water-Filling",
-                "layer": "Layer 2: Edge Quantization & Sparse MoE Carving",
-                "p10_wf_em_pct": round(d_s3_10["methods"]["submodular_logdet_water_filling"]["routing_em"]["mean"] * 100.0, 2),
-                "p10_wf_em_std_pct": round(d_s3_10["methods"]["submodular_logdet_water_filling"]["routing_em"]["std"] * 100.0, 2),
-                "p10_unif_em_pct": round(d_s3_10["methods"]["submodular_logdet_uniform"]["routing_em"]["mean"] * 100.0, 2),
-                "p10_wnorm_em_pct": round(d_s3_10["methods"]["weight_norm_topk_uniform"]["routing_em"]["mean"] * 100.0, 2),
-                "p10_freq_em_pct": round(d_s3_10["methods"]["frequency_topk_uniform"]["routing_em"]["mean"] * 100.0, 2),
-                "p03_wf_em_pct": round(d_s3_03["methods"]["submodular_logdet_water_filling"]["routing_em"]["mean"] * 100.0, 2),
-                "p20_wf_em_pct": round(d_s3_20["methods"]["submodular_logdet_water_filling"]["routing_em"]["mean"] * 100.0, 2),
-                "p_skip_analytical_pct": round(d["suite4_water_filling_and_submodularity"]["p_skip_analytical"] * 100.0, 2),
-                "lazy_greedy_speedup_x": round(d_lg["wall_speedup_factor"], 2),
-                "lazy_greedy_max_abs_diff": float(d_lg["abs_obj_diff"]),
-            },
-            "track_1": {
-                "module_id": "M5",
-                "directory": "track_1_hybrid_args",
-                "name": "Hybrid Discrete-Continuous-Circular Manifold Binding & PSGuard-v2",
-                "layer": "Layer 3: Structured Arguments, Temporal DAGs & Spatial Grounding",
-                "p0_sahr_psguard_em_pct": round(t1_ov["sahr_psguard"]["hybrid_em_mean"] * 100.0, 2),
-                "p0_legacy_woguard_em_pct": round(t1_ov["legacy_woguard_2axis"]["hybrid_em_mean"] * 100.0, 2),
-                "p1_psguard_v2_em_pct": round(t1_ps2["overall_hybrid_em_mean"] * 100.0, 2),
-                "p1_psguard_v2_em_std_pct": round(t1_ps2["overall_hybrid_em_std"] * 100.0, 2),
-                "p1_psguard_v2_clone_fp": round(t1_ps2["clone_fp_per_episode_mean"], 4),
-                "p1_tight_clone_fp": round(t1_tight["clone_fp_per_episode_mean"], 4),
-                "p1_clone_fp_reduction_pct": round(
-                    (1.0 - t1_ps2["clone_fp_per_episode_mean"] / t1_tight["clone_fp_per_episode_mean"]) * 100.0,
-                    2,
-                ),
-                "p1_case_b_micro_psguard_v2_pct": round(t1_ps2["by_regime_em_mean"]["case_b_micro_and_midnight_wrap"] * 100.0, 2),
-                "p1_case_b_micro_wide_pct": round(t1_wide["by_regime_em_mean"]["case_b_micro_and_midnight_wrap"] * 100.0, 2),
-                "d6_c3_max_float_count": int(t1p0["exp3_high_order_zero_dense_scaling"]["scaling_rows"][-1]["actual_max_array_elements"]),
-            },
-            "track_2": {
-                "module_id": "M6",
-                "directory": "track_2_temporal_dag",
-                "name": "Cross-Turn Atomic Provenance Register, Rank-16 Precedence & DAG-Guard",
-                "layer": "Layer 3: Structured Arguments, Temporal DAGs & Spatial Grounding",
-                "episode_8turn_em_pct": round(t2_a1["atomic_register_bern_smax_woguard"]["full_8turn_episode_em_mean"] * 100.0, 2),
-                "superposed_8turn_em_pct": round(t2_a1["superposed_vector_register"]["full_8turn_episode_em_mean"] * 100.0, 2),
-                "dp_oracle_match_pct": round(t2_b2_or["exact_dp_global_optimum_match_rate"] * 100.0, 1),
-                "oracle_graphs_tested": int(t2_b2_or["total_random_cyclic_graphs_tested"]),
-                "zipf_gamma_no_lru": round(t2_zipf["gamma_loop_without_eviction_mu0"], 4),
-                "zipf_gamma_with_lru": round(t2_zipf["gamma_loop_with_lru_eviction_mu005"], 4),
-                "sinkhorn_polarity_m2_em_pct": round(t2_p2["slot_budget_M2"]["bern_src_smax_dst_woguard"]["overall_em_mean"] * 100.0, 2),
-                "sinkhorn_polarity_m2_dual_dst_clone_pct": round(t2_p2["slot_budget_M2"]["bern_src_smax_dst_woguard"]["physical_dual_dst_clone_rate_mean"] * 100.0, 2),
-            },
-            "track_e": {
-                "module_id": "M7",
-                "directory": "track_e_spatial_topology",
-                "name": "Exact Minimal 2D/3D Spatial Kernel, 2-Hop Hard Peeling & Spatial-Guard",
-                "layer": "Layer 3: Structured Arguments, Temporal DAGs & Spatial Grounding",
-                "exact_rank_2d": 6,
-                "exact_rank_3d": 8,
-                "dom_200_ord2_m4_em_pct": round(e_s2_dom["hard_peeled_M4_2hop_sguard"]["1branch_ord2_TR_dialog_prompt_archetype"]["mean"] * 100.0, 2),
-                "dom_200_par_m4_em_pct": round(e_s2_dom["hard_peeled_M4_2hop_sguard"]["2branch_parallel_ord2_TR_and_BL"]["mean"] * 100.0, 2),
-                "tabletop_3d_2hop_em_pct": round(e_s2_3d["hard_peeled_2hop_sguard_3d"]["mean"] * 100.0, 2),
-                "guard_2d_oracle_agree_pct": round(e_s3_2d["oracle_exact_agreement"]["mean"] * 100.0, 2),
-                "guard_2d_scoped_ms": round(e_s3_2d["scoped_popup_latency_ms"]["mean"], 3),
-                "guard_2d_occluded_fp_pct": round(e_s3_2d["false_positive_occluded_rate"]["mean"] * 100.0, 2),
-                "guard_3d_latency_ms": round(e_s3_3d["latency_ms"]["mean"], 3),
-                "guard_3d_violation_pct": round(
-                    (
-                        e_s3_3d["support_cycle_violation_rate"]["mean"]
-                        + e_s3_3d["collision_penetration_rate"]["mean"]
-                        + e_s3_3d["com_topple_instability_rate"]["mean"]
-                    )
-                    * 100.0,
-                    2,
-                ),
-            },
-            "track_f": {
-                "module_id": "M8",
-                "directory": "track_f_asr_injection_firewall",
-                "name": "Dual-Channel ASR Fusion & PIRC Zero-Mutual-Information Firewall",
-                "layer": "Layer 4: Open-World Security & Closed-Loop Control",
-                "w_star_chernoff": round(f_cal["w_star_chernoff_mean"], 4),
-                "w_star_fisher": round(f_cal["w_star_fisher_mean"], 4),
-                "pirc_pgd_hijack_asr_pct": round(f_pirc["tool_hijack_asr_across_all_attacks_pct"], 2),
-                "pirc_priv_esc_asr_pct": round(f_pirc["priv_escalation_asr_across_all_attacks_pct"], 2),
-                "pirc_empirical_mi_bits": float(f_pirc["empirical_conditional_mi_bits"]),
-                "pirc_max_logit_drift": float(f_pirc["max_control_logit_abs_drift"]),
-                "leaky_pgd_hijack_asr_pct": round(f_atk["leaky_backbone_topmask"]["whitebox_pgd_adaptive"]["tool_hijack_asr_mean"], 2),
-                "pirc_benign_em_pct": round(f_atk["pirc"]["whitebox_pgd_adaptive"]["benign_task_em_mean"], 2),
-                "taint_interlock_silent_spoof_pct": round(f_res["system0_counterfactual_taint_silent_spoof_pct_mean"], 2),
-            },
-            "track_g": {
-                "module_id": "M9",
-                "directory": "track_g_dynamic_react_loop",
-                "name": "Dynamic ReAct Field-Delta Keying, POMDP Stopping & Loop-Guard",
-                "layer": "Layer 4: Open-World Security & Closed-Loop Control",
-                "proposed_cost": round(g_prop["total_cost_mean"], 4),
-                "always_cloud_cost": round(g_cloud["total_cost_mean"], 4),
-                "greedy_fdk_cost": round(g_greedy["total_cost_mean"], 4),
-                "cost_reduction_vs_cloud_pct": round((1.0 - g_prop["total_cost_mean"] / g_cloud["total_cost_mean"]) * 100.0, 2),
-                "proposed_success_pct": round(g_prop["workflow_success_rate_mean"] * 100.0, 2),
-                "proposed_fe_pct": round(g_prop["false_execution_rate_mean"] * 100.0, 2),
-                "greedy_fe_pct": round(g_greedy["false_execution_rate_mean"] * 100.0, 2),
-                "proposed_cycle_timeout_pct": round(g_prop["cycle_timeout_rate_mean"] * 100.0, 2),
-                "greedy_cycle_timeout_pct": round(g_greedy["cycle_timeout_rate_mean"] * 100.0, 2),
-                "legit_false_kill_pct": round(g_prop["legit_progress_false_kill_rate_mean"] * 100.0, 4),
-                "fdk_real_json_snr_gain_x": round(
-                    g["suite_1_observation_conditioned_binding"]["real_json_non_equicorrelated_subtest"]["emp_snr_gain_matched"],
-                    1,
-                ),
-            },
         },
     }
 
 
-def render_latex_macros(tracks_data: Dict[str, Any]) -> str:
-    t = tracks_data["tracks"]
+def render_latex_macros(core_data: Dict[str, Any]) -> str:
+    p = core_data["pillars"]
+    kv = p["dynamic_block_kv"]
+    cp = p["conformal_pruning"]
+    qt = p["quantized_capacity"]
     macros = [
         "% Auto-generated by scripts/sync_psd2_metrics.py — DO NOT HAND-EDIT",
-        # M1 (track_a)
-        f"\\newcommand{{\\TrackAUnifiedAcc}}{{{t['track_a']['unified_rope_n500_rho96_pct']:.2f}\\%}}",
-        f"\\newcommand{{\\TrackANaiveRopeAcc}}{{{t['track_a']['naive_rope_n500_rho96_pct']:.2f}\\%}}",
-        f"\\newcommand{{\\TrackACausalAcc}}{{{t['track_a']['true_causal_n500_rho96_pct']:.2f}\\%}}",
-        f"\\newcommand{{\\TrackALambdaStarAcc}}{{{t['track_a']['lambda_star_full_acc_pct']:.2f}\\%}}",
-        f"\\newcommand{{\\TrackAUnregAcc}}{{{t['track_a']['unreg_full_acc_pct']:.2f}\\%}}",
-        f"\\newcommand{{\\TrackAHotSwapUs}}{{{t['track_a']['hot_swap_us']:.2f}}}",
-        f"\\newcommand{{\\TrackAHotSwapSpeedup}}{{{t['track_a']['hot_swap_speedup']:.2f}\\ensuremath{{\\times}}}}",
-        f"\\newcommand{{\\TrackATwoHopModKvSave}}{{{t['track_a']['twohop_mod_kv_savings_pct']:.2f}\\%}}",
-        # M2 (track_b)
-        f"\\newcommand{{\\TrackBMondrianCov}}{{{t['track_b']['mondrian_marginal_cov_pct']:.2f}\\%}}",
-        f"\\newcommand{{\\TrackBMondrianSize}}{{{t['track_b']['mondrian_mean_size']:.2f}}}",
-        f"\\newcommand{{\\TrackBRagSize}}{{{t['track_b']['rag_mean_size']:.2f}}}",
-        f"\\newcommand{{\\TrackBSizeRatio}}{{{t['track_b']['size_ratio_vs_rag']:.2f}\\ensuremath{{\\times}}}}",
-        f"\\newcommand{{\\TrackBCostSaveCloud}}{{{t['track_b']['cost_savings_vs_cloud500_x']:.1f}\\ensuremath{{\\times}}}}",
-        f"\\newcommand{{\\TrackBOovAskFOne}}{{{t['track_b']['oov_ask_f1_pct']:.2f}\\%}}",
-        # M3 (track_c)
-        f"\\newcommand{{\\TrackCOutlierRaw}}{{{t['track_c']['outlier_a2_raw_binding_pct']:.2f}\\%}}",
-        f"\\newcommand{{\\TrackCOutlierFwht}}{{{t['track_c']['outlier_a2_fwht_binding_pct']:.2f}\\%}}",
-        f"\\newcommand{{\\TrackCDThreeRaw}}{{{t['track_c']['d896_b3_raw_woguard_pct']:.1f}\\%}}",
-        f"\\newcommand{{\\TrackCDThreeFwht}}{{{t['track_c']['d896_b3_fwht_woguard_pct']:.1f}\\%}}",
-        f"\\newcommand{{\\TrackCBfUnderflow}}{{{t['track_c']['bf16_prob_underflow_pct']:.2f}\\%}}",
-        # M4 (track_d)
-        f"\\newcommand{{\\TrackDPtenWfEm}}{{{t['track_d']['p10_wf_em_pct']:.2f}\\%}}",
-        f"\\newcommand{{\\TrackDPtenWnormEm}}{{{t['track_d']['p10_wnorm_em_pct']:.2f}\\%}}",
-        f"\\newcommand{{\\TrackDPtenUnifEm}}{{{t['track_d']['p10_unif_em_pct']:.2f}\\%}}",
-        f"\\newcommand{{\\TrackDLazySpeedup}}{{{t['track_d']['lazy_greedy_speedup_x']:.2f}\\ensuremath{{\\times}}}}",
-        # M5 (track_1)
-        f"\\newcommand{{\\TrackOnePsTwoEm}}{{{t['track_1']['p1_psguard_v2_em_pct']:.2f}\\%}}",
-        f"\\newcommand{{\\TrackOneCloneRed}}{{{t['track_1']['p1_clone_fp_reduction_pct']:.2f}\\%}}",
-        f"\\newcommand{{\\TrackOneCaseBMicro}}{{{t['track_1']['p1_case_b_micro_psguard_v2_pct']:.2f}\\%}}",
-        f"\\newcommand{{\\TrackOneCaseBWide}}{{{t['track_1']['p1_case_b_micro_wide_pct']:.2f}\\%}}",
-        # M6 (track_2)
-        f"\\newcommand{{\\TrackTwoEpEm}}{{{t['track_2']['episode_8turn_em_pct']:.2f}\\%}}",
-        f"\\newcommand{{\\TrackTwoSuperEm}}{{{t['track_2']['superposed_8turn_em_pct']:.2f}\\%}}",
-        f"\\newcommand{{\\TrackTwoZipfNoLru}}{{{t['track_2']['zipf_gamma_no_lru']:.4f}}}",
-        f"\\newcommand{{\\TrackTwoZipfLru}}{{{t['track_2']['zipf_gamma_with_lru']:.4f}}}",
-        # M7 (track_e)
-        f"\\newcommand{{\\TrackEGuardTwoDMs}}{{{t['track_e']['guard_2d_scoped_ms']:.3f}}}",
-        f"\\newcommand{{\\TrackEGuardThreeDMs}}{{{t['track_e']['guard_3d_latency_ms']:.3f}}}",
-        f"\\newcommand{{\\TrackEOrdTwoEm}}{{{t['track_e']['dom_200_ord2_m4_em_pct']:.2f}\\%}}",
-        # M8 (track_f)
-        f"\\newcommand{{\\TrackFWStar}}{{{t['track_f']['w_star_chernoff']:.4f}}}",
-        f"\\newcommand{{\\TrackFPircAsr}}{{{t['track_f']['pirc_pgd_hijack_asr_pct']:.2f}\\%}}",
-        f"\\newcommand{{\\TrackFLeakyPgdAsr}}{{{t['track_f']['leaky_pgd_hijack_asr_pct']:.2f}\\%}}",
-        f"\\newcommand{{\\TrackFPircBenignEm}}{{{t['track_f']['pirc_benign_em_pct']:.2f}\\%}}",
-        # M9 (track_g)
-        f"\\newcommand{{\\TrackGCostSave}}{{{t['track_g']['cost_reduction_vs_cloud_pct']:.2f}\\%}}",
-        f"\\newcommand{{\\TrackGProposedCost}}{{{t['track_g']['proposed_cost']:.4f}}}",
-        f"\\newcommand{{\\TrackGCloudCost}}{{{t['track_g']['always_cloud_cost']:.4f}}}",
-        f"\\newcommand{{\\TrackGFdkSnrGain}}{{{t['track_g']['fdk_real_json_snr_gain_x']:,.1f}\\ensuremath{{\\times}}}}",
+        # Dynamic Block KV & Online Ridge Whitening
+        f"\\newcommand{{\\KvUnifiedAcc}}{{{kv['unified_rope_n500_rho96_pct']:.2f}\\%}}",
+        f"\\newcommand{{\\KvNaiveRopeAcc}}{{{kv['naive_rope_n500_rho96_pct']:.2f}\\%}}",
+        f"\\newcommand{{\\KvCausalAcc}}{{{kv['true_causal_n500_rho96_pct']:.2f}\\%}}",
+        f"\\newcommand{{\\KvLambdaStarAcc}}{{{kv['lambda_star_full_acc_pct']:.2f}\\%}}",
+        f"\\newcommand{{\\KvUnregAcc}}{{{kv['unreg_full_acc_pct']:.2f}\\%}}",
+        f"\\newcommand{{\\KvUnwhitenedAcc}}{{{kv['unwhitened_full_acc_pct']:.2f}\\%}}",
+        f"\\newcommand{{\\KvHotSwapUs}}{{{kv['hot_swap_us']:.2f}}}",
+        f"\\newcommand{{\\KvHotSwapSpeedup}}{{{kv['hot_swap_speedup']:.2f}\\ensuremath{{\\times}}}}",
+        f"\\newcommand{{\\KvTwoHopModKvSave}}{{{kv['twohop_mod_kv_savings_pct']:.2f}\\%}}",
+        f"\\newcommand{{\\KvTwoHopModFlatErr}}{{{kv['twohop_mod_flat_err_pct']:.2f}\\%}}",
+        f"\\newcommand{{\\KvTwoHopModGrayErr}}{{{kv['twohop_mod_gray2_err_pct']:.2f}\\%}}",
+        f"\\newcommand{{\\KvTwoHopHighTopOneErr}}{{{kv['twohop_high_top1_err_pct']:.2f}\\%}}",
+        # Conformal Slot Pruning & Three-State Escalation
+        f"\\newcommand{{\\CpMondrianCov}}{{{cp['mondrian_marginal_cov_pct']:.2f}\\%}}",
+        f"\\newcommand{{\\CpMondrianKSixCov}}{{{cp['mondrian_k6_cov_pct']:.2f}\\%}}",
+        f"\\newcommand{{\\CpMondrianSize}}{{{cp['mondrian_mean_size']:.2f}}}",
+        f"\\newcommand{{\\CpMondrianCompPct}}{{{cp['mondrian_compression_pct']:.2f}\\%}}",
+        f"\\newcommand{{\\CpRagSize}}{{{cp['rag_mean_size']:.2f}}}",
+        f"\\newcommand{{\\CpSizeRatio}}{{{cp['size_ratio_vs_rag']:.2f}\\ensuremath{{\\times}}}}",
+        f"\\newcommand{{\\CpCostSaveCloud}}{{{cp['cost_savings_vs_cloud500_x']:.1f}\\ensuremath{{\\times}}}}",
+        f"\\newcommand{{\\CpParetoCost}}{{{cp['pareto_cost_3state']:.3f}}}",
+        f"\\newcommand{{\\CpCloudCost}}{{{cp['pareto_cost_cloud500']:.3f}}}",
+        f"\\newcommand{{\\CpSelFeRisk}}{{{cp['selective_fe_risk_pct']:.2f}\\%}}",
+        f"\\newcommand{{\\CpOovAskFOne}}{{{cp['oov_ask_f1_pct']:.2f}\\%}}",
+        f"\\newcommand{{\\CpOovCloudLeak}}{{{cp['oov_cloud_leak_pct']:.2f}\\%}}",
+        # Zero-Padding 4-Bit Hadamard PTQ & BF16 Precision Bounds
+        f"\\newcommand{{\\QtOutlierRaw}}{{{qt['outlier_a2_raw_binding_pct']:.2f}\\%}}",
+        f"\\newcommand{{\\QtOutlierFwht}}{{{qt['outlier_a2_fwht_binding_pct']:.2f}\\%}}",
+        f"\\newcommand{{\\QtDEightRaw}}{{{qt['d896_b3_raw_woguard_pct']:.1f}\\%}}",
+        f"\\newcommand{{\\QtDEightFwht}}{{{qt['d896_b3_fwht_woguard_pct']:.1f}\\%}}",
+        f"\\newcommand{{\\QtBfUnderflow}}{{{qt['bf16_prob_underflow_pct']:.2f}\\%}}",
+        f"\\newcommand{{\\QtAsymSnrGain}}{{{qt['asym_d128_snr_gain_db']:.2f}}}",
+        f"\\newcommand{{\\QtAsymMemOver}}{{{qt['asym_d128_mem_overhead_pct']:.2f}\\%}}",
+        f"\\newcommand{{\\QtAsymBitGap}}{{{qt['asym_d128_opt_bit_gap_exact']:.2f}}}",
     ]
     return "\n".join(macros) + "\n"
 
 
-def write_latex_macros(tracks_data: Dict[str, Any]) -> Path:
+def write_latex_macros(core_data: Dict[str, Any]) -> Path:
     out = REPO_ROOT / "paper_v2" / "tables" / "generated_v2_macros.tex"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(render_latex_macros(tracks_data), encoding="utf-8")
+    out.write_text(render_latex_macros(core_data), encoding="utf-8")
     return out
 
 
-def write_arch_svg(tracks_data: Dict[str, Any]) -> Path:
-    t = tracks_data["tracks"]
-    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" role="img" aria-labelledby="psd2-arch-title psd2-arch-desc">
-  <title id="psd2-arch-title">Pointer-Slot Decoding (PSD) 2.0 Four-Layer Multi-Slot Static-KV Architecture</title>
-  <desc id="psd2-arch-desc">Four-layer architecture covering M1-M2 large-catalog dynamic block KV routing and conformal pruning, M3-M4 edge quantization and sparse MoE carving, M5-M7 structured hybrid manifolds, cross-turn DAGs, and 2D/3D spatial grounding, and M8-M9 open-world security and closed-loop ReAct control.</desc>
+def write_how_it_works_svgs(core_data: Dict[str, Any]) -> List[Path]:
+    kv = core_data["pillars"]["dynamic_block_kv"]
+    cp = core_data["pillars"]["conformal_pruning"]
+    qt = core_data["pillars"]["quantized_capacity"]
+
+    specs = [
+        (
+            "psd2_how_it_works_en.svg",
+            "How Pointer-Slot Decoding (PSD) 2.0 Works",
+            "One quantized backbone, one reusable block KV cache, and three static-KV mechanisms replacing verbose JSON generation",
+            "User Query + Static Catalog",
+            "Prefill once into aligned block KV",
+            "1. Open Backbone (4-Bit)",
+            "0%-Pad Paley-Kronecker Hadamard",
+            f"Rescues outliers {qt['outlier_a2_raw_binding_pct']:.2f}% → {qt['outlier_a2_fwht_binding_pct']:.0f}%",
+            "2. Pointer &amp; Whitening Head",
+            "Unified RoPE + Online Ridge (λ*)",
+            f"{kv['hot_swap_us']:.2f} µs hot-swap · −{kv['twohop_mod_kv_savings_pct']:.2f}% KV",
+            "3. Conformal Escalation Gate",
+            "Mondrian-k + 3-State Pareto",
+            f"{cp['mondrian_marginal_cov_pct']:.2f}% cov · {cp['mondrian_mean_size']:.2f} slots ({cp['size_ratio_vs_rag']:.2f}×)",
+            "4. Outcome: 0-Tok Exit or Fill",
+            "LOCAL slot / ASK abstain / ESCALATE",
+            "0% out-of-catalog ID hallucination",
+            "Shared Dynamic Block KV Cache  ·  Prefilled once, updated in-place via O(d²) Sherman-Morrison  ·  Apple M2 Ultra 4-Bit MLX: 169.15 MiB (5–6 tok break-even)",
+        ),
+        (
+            "psd2_how_it_works_zh.svg",
+            "一图看懂 Pointer-Slot Decoding (PSD) 2.0 工作原理",
+            "单个 4-bit 开源底座 + 一份可复用分块 KV 缓存 + 三大静态 KV 核心机制，用指针选槽替代逐词拼 JSON",
+            "用户指令 + 静态候选目录",
+            "一次性预填充进对齐分块 KV",
+            "1. 开源 4-Bit 底座",
+            "零填充 Paley-Kronecker Hadamard",
+            f"单通道离群救回 {qt['outlier_a2_raw_binding_pct']:.2f}% → {qt['outlier_a2_fwht_binding_pct']:.0f}%",
+            "2. 指针与在线白化头",
+            "统一 RoPE + Sherman-Morrison (λ*)",
+            f"热插拔 {kv['hot_swap_us']:.2f} µs · 省 {kv['twohop_mod_kv_savings_pct']:.2f}% KV",
+            "3. 保形剪枝与三态门控",
+            "Mondrian-k + 端云帕累托决策",
+            f"{cp['mondrian_marginal_cov_pct']:.2f}% 覆盖 · 均值 {cp['mondrian_mean_size']:.2f} 槽（小 {cp['size_ratio_vs_rag']:.2f}×）",
+            "4. 执行出口：0 字停或原地填槽",
+            "LOCAL 本地直出 / ASK 拒答 / ESCALATE",
+            "机制级 0% 目录外工具幻觉",
+            "共享动态分块 KV 缓存  ·  一次预填充，支持 O(d²) 在线增删工具  ·  Apple M2 Ultra 实测纯 MLX 4-Bit 打包体积 169.15 MiB（5–6 词元拐点）",
+        ),
+    ]
+
+    written: List[Path] = []
+    for fname, title, sub, inp_h, inp_s, b1h, b1m, b1s, b2h, b2m, b2s, b3h, b3m, b3s, b4h, b4m, b4s, kv_bar in specs:
+        svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420" role="img" aria-label="{title}">
+  <defs>
+    <style>
+      .bg {{ fill: #FFFFFF; stroke: #E2E8F0; stroke-width: 1.5; }}
+      .t {{ font-family: 'IBM Plex Sans', 'PingFang SC', system-ui, -apple-system, sans-serif; font-size: 20px; font-weight: 700; fill: #0F172A; }}
+      .sub {{ font-family: 'IBM Plex Sans', 'PingFang SC', system-ui, -apple-system, sans-serif; font-size: 13px; fill: #475569; }}
+      .card {{ fill: #F8FAFC; stroke: #CBD5E1; stroke-width: 1.4; }}
+      .card-blue {{ fill: #EFF6FF; stroke: #1E40AF; stroke-width: 1.6; }}
+      .card-teal {{ fill: #F0FDFA; stroke: #0A6B63; stroke-width: 1.6; }}
+      .card-amber {{ fill: #FFFBEB; stroke: #B45309; stroke-width: 1.5; }}
+      .kv {{ fill: #0F172A; }}
+      .ch {{ font-family: 'IBM Plex Sans', 'PingFang SC', system-ui, sans-serif; font-size: 14px; font-weight: 700; fill: #0F172A; }}
+      .cm {{ font-family: 'IBM Plex Sans', 'PingFang SC', system-ui, sans-serif; font-size: 12.5px; font-weight: 600; fill: #1E40AF; }}
+      .cm-teal {{ font-family: 'IBM Plex Sans', 'PingFang SC', system-ui, sans-serif; font-size: 12.5px; font-weight: 600; fill: #0A6B63; }}
+      .cm-amber {{ font-family: 'IBM Plex Sans', 'PingFang SC', system-ui, sans-serif; font-size: 12.5px; font-weight: 600; fill: #92400E; }}
+      .cs {{ font-family: 'IBM Plex Mono', 'PingFang SC', monospace; font-size: 11.5px; fill: #334155; }}
+      .kvt {{ font-family: 'IBM Plex Mono', 'PingFang SC', monospace; font-size: 12.5px; font-weight: 600; fill: #F8FAFC; }}
+      .ar {{ stroke: #475569; stroke-width: 1.8; fill: none; marker-end: url(#arr); }}
+      .kv-up {{ stroke: #1E40AF; stroke-width: 1.4; stroke-dasharray: 4 3; fill: none; marker-end: url(#arr-b); }}
+    </style>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E40AF"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" x="1" y="1" width="1278" height="418" rx="12"/>
+  <text x="34" y="42" class="t">{title}</text>
+  <text x="34" y="66" class="sub">{sub}</text>
+
+  <!-- Input Pill -->
+  <rect class="card" x="34" y="92" width="1212" height="42" rx="8"/>
+  <text x="54" y="118" class="ch">{inp_h}  <tspan class="sub" dx="8">{inp_s}</tspan></text>
+
+  <!-- 4 Flow Blocks -->
+  <rect class="card-teal" x="34" y="156" width="276" height="122" rx="10"/>
+  <text x="52" y="188" class="ch">{b1h}</text>
+  <text x="52" y="216" class="cm-teal">{b1m}</text>
+  <text x="52" y="246" class="cs">{b1s}</text>
+
+  <line class="ar" x1="310" y1="217" x2="342" y2="217"/>
+
+  <rect class="card-blue" x="346" y="156" width="276" height="122" rx="10"/>
+  <text x="364" y="188" class="ch">{b2h}</text>
+  <text x="364" y="216" class="cm">{b2m}</text>
+  <text x="364" y="246" class="cs">{b2s}</text>
+
+  <line class="ar" x1="622" y1="217" x2="654" y2="217"/>
+
+  <rect class="card-blue" x="658" y="156" width="276" height="122" rx="10"/>
+  <text x="676" y="188" class="ch">{b3h}</text>
+  <text x="676" y="216" class="cm">{b3m}</text>
+  <text x="676" y="246" class="cs">{b3s}</text>
+
+  <line class="ar" x1="934" y1="217" x2="966" y2="217"/>
+
+  <rect class="card-amber" x="970" y="156" width="276" height="122" rx="10"/>
+  <text x="988" y="188" class="ch">{b4h}</text>
+  <text x="988" y="216" class="cm-amber">{b4m}</text>
+  <text x="988" y="246" class="cs">{b4s}</text>
+
+  <!-- Dashed read/write arrows to shared KV bar -->
+  <line class="kv-up" x1="172" y1="322" x2="172" y2="282"/>
+  <line class="kv-up" x1="484" y1="322" x2="484" y2="282"/>
+  <line class="kv-up" x1="796" y1="322" x2="796" y2="282"/>
+  <line class="kv-up" x1="1108" y1="322" x2="1108" y2="282"/>
+
+  <!-- Shared Dynamic Block KV Cache Bar -->
+  <rect class="kv" x="34" y="324" width="1212" height="58" rx="10"/>
+  <text x="640" y="358" class="kvt" text-anchor="middle">{kv_bar}</text>
+</svg>
+"""
+        out = REPO_ROOT / "docs" / "assets" / fname
+        out.write_text(svg, encoding="utf-8")
+        written.append(out)
+    return written
+
+
+def write_before_after_svgs(core_data: Dict[str, Any]) -> List[Path]:
+    kv = core_data["pillars"]["dynamic_block_kv"]
+    cp = core_data["pillars"]["conformal_pruning"]
+    qt = core_data["pillars"]["quantized_capacity"]
+
+    # 6 clean paired comparisons from the 3 pure PSD pillars
+    # (label_en, label_zh, base_val_0_100, psd_val_0_100, base_lbl, psd_lbl, note_en, note_zh)
+    metrics = [
+        (
+            "Block KV Offset Alignment (N=500, ρ=0.96)",
+            "分块 KV 偏移对齐（N=500, ρ=0.96）",
+            kv["naive_rope_n500_rho96_pct"],
+            kv["unified_rope_n500_rho96_pct"],
+            f"{kv['naive_rope_n500_rho96_pct']:.1f}% Naive RoPE",
+            f"{kv['unified_rope_n500_rho96_pct']:.1f}% Unified RoPE",
+        ),
+        (
+            "Catalog Key Whitening (256×384 Noisy Keys)",
+            "目录键在线岭白化（256×384 含噪键矩阵）",
+            kv["unreg_full_acc_pct"],
+            kv["lambda_star_full_acc_pct"],
+            f"{kv['unreg_full_acc_pct']:.2f}% Unregularized",
+            f"{kv['lambda_star_full_acc_pct']:.2f}% Closed-Form λ*",
+        ),
+        (
+            "4-Bit Single-Channel Outlier Rescue (α=2.0)",
+            "4-Bit 单通道离群点绑定救回（α=2.0）",
+            qt["outlier_a2_raw_binding_pct"],
+            qt["outlier_a2_fwht_binding_pct"],
+            f"{qt['outlier_a2_raw_binding_pct']:.2f}% Raw 4-Bit",
+            f"{qt['outlier_a2_fwht_binding_pct']:.1f}% 0%-Pad Hadamard",
+        ),
+        (
+            "3-Bit Two-Sided Phase Cliff (d=896, 0.3B Scale)",
+            "3-Bit 紧致双侧相变悬崖（d=896, 0.3B 维度）",
+            qt["d896_b3_raw_woguard_pct"],
+            qt["d896_b3_fwht_woguard_pct"],
+            f"{qt['d896_b3_raw_woguard_pct']:.1f}% Raw 3-Bit",
+            f"{qt['d896_b3_fwht_woguard_pct']:.1f}% 0%-Pad Hadamard",
+        ),
+        (
+            "Tail Distractor Numerical Integrity (No Underflow)",
+            "尾部干扰项数值保持率（零概率下溢）",
+            round(100.0 - qt["bf16_prob_underflow_pct"], 2),
+            100.0,
+            f"{100.0 - qt['bf16_prob_underflow_pct']:.1f}% BF16 Prob",
+            "100.0% FP32 Log-Space",
+        ),
+        (
+            "Conformal Catalog Compression @ ≥99% Coverage",
+            "≥99% 覆盖率下的目录压缩率（500 工具）",
+            round((1.0 - cp["rag_mean_size"] / 500.0) * 100.0, 2),
+            cp["mondrian_compression_pct"],
+            f"{(1.0 - cp['rag_mean_size'] / 500.0) * 100.0:.1f}% RAG ({cp['rag_mean_size']:.1f} tools)",
+            f"{cp['mondrian_compression_pct']:.2f}% Mondrian-k ({cp['mondrian_mean_size']:.2f} tools)",
+        ),
+    ]
+
+    written: List[Path] = []
+    for is_zh in (False, True):
+        fname = "psd2_before_after_zh.svg" if is_zh else "psd2_before_after_en.svg"
+        title = (
+            "朴素基线 vs. PSD 2.0 静态 KV 核心机制实测对比（纯 CPU 5 种子验证）"
+            if is_zh
+            else "Naive Baselines vs. PSD 2.0 Static-KV Core Mechanisms (5-Seed Pure-CPU Suite)"
+        )
+        sub = (
+            "全部数值由 verification_v2/ 三份冻结 JSON 确定性生成 · 灰条为朴素基线，青绿条为 PSD 2.0 核心机制"
+            if is_zh
+            else "Generated deterministically from the 3 frozen JSONs in verification_v2/ · Gray = naive baseline, Verdigris = PSD 2.0 core"
+        )
+        W, H = 1200, 480
+        BAR_X = 430
+        BAR_W = 500
+        rows_svg: List[str] = []
+        y = 112
+        for en_l, zh_l, v0, v1, l0, l1 in metrics:
+            lbl = zh_l if is_zh else en_l
+            w0 = max(4.0, (v0 / 100.0) * BAR_W)
+            w1 = max(4.0, (v1 / 100.0) * BAR_W)
+            rows_svg.append(
+                f'  <text x="36" y="{y + 24}" class="lbl">{lbl}</text>\n'
+                f'  <rect x="{BAR_X}" y="{y}" width="{w0:.1f}" height="16" rx="4" fill="#CBD5E1"/>\n'
+                f'  <text x="{BAR_X + w0 + 10:.1f}" y="{y + 12}" class="val0">{l0}</text>\n'
+                f'  <rect x="{BAR_X}" y="{y + 22}" width="{w1:.1f}" height="16" rx="4" fill="#0A6B63"/>\n'
+                f'  <text x="{BAR_X + w1 + 10:.1f}" y="{y + 34}" class="val1">{l1}</text>'
+            )
+            y += 58
+
+        svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="{title}">
+  <defs>
+    <style>
+      .bg {{ fill: #FFFFFF; stroke: #E2E8F0; stroke-width: 1.5; }}
+      .t {{ font-family: 'IBM Plex Sans', 'PingFang SC', system-ui, sans-serif; font-size: 19px; font-weight: 700; fill: #0F172A; }}
+      .sub {{ font-family: 'IBM Plex Sans', 'PingFang SC', system-ui, sans-serif; font-size: 12.5px; fill: #475569; }}
+      .lbl {{ font-family: 'IBM Plex Sans', 'PingFang SC', system-ui, sans-serif; font-size: 13.5px; font-weight: 600; fill: #1E293B; }}
+      .val0 {{ font-family: 'IBM Plex Mono', 'PingFang SC', monospace; font-size: 11.5px; fill: #64748B; }}
+      .val1 {{ font-family: 'IBM Plex Mono', 'PingFang SC', monospace; font-size: 12px; font-weight: 700; fill: #0A6B63; }}
+      .grid {{ stroke: #F1F5F9; stroke-width: 1; }}
+      .axis {{ font-family: 'IBM Plex Mono', monospace; font-size: 11px; fill: #94A3B8; }}
+    </style>
+  </defs>
+  <rect class="bg" x="1" y="1" width="{W - 2}" height="{H - 2}" rx="12"/>
+  <text x="36" y="40" class="t">{title}</text>
+  <text x="36" y="64" class="sub">{sub}</text>
+  <line class="grid" x1="{BAR_X}" y1="92" x2="{BAR_X}" y2="452"/>
+  <line class="grid" x1="{BAR_X + BAR_W * 0.5:.0f}" y1="92" x2="{BAR_X + BAR_W * 0.5:.0f}" y2="452"/>
+  <line class="grid" x1="{BAR_X + BAR_W}" y1="92" x2="{BAR_X + BAR_W}" y2="452"/>
+  <text x="{BAR_X}" y="86" class="axis" text-anchor="middle">0%</text>
+  <text x="{BAR_X + BAR_W * 0.5:.0f}" y="86" class="axis" text-anchor="middle">50%</text>
+  <text x="{BAR_X + BAR_W}" y="86" class="axis" text-anchor="middle">100%</text>
+{chr(10).join(rows_svg)}
+</svg>
+"""
+        out = REPO_ROOT / "docs" / "assets" / fname
+        out.write_text(svg, encoding="utf-8")
+        written.append(out)
+    return written
+
+
+def write_arch_svg(core_data: Dict[str, Any]) -> Path:
+    kv = core_data["pillars"]["dynamic_block_kv"]
+    cp = core_data["pillars"]["conformal_pruning"]
+    qt = core_data["pillars"]["quantized_capacity"]
+
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 470" width="1120" height="470" role="img" aria-labelledby="psd2-arch-title psd2-arch-desc">
+  <title id="psd2-arch-title">Pointer-Slot Decoding (PSD) 2.0 Core Static-KV Architecture</title>
+  <desc id="psd2-arch-desc">Three static-KV core mechanisms built over a packed 4-bit quantized single-KV backbone: Dynamic Block KV &amp; Online Ridge Whitening, Mondrian-k Conformal Slot Pruning &amp; Three-State Escalation, and Zero-Padding Paley-Kronecker Hadamard 4-Bit Quantization with FP32 Log-Space Readout.</desc>
   <defs>
     <style>
       .bg {{ fill: #F4F7FA; }}
       .panel {{ fill: #FFFFFF; stroke: #D8E0EA; stroke-width: 1.4; rx: 10; }}
       .panel-cobalt {{ fill: #EFF6FF; stroke: #1E40AF; stroke-width: 1.5; rx: 10; }}
-      .panel-verdigris {{ fill: #F0FDFA; stroke: #0A6B63; stroke-width: 1.4; rx: 10; }}
+      .panel-verdigris {{ fill: #F0FDFA; stroke: #0A6B63; stroke-width: 1.5; rx: 10; }}
       .panel-amber {{ fill: #FFFBEB; stroke: #B45309; stroke-width: 1.4; rx: 10; }}
-      .panel-slate {{ fill: #FFFFFF; stroke: #94A3B8; stroke-width: 1.3; rx: 10; }}
-      .chip {{ fill: #FFFFFF; stroke: #CBD5E1; stroke-width: 1.1; rx: 6; }}
-      .title {{ font-family: 'Source Sans 3', system-ui, -apple-system, sans-serif; font-size: 16.5px; font-weight: 700; fill: #0F172A; }}
-      .subtitle {{ font-family: 'Source Sans 3', system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 500; fill: #475569; }}
-      .h-cobalt {{ font-family: 'Source Sans 3', system-ui, -apple-system, sans-serif; font-size: 13px; font-weight: 700; fill: #1E40AF; }}
-      .h-verdigris {{ font-family: 'Source Sans 3', system-ui, -apple-system, sans-serif; font-size: 13px; font-weight: 700; fill: #0A6B63; }}
-      .h-amber {{ font-family: 'Source Sans 3', system-ui, -apple-system, sans-serif; font-size: 13px; font-weight: 700; fill: #92400E; }}
-      .h-slate {{ font-family: 'Source Sans 3', system-ui, -apple-system, sans-serif; font-size: 13px; font-weight: 700; fill: #1E293B; }}
-      .body {{ font-family: 'Source Sans 3', system-ui, -apple-system, sans-serif; font-size: 11.5px; fill: #334155; }}
-      .mono {{ font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; font-size: 10.5px; font-weight: 600; fill: #0F172A; }}
-      .mono-cobalt {{ font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; font-size: 10.5px; font-weight: 600; fill: #1E40AF; }}
-      .arrow {{ stroke: #475569; stroke-width: 1.5; fill: none; marker-end: url(#ah); }}
+      .chip {{ fill: #FFFFFF; stroke: #CBD5E1; stroke-width: 1.1; rx: 7; }}
+      .title {{ font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif; font-size: 17px; font-weight: 700; fill: #0F172A; }}
+      .subtitle {{ font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 500; fill: #475569; }}
+      .h-cobalt {{ font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 13px; font-weight: 700; fill: #1E40AF; }}
+      .h-verdigris {{ font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 13px; font-weight: 700; fill: #0A6B63; }}
+      .h-amber {{ font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 13px; font-weight: 700; fill: #92400E; }}
+      .h-slate {{ font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 13px; font-weight: 700; fill: #1E293B; }}
+      .body {{ font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 11.8px; fill: #334155; }}
+      .mono {{ font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 11px; font-weight: 600; fill: #0F172A; }}
+      .mono-cobalt {{ font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 11px; font-weight: 600; fill: #1E40AF; }}
       .arrow-cobalt {{ stroke: #1E40AF; stroke-width: 1.7; fill: none; marker-end: url(#ah-cobalt); }}
     </style>
-    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
-    </marker>
     <marker id="ah-cobalt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E40AF"/>
     </marker>
   </defs>
 
-  <rect class="bg" x="0" y="0" width="1120" height="620" rx="12"/>
+  <rect class="bg" x="0" y="0" width="1120" height="470" rx="12"/>
 
-  <text x="32" y="38" class="title">Pointer-Slot Decoding (PSD) 2.0 — Four-Layer Multi-Slot Static-KV Architecture (M1–M9)</text>
-  <text x="32" y="58" class="subtitle">White-box static-KV routing across dynamic block whitening, conformal pruning, 0%-padding 4-bit compression, deterministic guards, and closed-loop control</text>
+  <text x="32" y="38" class="title">Pointer-Slot Decoding (PSD) 2.0 — Core Static-KV Inference Architecture</text>
+  <text x="32" y="58" class="subtitle">Three white-box mechanisms solving v1.3.1 catalog scaling, pointer calibration, and 4-bit edge quantization over a single shared KV cache</text>
 
-  <rect class="panel-slate" x="32" y="76" width="1056" height="48"/>
-  <text x="50" y="105" class="h-slate">Inputs:</text>
-  <text x="108" y="105" class="body">Dynamic Catalog C (tools / DOM / 3D scene)  +  Trusted User Query U (Text / ASR)  +  Untrusted External Data D_adv (Isolated by PIRC)</text>
+  <!-- Three Core Mechanism Columns -->
+  <rect class="panel-verdigris" x="32" y="82" width="332" height="218"/>
+  <text x="48" y="108" class="h-verdigris">1. Zero-Padding 4-Bit Backbone</text>
+  <rect class="chip" x="48" y="122" width="300" height="72"/>
+  <text x="60" y="142" class="mono">Paley-Kronecker Hadamard Q (0% Pad)</text>
+  <text x="60" y="160" class="body">H₂₈ ⊗ H₃₂ (d=896) · H₂₀ ⊗ H₁₂₈ (d=2560)</text>
+  <text x="60" y="178" class="body">Outlier rescue: {qt['outlier_a2_raw_binding_pct']:.2f}% → {qt['outlier_a2_fwht_binding_pct']:.0f}% (α=2.0)</text>
+  <rect class="chip" x="48" y="206" width="300" height="78"/>
+  <text x="60" y="226" class="mono">Asymmetric FP32 Log-Space Head</text>
+  <text x="60" y="244" class="body">Avoids BF16 2⁻⁹ underflow ({qt['bf16_prob_underflow_pct']:.2f}% → 0.00%)</text>
+  <text x="60" y="262" class="body">+{qt['asym_d128_opt_bit_gap_exact']:.2f} optimal bits at {qt['asym_d128_mem_overhead_pct']:.2f}% head memory</text>
 
-  <line class="arrow-cobalt" x1="560" y1="124" x2="560" y2="148"/>
+  <line class="arrow-cobalt" x1="364" y1="191" x2="392" y2="191"/>
 
-  <!-- LAYER 1: M1 + M2 -->
-  <rect class="panel-cobalt" x="32" y="150" width="1056" height="114"/>
-  <text x="50" y="174" class="h-cobalt">LAYER 1 · Large-Catalog Dynamic Routing &amp; Conformal Pruning (M1 · M2)</text>
+  <rect class="panel-cobalt" x="394" y="82" width="332" height="218"/>
+  <text x="410" y="108" class="h-cobalt">2. Dynamic Block KV &amp; Whitening</text>
+  <rect class="chip" x="410" y="122" width="300" height="72"/>
+  <text x="422" y="142" class="mono-cobalt">Unified RoPE + Online Ridge (λ*)</text>
+  <text x="422" y="160" class="body">N=500 RoPE: {kv['unified_rope_n500_rho96_pct']:.2f}% vs. {kv['naive_rope_n500_rho96_pct']:.2f}% naive</text>
+  <text x="422" y="178" class="body">λ* accuracy: {kv['lambda_star_full_acc_pct']:.2f}% vs. {kv['unreg_full_acc_pct']:.2f}% unreg</text>
+  <rect class="chip" x="410" y="206" width="300" height="78"/>
+  <text x="422" y="226" class="mono-cobalt">Sherman-Morrison &amp; Two-Hop KV</text>
+  <text x="422" y="244" class="body">Live hot-swap: {kv['hot_swap_us']:.2f} µs ({kv['hot_swap_speedup']:.2f}× vs. cold inv)</text>
+  <text x="422" y="262" class="body">Gray-Zone Two-Hop: −{kv['twohop_mod_kv_savings_pct']:.2f}% active KV</text>
 
-  <rect class="chip" x="50" y="186" width="494" height="64"/>
-  <text x="64" y="206" class="mono-cobalt">M1 · Dynamic Block KV + Unified RoPE + Online Ridge Whitening</text>
-  <text x="64" y="224" class="body">Unified RoPE + O(d²) Sherman-Morrison hot-swap ({t['track_a']['hot_swap_us']:.2f} µs, {t['track_a']['hot_swap_speedup']:.2f}× vs. cold inv)</text>
-  <text x="64" y="240" class="body">Closed-form λ* accuracy: {t['track_a']['lambda_star_full_acc_pct']:.2f}% vs. {t['track_a']['unreg_full_acc_pct']:.2f}% unreg · Gray-Zone Two-Hop: -{t['track_a']['twohop_mod_kv_savings_pct']:.2f}% KV</text>
+  <line class="arrow-cobalt" x1="726" y1="191" x2="754" y2="191"/>
 
-  <line class="arrow-cobalt" x1="544" y1="218" x2="572" y2="218"/>
+  <rect class="panel-amber" x="756" y="82" width="332" height="218"/>
+  <text x="772" y="108" class="h-amber">3. Conformal Pruning &amp; Escalation</text>
+  <rect class="chip" x="772" y="122" width="300" height="72"/>
+  <text x="784" y="142" class="mono">Set-Inclusion Mondrian-k Pruning</text>
+  <text x="784" y="160" class="body">{cp['mondrian_marginal_cov_pct']:.2f}% coverage in {cp['mondrian_mean_size']:.2f} mean slots</text>
+  <text x="784" y="178" class="body">{cp['size_ratio_vs_rag']:.2f}× smaller sets than single-vector RAG</text>
+  <rect class="chip" x="772" y="206" width="300" height="78"/>
+  <text x="784" y="226" class="mono">3-State Pareto (LOCAL / ASK / CLOUD)</text>
+  <text x="784" y="244" class="body">Selective FE risk {cp['selective_fe_risk_pct']:.2f}% · OOV leak {cp['oov_cloud_leak_pct']:.2f}%</text>
+  <text x="784" y="262" class="body">{cp['cost_savings_vs_cloud500_x']:.1f}× cheaper than 500-tool always-cloud</text>
 
-  <rect class="chip" x="576" y="186" width="494" height="64"/>
-  <text x="590" y="206" class="mono-cobalt">M2 · Mondrian-k Conformal Pruning &amp; 3-State Pareto Routing</text>
-  <text x="590" y="224" class="body">{t['track_b']['mondrian_marginal_cov_pct']:.2f}% zero-miss coverage in {t['track_b']['mondrian_mean_size']:.2f} tools ({t['track_b']['size_ratio_vs_rag']:.2f}× smaller than RAG CP)</text>
-  <text x="590" y="240" class="body">LOCAL / ASK ({t['track_b']['oov_ask_f1_pct']:.2f}% OOV-ASK F1, {t['track_b']['oov_cloud_leak_pct']:.2f}% cloud leak) / ESCALATE ({t['track_b']['cost_savings_vs_cloud500_x']:.1f}× lower cost)</text>
+  <!-- Real-Hardware Foundation Bar -->
+  <rect class="panel" x="32" y="322" width="1056" height="74"/>
+  <text x="50" y="348" class="h-slate">Preserved Real-Hardware Edge Runtime (Apple M2 Ultra Packed 4-Bit MLX · src/ptrslot/backends/mlx_runtime.py)</text>
+  <text x="50" y="370" class="body">169.15 MiB total disk bundle · zero PyTorch dependency · 402.9–428.4 MiB RSS · ~5–6 saved-token break-even (1.09×–1.10× parallel 2-tool vs. 0.77× 3-tok abstain)</text>
+  <text x="50" y="388" class="subtitle">Companion black-box MCP proxy (zero model fine-tuning): mcp-sifter · mcpsifter.bakeyzhang.dev · DOI 10.5281/zenodo.25775704</text>
 
-  <line class="arrow" x1="296" y1="264" x2="296" y2="288"/>
-  <line class="arrow" x1="824" y1="264" x2="824" y2="288"/>
-
-  <!-- LAYER 2 (Left): M3 + M4 -->
-  <rect class="panel-verdigris" x="32" y="290" width="512" height="132"/>
-  <text x="50" y="314" class="h-verdigris">LAYER 2 · Edge Quantization &amp; Sparse MoE Carving (M3 · M4)</text>
-
-  <rect class="chip" x="50" y="326" width="232" height="82"/>
-  <text x="62" y="345" class="mono">M3 · 0%-Pad 4-Bit PTQ</text>
-  <text x="62" y="363" class="body">Paley-Kronecker Hadamard Q</text>
-  <text x="62" y="379" class="body">Outlier rescue: {t['track_c']['outlier_a2_raw_binding_pct']:.2f}% → {t['track_c']['outlier_a2_fwht_binding_pct']:.0f}%</text>
-  <text x="62" y="395" class="body">FP32 log-space avoids BF16 2⁻⁹</text>
-
-  <rect class="chip" x="296" y="326" width="232" height="82"/>
-  <text x="308" y="345" class="mono">M4 · Zero-SGD MoE Carving</text>
-  <text x="308" y="363" class="body">Debiased Submodular Log-Det</text>
-  <text x="308" y="379" class="body">Hybrid Attn Water-Filling (p_skip)</text>
-  <text x="308" y="395" class="body">10% budget: {t['track_d']['p10_wf_em_pct']:.2f}% vs. {t['track_d']['p10_wnorm_em_pct']:.2f}%</text>
-
-  <!-- LAYER 3 (Right): M5 + M6 + M7 -->
-  <rect class="panel-verdigris" x="576" y="290" width="512" height="132"/>
-  <text x="594" y="314" class="h-verdigris">LAYER 3 · Structured Multi-Slot Binding &amp; Guards (M5 · M6 · M7)</text>
-
-  <rect class="chip" x="594" y="326" width="154" height="82"/>
-  <text x="604" y="345" class="mono">M5 · Hybrid Args</text>
-  <text x="604" y="363" class="body">ℝᶜ × (S¹)ᶜ manifolds</text>
-  <text x="604" y="379" class="body">PSGuard-v2: {t['track_1']['p1_psguard_v2_em_pct']:.2f}% EM</text>
-  <text x="604" y="395" class="body">Clone-FP -{t['track_1']['p1_clone_fp_reduction_pct']:.2f}%</text>
-
-  <rect class="chip" x="756" y="326" width="154" height="82"/>
-  <text x="766" y="345" class="mono">M6 · Temporal DAG</text>
-  <text x="766" y="363" class="body">0 B KV atomic register</text>
-  <text x="766" y="379" class="body">Rank-16 + DAG-Guard</text>
-  <text x="766" y="395" class="body">0.00% cyc · {t['track_2']['episode_8turn_em_pct']:.2f}% EM</text>
-
-  <rect class="chip" x="918" y="326" width="152" height="82"/>
-  <text x="928" y="345" class="mono">M7 · Spatial 2D/3D</text>
-  <text x="928" y="363" class="body">Exact r* = 2D_geo + 2</text>
-  <text x="928" y="379" class="body">2-Hop hard peeling</text>
-  <text x="928" y="395" class="body">{t['track_e']['guard_3d_latency_ms']:.3f}–{t['track_e']['guard_2d_scoped_ms']:.3f} ms</text>
-
-  <line class="arrow" x1="296" y1="422" x2="296" y2="446"/>
-  <line class="arrow" x1="824" y1="422" x2="824" y2="446"/>
-
-  <!-- LAYER 4: M8 + M9 -->
-  <rect class="panel-amber" x="32" y="448" width="1056" height="96"/>
-  <text x="50" y="472" class="h-amber">LAYER 4 · Open-World Security &amp; Closed-Loop ReAct Control (M8 · M9)</text>
-
-  <rect class="chip" x="50" y="484" width="496" height="46"/>
-  <text x="64" y="503" class="mono">M8 · ASR Dual-Channel Fusion &amp; PIRC-1..4 Zero-MI Firewall</text>
-  <text x="64" y="520" class="body">Optimal w*_phon = {t['track_f']['w_star_chernoff']:.4f} · {t['track_f']['pirc_pgd_hijack_asr_pct']:.2f}% white-box PGD hijack · 0.0000 bits MI · 0.00% silent spoof</text>
-
-  <rect class="chip" x="574" y="484" width="496" height="46"/>
-  <text x="588" y="503" class="mono">M9 · Dynamic ReAct Field-Delta Keying + POMDP + Loop-Guard</text>
-  <text x="588" y="520" class="body">AST FDK {t['track_g']['fdk_real_json_snr_gain_x']:,.1f}× SNR on real JSON · POMDP -{t['track_g']['cost_reduction_vs_cloud_pct']:.2f}% cost · 0.00% cycle timeouts</text>
-
-  <!-- Footer Evidence Legend -->
-  <rect class="panel" x="32" y="560" width="1056" height="40"/>
-  <text x="50" y="585" class="body"><tspan class="mono-cobalt">Verification Scope:</tspan>  Real Hardware = Apple M2 Ultra 4-bit MLX (169.15 MiB, 5–6 tok break-even)  |  M1–M9 = 5-Seed Pure-CPU Theory &amp; Matrix Suite (verification_v2/)</text>
+  <!-- Evidence Boundary Footer -->
+  <rect class="panel" x="32" y="410" width="1056" height="42"/>
+  <text x="50" y="436" class="body"><tspan class="mono-cobalt">Evidence Boundary:</tspan>  Top 3 pillars = 5-seed pure-CPU proofs &amp; matrix suite (verification_v2/)  |  Bottom bar = Apple M2 Ultra hardware measurements (v1.3.1 baseline)</text>
 </svg>
 """
     out = REPO_ROOT / "docs" / "assets" / "psd2_architecture.svg"
@@ -500,7 +551,37 @@ def write_arch_svg(tracks_data: Dict[str, Any]) -> Path:
     return out
 
 
-def write_fig1_pdf(tracks_data: Dict[str, Any]) -> Optional[Path]:
+def write_fig1_pdf(core_data: Dict[str, Any]) -> Optional[Path]:
+    kv = core_data["pillars"]["dynamic_block_kv"]
+    cp = core_data["pillars"]["conformal_pruning"]
+    qt = core_data["pillars"]["quantized_capacity"]
+
+    sidecar = {
+        "schema_version": "2.0",
+        "artifact_type": "diagram",
+        "figure_id": "fig1_psd2_architecture",
+        "source_jsons": [
+            "verification_v2/dynamic_block_kv/results_dynamic_block_kv.json",
+            "verification_v2/conformal_pruning/results_conformal_pruning.json",
+            "verification_v2/quantized_capacity/results_quantized_capacity.json",
+        ],
+        "metrics_displayed": {
+            "outlier_rescue_pct": [qt["outlier_a2_raw_binding_pct"], qt["outlier_a2_fwht_binding_pct"]],
+            "bf16_underflow_pct": qt["bf16_prob_underflow_pct"],
+            "unified_vs_naive_rope_pct": [kv["unified_rope_n500_rho96_pct"], kv["naive_rope_n500_rho96_pct"]],
+            "lambda_star_vs_unreg_pct": [kv["lambda_star_full_acc_pct"], kv["unreg_full_acc_pct"]],
+            "hot_swap_us": kv["hot_swap_us"],
+            "twohop_kv_savings_pct": kv["twohop_mod_kv_savings_pct"],
+            "mondrian_cov_pct": cp["mondrian_marginal_cov_pct"],
+            "mondrian_mean_size": cp["mondrian_mean_size"],
+            "size_ratio_vs_rag": cp["size_ratio_vs_rag"],
+            "cost_savings_vs_cloud500_x": cp["cost_savings_vs_cloud500_x"],
+        },
+    }
+    sidecar_path = REPO_ROOT / "paper_v2" / "figures" / "fig1_psd2_architecture.data.json"
+    sidecar_path.parent.mkdir(parents=True, exist_ok=True)
+    sidecar_path.write_text(json.dumps(sidecar, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
     try:
         import matplotlib
 
@@ -510,15 +591,13 @@ def write_fig1_pdf(tracks_data: Dict[str, Any]) -> Optional[Path]:
     except ImportError:
         return None
 
-    t = tracks_data["tracks"]
-
     plt.rcParams["font.family"] = "sans-serif"
     plt.rcParams["font.sans-serif"] = ["DejaVu Sans", "Helvetica", "Arial"]
     plt.rcParams["mathtext.fontset"] = "dejavusans"
 
-    fig, ax = plt.subplots(figsize=(11.0, 5.7))
+    fig, ax = plt.subplots(figsize=(11.0, 4.7))
     ax.set_xlim(0, 110)
-    ax.set_ylim(0, 57)
+    ax.set_ylim(0, 47)
     ax.axis("off")
 
     def box(x: float, y: float, w: float, h: float, fc: str, ec: str, lw: float = 1.2, r: float = 0.8) -> None:
@@ -534,132 +613,57 @@ def write_fig1_pdf(tracks_data: Dict[str, Any]) -> Optional[Path]:
             )
         )
 
-    ax.text(
-        2.0,
-        54.3,
-        "Pointer-Slot Decoding (PSD) 2.0: Four-Layer Multi-Slot Static-KV Architecture (M1–M9)",
-        fontsize=11.3,
-        fontweight="bold",
-        color="#0F172A",
-    )
-    ax.text(
-        2.0,
-        52.0,
-        r"Inputs: Dynamic Catalog $C$ (tools / DOM / 3D scene)  +  Trusted User Query $U$ (Text / ASR)  +  Untrusted Data $D_{\mathrm{adv}}$ (Isolated by PIRC)",
-        fontsize=8.2,
-        color="#475569",
-    )
+    ax.text(2.0, 44.0, "Pointer-Slot Decoding (PSD) 2.0: Core Static-KV Inference Architecture", fontsize=11.4, fontweight="bold", color="#0F172A")
+    ax.text(2.0, 41.6, "Three white-box static-KV mechanisms over a packed 4-bit edge backbone and single shared KV cache", fontsize=8.3, color="#475569")
 
-    # LAYER 1: M1 + M2
-    box(2.0, 38.6, 106.0, 11.6, "#EFF6FF", "#1E40AF", lw=1.4)
-    ax.text(
-        3.4,
-        48.2,
-        "LAYER 1 · Large-Catalog Dynamic Routing & Conformal Pruning (M1 · M2)",
-        fontsize=8.8,
-        fontweight="bold",
-        color="#1E40AF",
-    )
-    box(3.4, 39.8, 49.4, 7.2, "#FFFFFF", "#94A3B8", lw=0.9)
-    ax.text(4.4, 45.1, "M1 · Dynamic Block KV + Unified RoPE + Online Ridge Whitening", fontsize=7.9, fontweight="bold", color="#1E40AF")
-    ax.text(
-        4.4,
-        42.8,
-        rf"Unified RoPE + $O(d^2)$ Sherman-Morrison hot-swap ({t['track_a']['hot_swap_us']:.2f} $\mu$s, {t['track_a']['hot_swap_speedup']:.2f}$\times$ vs. cold inv)",
-        fontsize=7.2,
-        color="#334155",
-    )
-    ax.text(
-        4.4,
-        40.8,
-        rf"Closed-form $\lambda^*$ acc: {t['track_a']['lambda_star_full_acc_pct']:.2f}% vs. {t['track_a']['unreg_full_acc_pct']:.2f}% unreg · Gray-Zone Two-Hop: −{t['track_a']['twohop_mod_kv_savings_pct']:.2f}% KV",
-        fontsize=7.2,
-        color="#334155",
-    )
+    # Pillar 1: 4-bit Quantization
+    box(2.0, 16.5, 32.5, 23.2, "#F0FDFA", "#0A6B63", lw=1.4)
+    ax.text(3.4, 37.3, "1. Zero-Padding 4-Bit Backbone", fontsize=8.8, fontweight="bold", color="#0A6B63")
+    box(3.4, 27.6, 29.7, 8.2, "#FFFFFF", "#CBD5E1", lw=0.9)
+    ax.text(4.4, 33.8, "Paley-Kronecker Hadamard Q (0% Pad)", fontsize=7.6, fontweight="bold", color="#0F172A")
+    ax.text(4.4, 31.4, r"$H_{28} \otimes H_{32}$ ($d=896$) · $H_{20} \otimes H_{128}$ ($d=2560$)", fontsize=7.1, color="#334155")
+    ax.text(4.4, 29.1, rf"Outlier rescue: {qt['outlier_a2_raw_binding_pct']:.2f}% $\to$ {qt['outlier_a2_fwht_binding_pct']:.0f}% ($\alpha=2.0$)", fontsize=7.1, color="#334155")
+    box(3.4, 17.9, 29.7, 8.4, "#FFFFFF", "#CBD5E1", lw=0.9)
+    ax.text(4.4, 24.3, "Asymmetric FP32 Log-Space Head", fontsize=7.6, fontweight="bold", color="#0F172A")
+    ax.text(4.4, 21.9, rf"Avoids BF16 $2^{{-9}}$ underflow ({qt['bf16_prob_underflow_pct']:.2f}% $\to$ 0.00%)", fontsize=7.1, color="#334155")
+    ax.text(4.4, 19.6, f"+{qt['asym_d128_opt_bit_gap_exact']:.2f} optimal bits ({qt['asym_d128_mem_overhead_pct']:.2f}% memory)", fontsize=7.1, color="#334155")
 
-    box(57.2, 39.8, 49.4, 7.2, "#FFFFFF", "#94A3B8", lw=0.9)
-    ax.text(58.2, 45.1, "M2 · Mondrian-k Conformal Pruning & 3-State Pareto Routing", fontsize=7.9, fontweight="bold", color="#1E40AF")
-    ax.text(
-        58.2,
-        42.8,
-        rf"{t['track_b']['mondrian_marginal_cov_pct']:.2f}% zero-miss coverage in {t['track_b']['mondrian_mean_size']:.2f} tools ({t['track_b']['size_ratio_vs_rag']:.2f}$\times$ smaller than RAG CP)",
-        fontsize=7.2,
-        color="#334155",
-    )
-    ax.text(
-        58.2,
-        40.8,
-        rf"LOCAL / ASK ({t['track_b']['oov_ask_f1_pct']:.2f}% OOV-ASK F1, {t['track_b']['oov_cloud_leak_pct']:.2f}% leak) / ESCALATE ({t['track_b']['cost_savings_vs_cloud500_x']:.1f}$\times$ cheaper)",
-        fontsize=7.2,
-        color="#334155",
-    )
+    ax.annotate("", xy=(38.6, 28.1), xytext=(34.8, 28.1), arrowprops=dict(arrowstyle="->", color="#1E40AF", lw=1.5))
 
-    ax.annotate("", xy=(57.0, 43.4), xytext=(53.0, 43.4), arrowprops=dict(arrowstyle="->", color="#1E40AF", lw=1.4))
+    # Pillar 2: Dynamic Block KV & Whitening
+    box(38.8, 16.5, 32.5, 23.2, "#EFF6FF", "#1E40AF", lw=1.4)
+    ax.text(40.2, 37.3, "2. Dynamic Block KV & Whitening", fontsize=8.8, fontweight="bold", color="#1E40AF")
+    box(40.2, 27.6, 29.7, 8.2, "#FFFFFF", "#CBD5E1", lw=0.9)
+    ax.text(41.2, 33.8, r"Unified RoPE + Online Ridge ($\lambda^*$)", fontsize=7.6, fontweight="bold", color="#1E40AF")
+    ax.text(41.2, 31.4, f"N=500 RoPE: {kv['unified_rope_n500_rho96_pct']:.2f}% vs. {kv['naive_rope_n500_rho96_pct']:.2f}% naive", fontsize=7.1, color="#334155")
+    ax.text(41.2, 29.1, rf"$\lambda^*$ acc: {kv['lambda_star_full_acc_pct']:.2f}% vs. {kv['unreg_full_acc_pct']:.2f}% unreg", fontsize=7.1, color="#334155")
+    box(40.2, 17.9, 29.7, 8.4, "#FFFFFF", "#CBD5E1", lw=0.9)
+    ax.text(41.2, 24.3, "Sherman-Morrison & Two-Hop KV", fontsize=7.6, fontweight="bold", color="#1E40AF")
+    ax.text(41.2, 21.9, rf"Hot-swap: {kv['hot_swap_us']:.2f} $\mu$s ({kv['hot_swap_speedup']:.2f}$\times$ vs. cold inv)", fontsize=7.1, color="#334155")
+    ax.text(41.2, 19.6, f"Gray-Zone Two-Hop: −{kv['twohop_mod_kv_savings_pct']:.2f}% active KV", fontsize=7.1, color="#334155")
 
-    # LAYER 2: M3 + M4
-    box(2.0, 22.4, 51.0, 14.0, "#F0FDFA", "#0A6B63", lw=1.3)
-    ax.text(3.4, 34.4, "LAYER 2 · Edge Quantization & Sparse MoE (M3 · M4)", fontsize=8.7, fontweight="bold", color="#0A6B63")
-    box(3.4, 23.6, 23.4, 9.6, "#FFFFFF", "#94A3B8", lw=0.9)
-    ax.text(4.3, 31.2, "M3 · 0%-Pad 4-Bit PTQ", fontsize=7.8, fontweight="bold", color="#0F172A")
-    ax.text(4.3, 29.0, r"Paley-Kronecker Hadamard $Q$", fontsize=7.2, color="#334155")
-    ax.text(4.3, 27.0, rf"Outlier rescue: {t['track_c']['outlier_a2_raw_binding_pct']:.2f}% $\to$ 100%", fontsize=7.2, color="#334155")
-    ax.text(4.3, 25.0, r"FP32 log-space avoids BF16 $2^{-9}$", fontsize=7.2, color="#334155")
+    ax.annotate("", xy=(75.4, 28.1), xytext=(71.6, 28.1), arrowprops=dict(arrowstyle="->", color="#1E40AF", lw=1.5))
 
-    box(28.2, 23.6, 23.4, 9.6, "#FFFFFF", "#94A3B8", lw=0.9)
-    ax.text(29.1, 31.2, "M4 · Zero-SGD MoE Carving", fontsize=7.8, fontweight="bold", color="#0F172A")
-    ax.text(29.1, 29.0, "Debiased Submodular Log-Det", fontsize=7.2, color="#334155")
-    ax.text(29.1, 27.0, "Hybrid Attn Water-Filling", fontsize=7.2, color="#334155")
-    ax.text(29.1, 25.0, f"10% budget: {t['track_d']['p10_wf_em_pct']:.2f}% vs. {t['track_d']['p10_wnorm_em_pct']:.2f}%", fontsize=7.2, color="#334155")
+    # Pillar 3: Conformal Pruning & Escalation
+    box(75.6, 16.5, 32.4, 23.2, "#FFFBEB", "#B45309", lw=1.4)
+    ax.text(77.0, 37.3, "3. Conformal Pruning & Escalation", fontsize=8.8, fontweight="bold", color="#92400E")
+    box(77.0, 27.6, 29.6, 8.2, "#FFFFFF", "#CBD5E1", lw=0.9)
+    ax.text(78.0, 33.8, "Set-Inclusion Mondrian-k Pruning", fontsize=7.6, fontweight="bold", color="#0F172A")
+    ax.text(78.0, 31.4, f"{cp['mondrian_marginal_cov_pct']:.2f}% coverage in {cp['mondrian_mean_size']:.2f} mean slots", fontsize=7.1, color="#334155")
+    ax.text(78.0, 29.1, rf"{cp['size_ratio_vs_rag']:.2f}$\times$ smaller sets than RAG CP", fontsize=7.1, color="#334155")
+    box(77.0, 17.9, 29.6, 8.4, "#FFFFFF", "#CBD5E1", lw=0.9)
+    ax.text(78.0, 24.3, "3-State Pareto (LOCAL / ASK / CLOUD)", fontsize=7.6, fontweight="bold", color="#0F172A")
+    ax.text(78.0, 21.9, f"Selective FE {cp['selective_fe_risk_pct']:.2f}% · OOV leak {cp['oov_cloud_leak_pct']:.2f}%", fontsize=7.1, color="#334155")
+    ax.text(78.0, 19.6, rf"{cp['cost_savings_vs_cloud500_x']:.1f}$\times$ cheaper than 500-tool cloud", fontsize=7.1, color="#334155")
 
-    # LAYER 3: M5 + M6 + M7
-    box(55.0, 22.4, 53.0, 14.0, "#F0FDFA", "#0A6B63", lw=1.3)
-    ax.text(56.4, 34.4, "LAYER 3 · Structured Binding & Guards (M5 · M6 · M7)", fontsize=8.7, fontweight="bold", color="#0A6B63")
-    box(56.4, 23.6, 16.0, 9.6, "#FFFFFF", "#94A3B8", lw=0.9)
-    ax.text(57.2, 31.2, "M5 · Hybrid Args", fontsize=7.8, fontweight="bold", color="#0F172A")
-    ax.text(57.2, 29.0, r"$\mathbb{R}^C \times (S^1)^C$ manifolds", fontsize=7.1, color="#334155")
-    ax.text(57.2, 27.0, f"PSGuard-v2 {t['track_1']['p1_psguard_v2_em_pct']:.2f}%", fontsize=7.1, color="#334155")
-    ax.text(57.2, 25.0, f"Clone-FP −{t['track_1']['p1_clone_fp_reduction_pct']:.2f}%", fontsize=7.1, color="#334155")
-
-    box(73.4, 23.6, 16.2, 9.6, "#FFFFFF", "#94A3B8", lw=0.9)
-    ax.text(74.2, 31.2, "M6 · Temporal DAG", fontsize=7.8, fontweight="bold", color="#0F172A")
-    ax.text(74.2, 29.0, "0 B KV register", fontsize=7.1, color="#334155")
-    ax.text(74.2, 27.0, "Rank-16 + Guard", fontsize=7.1, color="#334155")
-    ax.text(74.2, 25.0, f"0.00% cyc · {t['track_2']['episode_8turn_em_pct']:.2f}%", fontsize=7.1, color="#334155")
-
-    box(90.6, 23.6, 16.0, 9.6, "#FFFFFF", "#94A3B8", lw=0.9)
-    ax.text(91.4, 31.2, "M7 · Spatial 2D/3D", fontsize=7.8, fontweight="bold", color="#0F172A")
-    ax.text(91.4, 29.0, r"Exact $r^* = 6 / 8$", fontsize=7.1, color="#334155")
-    ax.text(91.4, 27.0, "2-Hop hard peeling", fontsize=7.1, color="#334155")
-    ax.text(91.4, 25.0, f"{t['track_e']['guard_3d_latency_ms']:.3f}–{t['track_e']['guard_2d_scoped_ms']:.3f} ms", fontsize=7.1, color="#334155")
-
-    ax.annotate("", xy=(27.5, 36.6), xytext=(27.5, 38.5), arrowprops=dict(arrowstyle="->", color="#475569", lw=1.2))
-    ax.annotate("", xy=(81.5, 36.6), xytext=(81.5, 38.5), arrowprops=dict(arrowstyle="->", color="#475569", lw=1.2))
-
-    # LAYER 4: M8 + M9
-    box(2.0, 8.0, 106.0, 11.8, "#FFFBEB", "#B45309", lw=1.3)
-    ax.text(3.4, 17.8, "LAYER 4 · Open-World Security & Closed-Loop ReAct Control (M8 · M9)", fontsize=8.7, fontweight="bold", color="#92400E")
-    box(3.4, 9.2, 50.6, 7.4, "#FFFFFF", "#94A3B8", lw=0.9)
-    ax.text(4.4, 14.7, "M8 · ASR Dual-Channel Fusion & PIRC-1..4 Zero-MI Firewall", fontsize=7.9, fontweight="bold", color="#0F172A")
-    ax.text(4.4, 12.4, rf"Chernoff-Minimax $w^*_{{\mathrm{{phon}}}} = {t['track_f']['w_star_chernoff']:.4f}$; 0.00% white-box PGD hijack", fontsize=7.2, color="#334155")
-    ax.text(4.4, 10.4, "0.0000 bits empirical MI · 0.00% silent delegated data-slot spoof", fontsize=7.2, color="#334155")
-
-    box(56.0, 9.2, 50.6, 7.4, "#FFFFFF", "#94A3B8", lw=0.9)
-    ax.text(57.0, 14.7, "M9 · Dynamic ReAct Field-Delta Keying, POMDP & Loop-Guard", fontsize=7.9, fontweight="bold", color="#0F172A")
-    ax.text(57.0, 12.4, rf"AST FDK {t['track_g']['fdk_real_json_snr_gain_x']:,.1f}$\times$ SNR on real JSON · POMDP −{t['track_g']['cost_reduction_vs_cloud_pct']:.2f}% total cost", fontsize=7.2, color="#334155")
-    ax.text(57.0, 10.4, "Loop-Guard + Brent: 0.00% cycle timeouts & 0.0000% legit false-kill", fontsize=7.2, color="#334155")
-
-    ax.annotate("", xy=(27.5, 20.0), xytext=(27.5, 22.3), arrowprops=dict(arrowstyle="->", color="#475569", lw=1.2))
-    ax.annotate("", xy=(81.5, 20.0), xytext=(81.5, 22.3), arrowprops=dict(arrowstyle="->", color="#475569", lw=1.2))
+    # Hardware Foundation
+    box(2.0, 7.2, 106.0, 7.2, "#FFFFFF", "#CBD5E1", lw=1.1)
+    ax.text(3.4, 12.1, "Preserved Real-Hardware Edge Runtime (Apple M2 Ultra Packed 4-Bit MLX · src/ptrslot/backends/mlx_runtime.py)", fontsize=8.0, fontweight="bold", color="#0F172A")
+    ax.text(3.4, 9.2, r"169.15 MiB bundle · zero PyTorch · 402.9–428.4 MiB RSS · ~5–6 saved-token break-even (1.09$\times$–1.10$\times$ parallel 2-tool vs. 0.77$\times$ 3-tok abstain)", fontsize=7.2, color="#334155")
 
     # Footer
-    box(2.0, 1.4, 106.0, 4.4, "#F4F7FA", "#CBD5E1", lw=1.0)
-    ax.text(
-        3.4,
-        3.2,
-        "Verification Scope: Real Hardware = Apple M2 Ultra 4-bit MLX (169.15 MiB, 5–6 tok break-even)  |  M1–M9 = 5-Seed Pure-CPU Suite (verification_v2/)",
-        fontsize=6.9,
-        color="#334155",
-    )
+    box(2.0, 1.4, 106.0, 4.2, "#F4F7FA", "#CBD5E1", lw=1.0)
+    ax.text(3.4, 3.0, "Evidence Boundary: Top 3 pillars = 5-seed pure-CPU suite (verification_v2/)  |  Hardware bar = Apple M2 Ultra MLX measurements (v1.3.1 baseline)", fontsize=6.9, color="#334155")
 
     out_pdf = REPO_ROOT / "paper_v2" / "figures" / "fig1_psd2_architecture.pdf"
     out_pdf.parent.mkdir(parents=True, exist_ok=True)
@@ -671,21 +675,25 @@ def write_fig1_pdf(tracks_data: Dict[str, Any]) -> Optional[Path]:
 
 def main() -> int:
     sha_out = build_sha256_manifest()
-    tracks_data = extract_psd2_tracks_metrics()
+    core_data = extract_psd2_core_metrics()
 
     data_dir = REPO_ROOT / "docs" / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
-    tracks_out = data_dir / "psd2_tracks_metrics.json"
-    tracks_out.write_text(json.dumps(tracks_data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    core_out = data_dir / "psd2_core_metrics.json"
+    core_out.write_text(json.dumps(core_data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    macro_out = write_latex_macros(tracks_data)
-    svg_out = write_arch_svg(tracks_data)
-    fig_out = write_fig1_pdf(tracks_data)
+    macro_out = write_latex_macros(core_data)
+    svg_out = write_arch_svg(core_data)
+    how_outs = write_how_it_works_svgs(core_data)
+    ba_outs = write_before_after_svgs(core_data)
+    fig_out = write_fig1_pdf(core_data)
 
     print(f"[SYNC OK] {sha_out.relative_to(REPO_ROOT)}")
-    print(f"[SYNC OK] {tracks_out.relative_to(REPO_ROOT)}")
+    print(f"[SYNC OK] {core_out.relative_to(REPO_ROOT)}")
     print(f"[SYNC OK] {macro_out.relative_to(REPO_ROOT)}")
     print(f"[SYNC OK] {svg_out.relative_to(REPO_ROOT)}")
+    for p in how_outs + ba_outs:
+        print(f"[SYNC OK] {p.relative_to(REPO_ROOT)}")
     if fig_out is not None:
         print(f"[SYNC OK] {fig_out.relative_to(REPO_ROOT)}")
     return 0

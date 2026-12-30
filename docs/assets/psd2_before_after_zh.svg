@@ -1,97 +1,53 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 452" width="1200" height="452" role="img" aria-label="基线瓶颈 vs. PSD 2.0 模块化实测跃迁（纯 CPU 5 种子验证）">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 480" width="1200" height="480" role="img" aria-label="朴素基线 vs. PSD 2.0 静态 KV 核心机制实测对比（纯 CPU 5 种子验证）">
   <defs>
-    <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#506075"/>
-    </marker>
-    <marker id="arr-cobalt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1E40AF"/>
-    </marker>
-    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0A6B63"/>
-    </marker>
-    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#9A4A0B"/>
-    </marker>
-    <marker id="arr-crimson" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#B42318"/>
-    </marker>
+    <style>
+      .bg { fill: #FFFFFF; stroke: #E2E8F0; stroke-width: 1.5; }
+      .t { font-family: 'IBM Plex Sans', 'PingFang SC', system-ui, sans-serif; font-size: 19px; font-weight: 700; fill: #0F172A; }
+      .sub { font-family: 'IBM Plex Sans', 'PingFang SC', system-ui, sans-serif; font-size: 12.5px; fill: #475569; }
+      .lbl { font-family: 'IBM Plex Sans', 'PingFang SC', system-ui, sans-serif; font-size: 13.5px; font-weight: 600; fill: #1E293B; }
+      .val0 { font-family: 'IBM Plex Mono', 'PingFang SC', monospace; font-size: 11.5px; fill: #64748B; }
+      .val1 { font-family: 'IBM Plex Mono', 'PingFang SC', monospace; font-size: 12px; font-weight: 700; fill: #0A6B63; }
+      .grid { stroke: #F1F5F9; stroke-width: 1; }
+      .axis { font-family: 'IBM Plex Mono', monospace; font-size: 11px; fill: #94A3B8; }
+    </style>
   </defs>
-  <rect x="0" y="0" width="1200" height="452" rx="10" fill="#F8FAFC"/>
-  <text x="36" y="38" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="20" font-weight="700" fill="#111827">基线瓶颈 vs. PSD 2.0 模块化实测跃迁（纯 CPU 5 种子验证）</text>
-  <text x="36" y="60" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" fill="#506075">全部数值取自冻结 psd2_tracks_metrics.json：灰色为常规基线，钴蓝/绿松石为 PSD 2.0 模块（M1–M6）实测值</text>
-  <rect x="36" y="76" width="14" height="10" rx="2" fill="#94A3B8"/>
-  <text x="56" y="85" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" fill="#334155">常规基线 (%)</text>
-  <rect x="172" y="76" width="14" height="10" rx="2" fill="#0A6B63"/>
-  <text x="192" y="85" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" fill="#334155">PSD 2.0 实测 (%)</text>
-  <rect x="28" y="98" width="760" height="332" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
-  <line x1="304.0" y1="112" x2="304.0" y2="410" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 3"/>
-  <text x="304.0" y="423" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#506075">0%</text>
-  <line x1="384.0" y1="112" x2="384.0" y2="410" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 3"/>
-  <text x="384.0" y="423" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#506075">25%</text>
-  <line x1="464.0" y1="112" x2="464.0" y2="410" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 3"/>
-  <text x="464.0" y="423" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#506075">50%</text>
-  <line x1="544.0" y1="112" x2="544.0" y2="410" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 3"/>
-  <text x="544.0" y="423" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#506075">75%</text>
-  <line x1="624.0" y1="112" x2="624.0" y2="410" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 3"/>
-  <text x="624.0" y="423" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#506075">100%</text>
-  <text x="44" y="137" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="700" fill="#111827">M1 · 动态分块 KV 岭白化</text>
-  <text x="44" y="155" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.2" fill="#506075">无白化基线 → 最优岭白化 λ*</text>
-  <rect x="304" y="124" width="146.7" height="14" rx="3" fill="#94A3B8"/>
-  <text x="456.7" y="135" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#506075">45.9%</text>
-  <rect x="304" y="142" width="274.0" height="16" rx="3" fill="#1E40AF"/>
-  <text x="584.0" y="154" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.2" font-weight="700" fill="#1E40AF">85.6%</text>
-  <rect x="704" y="134" width="72" height="22" rx="4" fill="#EFF4FF" stroke="#93C5FD"/>
-  <text x="740" y="149" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.8" font-weight="700" fill="#1E40AF">+39.76 pp</text>
-  <text x="44" y="195" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="700" fill="#111827">M3 · 4-bit 离群点 Hadamard 救回</text>
-  <text x="44" y="213" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.2" fill="#506075">原始 4-bit 崩塌 → 0% 填充 Hadamard</text>
-  <rect x="304" y="182" width="4.3" height="14" rx="3" fill="#94A3B8"/>
-  <text x="314.3" y="193" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#506075">1.3%</text>
-  <rect x="304" y="200" width="320.0" height="16" rx="3" fill="#0A6B63"/>
-  <text x="630.0" y="212" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.2" font-weight="700" fill="#0A6B63">100.0%</text>
-  <rect x="704" y="192" width="72" height="22" rx="4" fill="#ECFDF9" stroke="#5EEAD4"/>
-  <text x="740" y="207" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.8" font-weight="700" fill="#0A6B63">+98.67 pp</text>
-  <text x="44" y="253" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="700" fill="#111827">M4 · 10% 预算稀疏 MoE 雕刻</text>
-  <text x="44" y="271" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.2" fill="#506075">Weight×Norm 裁剪 → 次模 Log-Det 注水</text>
-  <rect x="304" y="240" width="82.9" height="14" rx="3" fill="#94A3B8"/>
-  <text x="392.9" y="251" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#506075">25.9%</text>
-  <rect x="304" y="258" width="311.0" height="16" rx="3" fill="#0A6B63"/>
-  <text x="621.0" y="270" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.2" font-weight="700" fill="#0A6B63">97.2%</text>
-  <rect x="704" y="250" width="72" height="22" rx="4" fill="#ECFDF9" stroke="#5EEAD4"/>
-  <text x="740" y="265" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.8" font-weight="700" fill="#0A6B63">+71.28 pp</text>
-  <text x="44" y="311" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="700" fill="#111827">M5 · 高维混合流形参数绑定</text>
-  <text x="44" y="329" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.2" fill="#506075">旧版静态槽基线 → SAHR + PSGuard</text>
-  <rect x="304" y="298" width="200.5" height="14" rx="3" fill="#94A3B8"/>
-  <text x="510.5" y="309" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#506075">62.6%</text>
-  <rect x="304" y="316" width="305.8" height="16" rx="3" fill="#1E40AF"/>
-  <text x="615.8" y="328" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.2" font-weight="700" fill="#1E40AF">95.5%</text>
-  <rect x="704" y="308" width="72" height="22" rx="4" fill="#EFF4FF" stroke="#93C5FD"/>
-  <text x="740" y="323" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.8" font-weight="700" fill="#1E40AF">+32.90 pp</text>
-  <text x="44" y="369" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="700" fill="#111827">M6 · 跨 8 轮原子溯源寄存器</text>
-  <text x="44" y="387" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.2" fill="#506075">叠加态基线 → 0 B 增长溯源槽</text>
-  <rect x="304" y="356" width="135.7" height="14" rx="3" fill="#94A3B8"/>
-  <text x="445.7" y="367" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#506075">42.4%</text>
-  <rect x="304" y="374" width="318.7" height="16" rx="3" fill="#0A6B63"/>
-  <text x="628.7" y="386" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.2" font-weight="700" fill="#0A6B63">99.6%</text>
-  <rect x="704" y="366" width="72" height="22" rx="4" fill="#ECFDF9" stroke="#5EEAD4"/>
-  <text x="740" y="381" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.8" font-weight="700" fill="#0A6B63">+57.20 pp</text>
-  <rect x="806" y="98" width="366" height="74" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
-  <rect x="818" y="110" width="128" height="22" rx="4" fill="#EFF4FF" stroke="#93C5FD"/>
-  <text x="882" y="125" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.2" font-weight="700" fill="#1E40AF">M2 · 保形剪枝</text>
-  <text x="1158" y="127" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15.2" font-weight="700" fill="#111827">53.15 → 4.89</text>
-  <text x="820" y="154" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" fill="#334155">候选工具缩小 10.86× · 99.26% 覆盖</text>
-  <rect x="806" y="184" width="366" height="74" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
-  <rect x="818" y="196" width="128" height="22" rx="4" fill="#ECFDF9" stroke="#5EEAD4"/>
-  <text x="882" y="211" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.2" font-weight="700" fill="#0A6B63">M7 · 3D 空间核</text>
-  <text x="1158" y="213" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15.2" font-weight="700" fill="#111827">100.0% / 0.27 ms</text>
-  <text x="820" y="240" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" fill="#334155">精确最小秩 r*=8 · 0.00% 违例</text>
-  <rect x="806" y="270" width="366" height="74" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
-  <rect x="818" y="282" width="128" height="22" rx="4" fill="#ECFDF9" stroke="#5EEAD4"/>
-  <text x="882" y="297" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.2" font-weight="700" fill="#0A6B63">M8 · PIRC 防火墙</text>
-  <text x="1158" y="299" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15.2" font-weight="700" fill="#111827">0.00% ASR</text>
-  <text x="820" y="326" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" fill="#334155">零互信息隔离白盒 PGD 间接注入</text>
-  <rect x="806" y="356" width="366" height="74" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
-  <rect x="818" y="368" width="128" height="22" rx="4" fill="#EFF4FF" stroke="#93C5FD"/>
-  <text x="882" y="383" text-anchor="middle" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.2" font-weight="700" fill="#1E40AF">M9 · 闭环停机</text>
-  <text x="1158" y="385" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15.2" font-weight="700" fill="#111827">-63.86% / 0.0%</text>
-  <text x="820" y="412" font-family="'Source Sans 3', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" fill="#334155">较全云降本 · Brent 环路超时 0%</text>
+  <rect class="bg" x="1" y="1" width="1198" height="478" rx="12"/>
+  <text x="36" y="40" class="t">朴素基线 vs. PSD 2.0 静态 KV 核心机制实测对比（纯 CPU 5 种子验证）</text>
+  <text x="36" y="64" class="sub">全部数值由 verification_v2/ 三份冻结 JSON 确定性生成 · 灰条为朴素基线，青绿条为 PSD 2.0 核心机制</text>
+  <line class="grid" x1="430" y1="92" x2="430" y2="452"/>
+  <line class="grid" x1="680" y1="92" x2="680" y2="452"/>
+  <line class="grid" x1="930" y1="92" x2="930" y2="452"/>
+  <text x="430" y="86" class="axis" text-anchor="middle">0%</text>
+  <text x="680" y="86" class="axis" text-anchor="middle">50%</text>
+  <text x="930" y="86" class="axis" text-anchor="middle">100%</text>
+  <text x="36" y="136" class="lbl">分块 KV 偏移对齐（N=500, ρ=0.96）</text>
+  <rect x="430" y="112" width="175.5" height="16" rx="4" fill="#CBD5E1"/>
+  <text x="615.5" y="124" class="val0">35.1% Naive RoPE</text>
+  <rect x="430" y="134" width="455.8" height="16" rx="4" fill="#0A6B63"/>
+  <text x="895.8" y="146" class="val1">91.2% Unified RoPE</text>
+  <text x="36" y="194" class="lbl">目录键在线岭白化（256×384 含噪键矩阵）</text>
+  <rect x="430" y="170" width="8.2" height="16" rx="4" fill="#CBD5E1"/>
+  <text x="448.2" y="182" class="val0">1.65% Unregularized</text>
+  <rect x="430" y="192" width="428.1" height="16" rx="4" fill="#0A6B63"/>
+  <text x="868.0" y="204" class="val1">85.61% Closed-Form λ*</text>
+  <text x="36" y="252" class="lbl">4-Bit 单通道离群点绑定救回（α=2.0）</text>
+  <rect x="430" y="228" width="6.7" height="16" rx="4" fill="#CBD5E1"/>
+  <text x="446.6" y="240" class="val0">1.33% Raw 4-Bit</text>
+  <rect x="430" y="250" width="500.0" height="16" rx="4" fill="#0A6B63"/>
+  <text x="940.0" y="262" class="val1">100.0% 0%-Pad Hadamard</text>
+  <text x="36" y="310" class="lbl">3-Bit 紧致双侧相变悬崖（d=896, 0.3B 维度）</text>
+  <rect x="430" y="286" width="120.0" height="16" rx="4" fill="#CBD5E1"/>
+  <text x="560.0" y="298" class="val0">24.0% Raw 3-Bit</text>
+  <rect x="430" y="308" width="500.0" height="16" rx="4" fill="#0A6B63"/>
+  <text x="940.0" y="320" class="val1">100.0% 0%-Pad Hadamard</text>
+  <text x="36" y="368" class="lbl">尾部干扰项数值保持率（零概率下溢）</text>
+  <rect x="430" y="344" width="241.9" height="16" rx="4" fill="#CBD5E1"/>
+  <text x="682.0" y="356" class="val0">48.4% BF16 Prob</text>
+  <rect x="430" y="366" width="500.0" height="16" rx="4" fill="#0A6B63"/>
+  <text x="940.0" y="378" class="val1">100.0% FP32 Log-Space</text>
+  <text x="36" y="426" class="lbl">≥99% 覆盖率下的目录压缩率（500 工具）</text>
+  <rect x="430" y="402" width="446.9" height="16" rx="4" fill="#CBD5E1"/>
+  <text x="886.9" y="414" class="val0">89.4% RAG (53.1 tools)</text>
+  <rect x="430" y="424" width="495.1" height="16" rx="4" fill="#0A6B63"/>
+  <text x="935.1" y="436" class="val1">99.02% Mondrian-k (4.89 tools)</text>
 </svg>

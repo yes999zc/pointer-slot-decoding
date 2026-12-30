@@ -1,20 +1,20 @@
 # Contributing to Pointer-Slot Decoding (PSD) 2.0
 
-Contributions that improve mathematical clarity, pure-CPU verification coverage (`verification_v2/`, `M1–M9`), the Apple MLX 4-bit runtime (`src/ptrslot/backends/mlx_runtime.py`), or documentation are welcome.
+Contributions that improve mathematical clarity, pure-CPU static-KV verification coverage (`verification_v2/`), the Apple MLX 4-bit runtime (`src/ptrslot/backends/mlx_runtime.py`), or documentation are welcome.
 
 ## Verification First
 
 Before opening a pull request, run the deterministic pure-CPU audit and repository hygiene checks:
 
 ```bash
-# Verify SHA-256 digests, AST purity, all 9 module frozen JSON assertions, and website/report parity
+# Verify SHA-256 digests, AST purity, all 3 core frozen JSON assertions, and website/report parity
 python3 verification_v2/run_all_audits.py
 
 # Verify file size caps, extensions, and zero private/secret leaks
 python3 scripts/check_repo_hygiene.py
 ```
 
-If you regenerate any frozen JSON artifact under `verification_v2/`, re-sync downstream manifests, website metrics, and LaTeX macros with:
+If you regenerate any frozen JSON artifact under `verification_v2/`, re-sync downstream manifests, website metrics, figures, and LaTeX macros with:
 
 ```bash
 python3 scripts/sync_psd2_metrics.py

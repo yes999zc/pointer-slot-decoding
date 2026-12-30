@@ -1,5 +1,5 @@
 name: Bug / Verification Issue
-description: Report a bug in verification_v2 (M1-M9), the Apple MLX 4-bit runtime, or docs
+description: Report a bug in verification_v2, the Apple MLX 4-bit runtime, or docs
 title: "[Bug]: "
 labels: ["bug"]
 body:
@@ -15,7 +15,7 @@ body:
     attributes:
       label: Area
       options:
-        - Verification Suite (verification_v2, M1-M9)
+        - Core Verification Suite (verification_v2)
         - Pure-MLX 4-Bit Runtime (src/ptrslot/backends/mlx_runtime.py)
         - Technical Report PDF / LaTeX (paper_v2)
         - Website (psd.bakeyzhang.dev)

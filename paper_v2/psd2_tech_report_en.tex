@@ -1,5 +1,5 @@
 \documentclass[11pt]{article}
-\usepackage[margin=0.92in]{geometry}
+\usepackage[margin=0.95in]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{graphicx}
@@ -13,9 +13,9 @@
 \usepackage[colorlinks=true,linkcolor=blue!65!black,citecolor=blue!60!black,urlcolor=blue!65!black]{hyperref}
 
 \hypersetup{
-  pdftitle={Pointer-Slot Decoding (PSD) 2.0: Multi-Slot Static-KV Routing, Edge Compression, and Deterministic Guard Architectures},
+  pdftitle={Pointer-Slot Decoding (PSD) 2.0: Scalable Static-KV Routing, Conformal Pruning, and Zero-Padding 4-Bit Edge Quantization},
   pdfauthor={Cong Zhang},
-  pdfsubject={Open-Source Engineering Technical Report v2.0.0}
+  pdfsubject={Open-Source Engineering Technical Report v2.0.1}
 }
 
 \emergencystretch=1.6em
@@ -29,9 +29,9 @@
 \input{tables/generated_v2_macros}
 
 \title{\bfseries Pointer-Slot Decoding (PSD) 2.0:\\
-Multi-Slot Static-KV Routing, Edge Compression,\\
-and Deterministic Guard Architectures\\[0.35em]
-\large\normalfont Open-Source Technical Report \& 9-Module Verification Specification (\texttt{v2.0.0})}
+Scalable Static-KV Routing, Conformal Pruning,\\
+and Zero-Padding 4-Bit Edge Quantization\\[0.35em]
+\large\normalfont Open-Source Technical Report \& Core Verification Specification (\texttt{v2.0.1})}
 
 \author{
   Cong Zhang \\
@@ -46,181 +46,127 @@ and Deterministic Guard Architectures\\[0.35em]
 \maketitle
 
 \begin{abstract}
-\noindent This technical report documents \textbf{Pointer-Slot Decoding (PSD) 2.0}, a modular white-box architecture and nine-module verification specification (\texttt{M1}--\texttt{M9}) extending single-KV pointer-slot routing from small fixed tool catalogs to dynamic large-scale catalogs, 4-bit edge runtimes, structured continuous/circular argument manifolds, cross-turn execution DAGs, 2D/3D spatial grounding, and injection-resistant closed-loop agents. We separate two distinct classes of evidence throughout the specification: (i)~the preserved real-hardware Apple M2 Ultra packed 4-bit MLX runtime (\texttt{169.15~MiB} disk bundle, \texttt{5}--\texttt{6} saved-token break-even); and (ii)~nine self-contained pure-CPU mathematical and 5-seed matrix verification modules (\texttt{verification\_v2/}) establishing closed-form capacity bounds, explicit counterexamples against naive baselines, and deterministic runtime contracts (\texttt{Write-Once Guard}, \texttt{PSGuard-v2}, \texttt{DAG-Guard}, \texttt{Spatial-Guard}, \texttt{PIRC}, and \texttt{Loop-Guard}). A separate zero-training black-box MCP routing proxy implementing principles from \texttt{M1}--\texttt{M2} and \texttt{M8}--\texttt{M9} is maintained independently as \texttt{mcp-sifter} (\url{https://mcpsifter.bakeyzhang.dev}). Earlier \texttt{v1.3.1} empirical findings remain indexed in Appendix~\ref{app:v131}.
+\noindent Pointer-Slot Decoding (PSD) replaces autoregressive generation of structured tool identifiers and repetitive schema prefills with lightweight pointer readout over a single shared static key-value (KV) cache. Earlier hardware and benchmark audits (\texttt{v1.3.1}) identified three bottlenecks that limit single-KV pointer routing in practice: representation anisotropy and rotary phase drift as catalogs grow beyond tens of tools, uncalibrated pointer confidence on multi-tool and out-of-catalog queries, and channel-outlier collapse alongside BF16 tail underflow under 3-bit and 4-bit edge quantization. This report documents the focused PSD 2.0 core specification addressing those three base mechanisms: (1) dynamic block-KV caching with unified RoPE offsets, closed-form online ridge whitening, and gray-zone two-hop compression; (2) extended-real set-inclusion \texttt{Mondrian-k} conformal slot pruning with three-state edge-cloud Pareto escalation; and (3) zero-padding Paley-Kronecker Hadamard 4-bit quantization with FP32 log-space readout bounds, paired with our preserved zero-PyTorch Apple M2 Ultra packed 4-bit MLX runtime (\texttt{169.15~MiB}, \texttt{5}--\texttt{6} saved-token break-even). Throughout this document, real-hardware MLX measurements and pure-CPU 5-seed mathematical verification (\texttt{verification\_v2/}) are reported strictly separately. Domain-specific extensions and black-box proxies are kept outside the PSD core specification; a companion zero-training Model Context Protocol proxy (\texttt{mcp-sifter}) is maintained independently at \url{https://mcpsifter.bakeyzhang.dev} (DOI: \href{https://doi.org/10.5281/zenodo.25775704}{10.5281/zenodo.25775704}).
 \end{abstract}
 
-\newpage
-\tableofcontents
-\newpage
+\vspace{0.5em}
 
 % ==============================================================================
 \needspace{6\baselineskip}
-\section{Overview and Architectural Evolution from PSD v1.3.1}
+\section{Overview and Motivation from PSD v1.3.1}
 \label{sec:intro}
 
-Early releases of Pointer-Slot Decoding (\texttt{v1.1.0} through \texttt{v1.3.1}) attached a lightweight FP32 bilinear pointer and route head onto an unmodified causal language model sharing a single KV cache. Same-hardware Apple M2 Ultra measurements and a clean-room eight-subset BFCL~v4 evaluation under a custom tool-disjoint split exposed four structural limits in that initial architecture:
+Standard tool-calling agents re-prefill verbose JSON schemas on every turn and ask a language model to emit tool names and structural syntax token by token. Pointer-Slot Decoding (PSD) takes a different white-box inference path. Static candidate definitions are prefilled once into a single shared KV cache, and a compact FP32 pointer and route head reads directly over the cached slot representations. Because the pointer indexes only slots present in the loaded KV cache, out-of-catalog tool name hallucinations are eliminated by construction while avoiding repeated prefill of static tool text.
+
+Same-hardware Apple M2 Ultra measurements and a clean-room eight-subset BFCL~v4 audit under a custom tool-disjoint split (\texttt{v1.3.1}, archived at \url{https://psd.bakeyzhang.dev/v1.3.1.html}) exposed three concrete bottlenecks in the initial single-KV design:
 \begin{enumerate}[leftmargin=1.5em,itemsep=3pt]
-  \item \textbf{Zero-shot large-catalog collapse.} A pointer head trained on short catalogs ($K \in [1, 6]$) fell to \texttt{2.3\%} Stage-1 tool exactness on zero-shot $K=32$ prompts due to backbone representation anisotropy (off-diagonal entity cosine \texttt{0.937} on \texttt{MNN-Pocket-0.3B}).
-  \item \textbf{Joint-training gradient starvation.} Placing normalization after linear projection produced \texttt{grad\_norm=90.01}, causing shared gradient clipping to starve Stage-2 argument LoRA updates and reduce conditional argument exact match by \texttt{11.9~pp}.
-  \item \textbf{High-bandwidth edge break-even.} On Apple M2 Ultra (\texttt{800~GB/s}), a long query-conditioned suffix added \texttt{+24.8~ms} to warm prefill, placing packed 4-bit break-even near \texttt{5}--\texttt{6} saved tokens (\texttt{1.10}$\times$ on parallel 2-tool calls versus \texttt{0.77}$\times$ on 3-token abstention).
-  \item \textbf{Flat single-turn scope limits.} Unprotected scalar slot ordering, 2-axis discrete locks, unguarded context concatenation, and myopic step thresholds break on continuous/circular argument manifolds, multi-turn causal DAGs, 2D/3D spatial layouts, spoken ASR noise, indirect prompt injections, and multi-step ReAct loops.
+  \item \textit{Catalog scaling and embedding crowding.} A pointer head trained on short catalogs ($K \in [1, 6]$) fell to \texttt{2.3\%} Stage-1 exactness on zero-shot $K=32$ distractors due to severe backbone representation anisotropy (off-diagonal entity cosine \texttt{0.937} on \texttt{MNN-Pocket-0.3B}), and naively caching independent tool blocks introduces rotary position interference.
+  \item \textit{Pointer calibration and edge-cloud escalation.} Raw pointer logits are overconfident on misses and provide no finite-sample coverage guarantee when multiple slots are required or when no loaded tool applies (out-of-catalog queries).
+  \item \textit{Low-bit quantization cliffs and hardware break-even.} Under 3-bit and 4-bit edge weights, single-channel activation outliers erase normal slot coordinates, BF16 probability accumulation underflows tail distractors, and on high-bandwidth Apple M2 Ultra memory (\texttt{800~GB/s}), query-conditioned warm prefill (\texttt{+24.8~ms}) places the packed 4-bit speed break-even near \texttt{5}--\texttt{6} saved tokens.
 \end{enumerate}
 
-PSD 2.0 decomposes the stack into four layers and nine modules (\texttt{M1}--\texttt{M9}, Figure~\ref{fig:arch}), where each module provides closed-form bounds, explicit refutation counterexamples for naive baselines, and a deterministic runtime guard. Every numeric value in Sections~\ref{sec:layer1}--\ref{sec:boundaries} is generated programmatically from frozen JSON files via \texttt{scripts/sync\_psd2\_metrics.py} and verified by \texttt{verification\_v2/run\_all\_audits.py}.
+PSD 2.0 focuses strictly on resolving these three base-layer bottlenecks around a single shared KV cache (Figure~\ref{fig:arch}). Every numerical metric in Sections~\ref{sec:kv}--\ref{sec:ledger} is generated programmatically from three frozen pure-CPU JSON files via \texttt{scripts/sync\_psd2\_metrics.py} and verified by \texttt{verification\_v2/run\_all\_audits.py}.
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{figures/fig1_psd2_architecture.pdf}
-  \caption{Pointer-Slot Decoding (PSD) 2.0 four-layer architecture spanning dynamic block KV routing and conformal pruning (\texttt{M1}--\texttt{M2}), edge compression (\texttt{M3}--\texttt{M4}), structured multi-slot binding guards (\texttt{M5}--\texttt{M7}), and open-world security and closed-loop control (\texttt{M8}--\texttt{M9}).}
+  \caption{Core Pointer-Slot Decoding (PSD) 2.0 static-KV inference architecture. Three pure-CPU verified base mechanisms (zero-padding 4-bit backbone rotation, dynamic block-KV whitening, and conformal three-state escalation) sit directly above the preserved Apple M2 Ultra packed 4-bit MLX runtime baseline. Evidence tiers remain separated throughout: 5-seed pure-CPU matrix suites (\texttt{seeds 42..46}, \texttt{verification\_v2/}) versus real hardware (\texttt{docs/EDGE\_MLX\_BENCH\_REPORT.md}).}
   \label{fig:arch}
 \end{figure}
 
 % ==============================================================================
 \needspace{6\baselineskip}
-\section{Layer 1: Large-Catalog Dynamic Routing and Conformal Pruning}
-\label{sec:layer1}
+\section{Dynamic Block-KV Caching, Unified RoPE, and Online Ridge Whitening}
+\label{sec:kv}
 
-Catalogs generated from enterprise OpenAPI specifications or multi-server tool aggregators routinely expose hundreds to thousands of candidate schemas. Layer~1 establishes how static-KV block caching, spectral whitening, and distribution-free set pruning scale without retraining on every catalog update.
+Production tool catalogs change frequently as endpoints are added, updated, or removed. Re-prefilling an entire concatenated catalog on every edit defeats static-KV amortization, yet caching tool blocks independently creates positional mismatch and embedding crowding. The verification suite in \texttt{verification\_v2/dynamic\_block\_kv/} establishes four closed-form and 5-seed pure-CPU verified properties:
 
-\subsection{M1: Dynamic Block KV, Unified RoPE Alignment, and Online Ridge Whitening}
-
-Caching independent tool blocks without positional alignment introduces phase drift across rotary planes. Module~\texttt{M1} (\texttt{verification\_v2/\allowbreak track\_a\_dynamic\_block\_kv/}) establishes four closed-form and 5-seed pure-CPU verified properties:
-\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-  \item \textbf{Unified RoPE offset alignment.} Across a $d=6$ multi-plane counterexample and a 16-cell $(N,\rho)$ grid, unaligned block offsets induce non-canceling $O(\sqrt{\rho})$ phase interference that drops $N=500, \rho=0.96$ routing accuracy from \TrackAUnifiedAcc{} to \TrackANaiveRopeAcc{} (\texttt{-56.05~pp}).
-  \item \textbf{Causal prefix asymmetry.} A causal prefix leaves the first sibling uncentered, creating an asymmetric prototype sink that lowers overall accuracy to \TrackACausalAcc{} (\texttt{24.43\%} on later siblings). Order-invariant catalog whitening removes this positional bias.
-  \item \textbf{Optimal ridge shrinkage and $O(d^2)$ hot-swaps.} Unregularized whitening ($\lambda \to 0^+$) is refuted via an exact Walsh-Hadamard counterexample. On noisy $256 \times 384$ key matrices, closed-form $\lambda^*_{\mathrm{theory}} = 0.004359$ achieves \TrackALambdaStarAcc{} accuracy versus \TrackAUnregAcc{} unregularized and \texttt{45.85\%} unwhitened. Across $T=1{,}000$ incremental insertions and deletions (\texttt{15,000} stepwise condition checks, \texttt{0} violations), a full Sherman-Morrison hot-swap cycle completes in \TrackAHotSwapUs{}~$\mu$s (\TrackAHotSwapSpeedup{} faster than cold Gram inversion).
-  \item \textbf{Adaptive Gray-Zone Two-Hop routing.} Pure Top-1 hierarchical routing hits an irrecoverable Hop-1 boundary-leakage floor (\texttt{21.76\%} error at $G=20, \rho_{\mathrm{out}}=0.78$). Opening the second cluster only inside a calibrated gray zone matches same-catalog flat accuracy within \texttt{0.03~pp} (\texttt{0.81\%} vs.\ \texttt{0.78\%} at $\rho_{\mathrm{out}}=0.65$) while reducing active KV blocks by \TrackATwoHopModKvSave{}.
+\begin{itemize}[leftmargin=1.5em,itemsep=3pt]
+  \item \textit{Unified RoPE offset alignment.} Caching tool blocks at unaligned rotary positions induces non-canceling $O(\sqrt{\rho})$ phase interference across rotary planes. On a $d=6$ multi-plane analytical counterexample and a 16-cell $(N,\rho)$ grid, unaligned block offsets reduce $N=500, \rho=0.96$ routing accuracy from \KvUnifiedAcc{} (unified RoPE alignment) to \KvNaiveRopeAcc{}, a drop of \texttt{56.05~pp}.
+  \item \textit{Eliminating causal prefix sink bias.} A standard causal prefix leaves the first tool block uncentered relative to subsequent siblings, creating an asymmetric prototype sink that lowers overall accuracy to \KvCausalAcc{} (\texttt{24.43\%} on later siblings). Order-invariant catalog whitening removes this positional asymmetry.
+  \item \textit{Closed-form ridge shrinkage and $O(d^2)$ hot-swaps.} Unregularized whitening ($\lambda \to 0^+$) is unstable and is refuted via an exact Walsh-Hadamard counterexample. On noisy $256 \times 384$ key matrices, closed-form ridge shrinkage $\lambda^*_{\mathrm{theory}} = 0.004359$ achieves \KvLambdaStarAcc{} routing accuracy compared with \KvUnregAcc{} unregularized and \KvUnwhitenedAcc{} unwhitened. Updating the whitener online via rank-1 Sherman-Morrison steps across $T=1{,}000$ live insertions and deletions (\texttt{15,000} stepwise condition-number checks, \texttt{0} bound violations) completes each full hot-swap cycle in \KvHotSwapUs{}~$\mu$s, running \KvHotSwapSpeedup{} faster than cold Gram inversion.
+  \item \textit{Adaptive gray-zone two-hop KV compression.} Pure Top-1 hierarchical clustering suffers an irrecoverable first-hop boundary-leakage floor (\KvTwoHopHighTopOneErr{} error at $G=20, \rho_{\mathrm{out}}=0.78$). Opening the second candidate cluster only when the first-hop margin falls inside a calibrated gray zone matches same-catalog flat accuracy within \texttt{0.03~pp} (\KvTwoHopModGrayErr{} vs.\ \KvTwoHopModFlatErr{} at $\rho_{\mathrm{out}}=0.65$) while reducing active KV blocks by \KvTwoHopModKvSave{}.
 \end{itemize}
-\noindent\emph{Scope:} On strictly unit-norm keys with zero prototype-norm variance ($\sigma_u = 0$), whitening ties unified-RoPE cosine; whitening gains (\texttt{+14.75} to \texttt{+51.80~pp}) arise on realistic unnormalized keys ($\sigma_u > 0$). Over-fragmenting atomic servers ($G \gg \sqrt{N}$) degrades cluster boundaries.
 
-\subsection{M2: \texttt{Mondrian-k} Conformal Pruning and Three-State Pareto Routing}
-
-Fixed Top-$K$ retrieval either under-covers multi-tool requests or floods prompts with distractors, and returns candidates on \texttt{100\%} of out-of-catalog (OOV) queries. Module~\texttt{M2} (\texttt{verification\_v2/\allowbreak track\_b\_conformal\_pruning/}) proves:
-\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-  \item \textbf{Refutation of naive per-slot conformal calibration.} Under disjoint failure coupling or pooled-$k$ interference, naive per-slot thresholds drop at $k=8, \alpha=0.05$ to \texttt{57.60\%} (analytical root \texttt{57.38\%} $< 60\%$). On $N=500$ near-neighbor tools at $\alpha=0.01$, naive per-slot falls to \texttt{97.32\%} (\texttt{95.63\%} at $k=6$).
-  \item \textbf{Extended-real set-inclusion \texttt{Mondrian-k} CP.} Stratifying by capped observable slot count with fallback $\widehat{K}(X; +\infty) = \mathcal{T}$ achieves \TrackBMondrianCov{} marginal coverage (\texttt{99.31\%} at $k=6$) with mean set size \TrackBMondrianSize{} tools (\texttt{99.02\%} compression, \texttt{p95 = 9.0}), shrinking candidate sets by \TrackBSizeRatio{} relative to single-vector RAG conformal sets (\TrackBRagSize{} tools).
-  \item \textbf{Three-state Lagrangian Pareto routing.} Jointly calibrating \texttt{LOCAL}, \texttt{ASK}, and \texttt{ESCALATE} with a held-out false-execution multiplier $\lambda_{\mathrm{FE}} > 0$ holds selective false-execution risk at \texttt{0.47\%} ($\le 1.0\%$ target), achieves \TrackBOovAskFOne{} OOV-\texttt{ASK} F1 (\texttt{0.39\%} OOV cloud leak), and lowers expected cost by \TrackBCostSaveCloud{} relative to 500-tool always-cloud execution (\texttt{0.273} vs.\ \texttt{10.531}).
-\end{itemize}
-\noindent\emph{Scope:} OOV queries must be excluded from in-domain conformal calibration (otherwise $\widehat{q}_{1-\alpha} = +\infty$), and compact set sizes require slot-drop rate $p_{\mathrm{drop}} < \alpha_{\mathrm{miss}}$.
-
-\paragraph{Companion zero-training MCP proxy.}
-A standalone black-box deployment applying online ridge whitening (\texttt{M1}), conformal pruning (\texttt{M2}), and deterministic runtime guardrails (\texttt{M8}--\texttt{M9}) directly to unmodified Model Context Protocol endpoints without fine-tuning is maintained separately as \texttt{mcp-sifter} (\url{https://mcpsifter.bakeyzhang.dev}, \url{https://github.com/yes999zc/mcp-sifter}), accompanied by its own multi-server and full-JSON technical report.
+\paragraph{Operating scope.}
+On strictly unit-norm keys with zero prototype-norm variance ($\sigma_u = 0$), whitening matches unified-RoPE cosine similarity; the large whitening gains (\texttt{+14.75} to \texttt{+51.80~pp}) arise on realistic unnormalized keys ($\sigma_u > 0$). Over-fragmenting atomic servers ($G \gg \sqrt{N}$) degrades cluster boundaries and increases gray-zone spillover.
 
 % ==============================================================================
 \needspace{6\baselineskip}
-\section{Layer 2: Edge Quantization, Sparse MoE Carving, and M2 Ultra MLX}
-\label{sec:layer2}
+\section{Conformal Slot Pruning and Three-State Edge-Cloud Escalation}
+\label{sec:conformal}
 
-\subsection{M3: Zero-Padding Paley-Kronecker Hadamard 4-Bit PTQ and BF16 Underflow}
+Fixed Top-$K$ pruning either omits required tools on multi-slot prompts or injects unnecessary distractors into downstream context, and it emits non-empty candidate lists on \texttt{100\%} of out-of-catalog (OOV) requests. The suite in \texttt{verification\_v2/conformal\_pruning/} establishes distribution-free finite-sample pruning and cost-aware escalation over pointer logits:
 
-Deploying multi-slot routing heads on 3-bit and 4-bit edge weights encounters channel-outlier quantization collapse and non-power-of-two hidden dimensions ($d=896$ for 0.3B; $d=2560$ for 4B). Module~\texttt{M3} (\texttt{verification\_v2/\allowbreak track\_c\_quantized\_capacity/}) proves:
-\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-  \item \textbf{0\%-padding Paley-Kronecker Hadamard rotation.} Constructing exact orthogonal matrices $H_{28}^{\mathrm{Paley}} \otimes H_{32}$ ($d=896$) and $H_{20}^{\mathrm{Paley}} \otimes H_{128}$ ($d=2560$) eliminates power-of-two padding overhead while maintaining \texttt{1.00}$\times$ isotropic parity (\texttt{0.996}--\texttt{1.001}$\times$) and inner-product invariance within $3.997 \times 10^{-15}$. Under single-channel outlier amplitude $\alpha=2.0$, raw 4-bit binding collapses to \TrackCOutlierRaw{} (1-bin bulk erasure), whereas zero-padding Kronecker-Hadamard restores \TrackCOutlierFwht{}; on the tight two-sided 3-bit cliff at $d=896$, \texttt{Write-Once Guard} pass rate rises from \TrackCDThreeRaw{} to \TrackCDThreeFwht{}.
-  \item \textbf{Asymmetric precision and exact BF16 $2^{-9}$ underflow.} Rate-distortion analysis proves that keeping dual readout heads in FP32 while quantizing the backbone to 4-bit is optimal by \texttt{+4.66} to \texttt{+5.04} exact finite-rate bits (\texttt{+3.01} to \texttt{+3.39~dB} logit SNR at \texttt{0.54\%}--\texttt{1.07\%} memory overhead). IEEE-754 BF16 rounds $1.0 - p$ to $1.0$ whenever $p \le 2^{-9} \approx 1.953 \times 10^{-3}$ ($z \le -6.2364$), underflowing \TrackCBfUnderflow{} of tail distractors in probability space versus \texttt{0.00\%} in FP32 log-space.
+\begin{itemize}[leftmargin=1.5em,itemsep=3pt]
+  \item \textit{Refutation of naive per-slot calibration.} Calibrating each slot independently ignores disjoint failure coupling across slots. At $k=8, \alpha=0.05$, naive per-slot coverage drops to \texttt{57.60\%} (analytical root \texttt{57.38\%} $< 60\%$). On $N=500$ near-neighbor tools at $\alpha=0.01$, naive per-slot calibration falls to \texttt{97.32\%} (\texttt{95.63\%} at $k=6$).
+  \item \textit{Extended-real set-inclusion \texttt{Mondrian-k} pruning.} Stratifying calibration scores by the capped observable slot count with explicit extended-real fallback $\widehat{K}(X; +\infty) = \mathcal{T}$ achieves \CpMondrianCov{} marginal coverage (\CpMondrianKSixCov{} at $k=6$) with a mean candidate set of \CpMondrianSize{} slots (\CpMondrianCompPct{} catalog compression, \texttt{p95 = 9.0}). Compared with single-vector RAG conformal sets (\CpRagSize{} tools), multi-slot \texttt{Mondrian-k} reduces candidate set size by \CpSizeRatio{}.
+  \item \textit{Three-state Lagrangian Pareto routing.} Jointly calibrating \texttt{LOCAL}, \texttt{ASK} (abstain or clarify), and \texttt{ESCALATE} (forward pruned set to cloud) with a held-out false-execution multiplier $\lambda_{\mathrm{FE}} > 0$ holds selective false-execution risk at \CpSelFeRisk{} (within the \texttt{1.0\%} target), attains \CpOovAskFOne{} OOV-\texttt{ASK} F1 with only \CpOovCloudLeak{} OOV leakage to cloud, and lowers expected cost by \CpCostSaveCloud{} relative to always sending 500 tools to cloud (\CpParetoCost{} vs.\ \CpCloudCost{}).
 \end{itemize}
-\noindent\emph{Scope:} Orthogonal transforms $Q$ must be fused into adjacent projection matrices prior to weight packing so inference incurs zero runtime rotation overhead.
 
-\subsection{M4: Zero-SGD Sparse MoE Submodular Log-Det Carving and Hybrid Water-Filling}
+\paragraph{Operating scope.}
+OOV queries must be excluded from the in-domain conformal calibration split; otherwise the empirical quantile degenerates to $+\infty$. Compact candidate sets further require the upstream slot-drop probability to stay below the miscoverage target ($p_{\mathrm{drop}} < \alpha_{\mathrm{miss}}$).
 
-Module~\texttt{M4} (\texttt{verification\_v2/\allowbreak track\_d\_moe\_carving/}) studies zero-SGD expert pruning for hybrid \texttt{full\_attention} + \texttt{linear\_attention} MoE routers ($K_{\mathrm{exp}}=256, k_{\mathrm{act}}=8$):
-\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-  \item \textbf{Refutation of frequency and weight-norm Top-K.} An explicit boilerplate-dominance counterexample proves that high-frequency zero-Fisher formatting experts outrank domain-sibling discriminators, driving specialist recall to \texttt{0.0\%} up to \texttt{20\%} retention.
-  \item \textbf{U-statistic debiased Submodular Log-Det and Water-Filling.} Minoux Lazy Greedy with Woodbury updates matches naive greedy within $7.11 \times 10^{-15}$ at \TrackDLazySpeedup{} speedup. Across an 8-layer hybrid MoE (1:3 full-to-linear ratio), closed-form spectral water-filling skips linear-attention routed experts below $\bar{p}_{\mathrm{skip}} = 5.16\%$ (\texttt{65.50\%} vs.\ \texttt{6.88\%} Weight$\times$Norm at \texttt{3\%} budget) and achieves \TrackDPtenWfEm{} held-out routing EM at \texttt{10\%} global budget versus \TrackDPtenUnifEm{} (uniform Log-Det) and \TrackDPtenWnormEm{} (Weight$\times$Norm, \texttt{+71.28~pp}).
-\end{itemize}
-\noindent\emph{Scope:} Open-vocabulary generation KL remains high (\texttt{6.40}--\texttt{6.96} nats) across \texttt{3\%}--\texttt{20\%} retention; carved MoEs act strictly as structural routers paired with deterministic slot cards rather than open-ended generators.
-
-\subsection{Preserved Real-Hardware Baseline: Apple M2 Ultra Packed 4-Bit MLX}
-
-Real-hardware 4-bit bandwidth measurements from the zero-PyTorch MLX runtime (\texttt{docs/EDGE\_MLX\_BENCH\_REPORT.md}, \texttt{169.15~MiB} disk bundle, \texttt{402.9}--\texttt{428.4~MiB} RSS, \texttt{96.88\%} parity with PyTorch simulated W4A16) remain the ground-truth edge baseline: on Apple M2 Ultra (\texttt{800~GB/s}, $K=32$ warm KV), PSD's \texttt{+24.8~ms} suffix prefill places packed 4-bit break-even near \texttt{5}--\texttt{6} saved tokens (\texttt{0.77}$\times$ on 3-token abstention, \texttt{0.98}--\texttt{1.15}$\times$ on single-tool calls, and \texttt{1.09}--\texttt{1.10}$\times$ on parallel 2-tool calls saving \texttt{12.38} tokens).
+\paragraph{Companion black-box deployment.}
+Readers seeking an immediate zero-training deployment of online ridge whitening and split conformal pruning in front of unmodified remote or stdio Model Context Protocol servers can use the companion open-source proxy \texttt{mcp-sifter} (\url{https://mcpsifter.bakeyzhang.dev}, DOI \href{https://doi.org/10.5281/zenodo.25775704}{10.5281/zenodo.25775704}), which carries its own cross-server and multi-model full-JSON benchmarks.
 
 % ==============================================================================
 \needspace{6\baselineskip}
-\section{Layer 3: Hybrid Manifolds, Cross-Turn DAGs, and Spatial Grounding}
-\label{sec:layer3}
+\section{Zero-Padding 4-Bit Hadamard Quantization and Edge MLX Runtime}
+\label{sec:quant}
 
-\subsection{M5: Hybrid Discrete--Continuous--Circular Binding and \texttt{PSGuard-v2}}
+Running a static-KV pointer backbone on consumer edge hardware requires 3-bit or 4-bit weight compression while preserving fine logit separation between sibling slots. This section combines our pure-CPU quantization capacity bounds (\texttt{verification\_v2/quantized\_capacity/}) with the preserved Apple M2 Ultra hardware measurements (\texttt{docs/EDGE\_MLX\_BENCH\_REPORT.md}).
 
-Jointly binding discrete tool pointers, finite enums, bounded continuous scalars, and periodic circular quantities ($\mathbb{R}^{C_{\mathrm{lin}}} \times (S^1)^{C_{\mathrm{circ}}}$, such as clock wraparound at \texttt{23:58} vs.\ \texttt{00:02} or heading angles) breaks both marginal post-hoc pairing (due to $(k!)^{H-1}$ swap unidentifiability) and legacy 2-axis discrete locks (\texttt{0.00\%} EM on same-target concurrent multi-calls). Module~\texttt{M5} (\texttt{verification\_v2/\allowbreak track\_1\_hybrid\_args/}) replaces exponential Cartesian grids ($256^6 = 6{,}144~\text{TiB}$) with additive slot-anchored readout (\texttt{1,812} floats, \texttt{0.57~ms} CPU) and proves:
-\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-  \item \textbf{Routing-coupled Neyman-Pearson test (\texttt{PSGuard-v2}).} Combining downstream parameter residuals with upstream Sinkhorn routing overlap $B_{m_1,m_2}$ yields a closed-form adaptive merge radius (SymPy residual \texttt{0}), resolving the fixed-radius seesaw. Across 4,500 blind test episodes (\texttt{4D} $\times (\mathbb{R}^1 \times S^1)$, zero manual bleed), \texttt{PSGuard-v2} achieves \TrackOnePsTwoEm{} Hybrid-EM, cuts clone false positives by \TrackOneCloneRed{} (\texttt{0.0116} $\to$ \texttt{0.0007}/ep), and lifts micro-separated midnight-wrap concurrent calls from \TrackOneCaseBWide{} to \TrackOneCaseBMicro{}.
-  \item \textbf{Circular Helly and chordal Fr\'echet bounds.} Proves equal-arc circular Helly holds iff $\epsilon < \pi/3$, odd-cycle chromatic gap $3/2$ on $C_5$, torus $\mathbb{T}^2$ rank jump $r_{\min}=3$, and unique chordal Fr\'echet fusion on $\rho_\theta < \pi/2$ (\texttt{100.0\%} midnight-wrap accuracy vs.\ \texttt{100.0\%} antipodal collapse under Euclidean averaging).
+\subsection{Zero-Padding Paley-Kronecker Rotation and Precision Bounds}
+
+Common edge transformer hidden widths are not powers of two ($d=896$ at 0.3B scale; $d=2560$ at 4B scale), making standard Sylvester fast Walsh-Hadamard transforms require memory padding. Our quantized capacity analysis proves two core properties:
+
+\begin{itemize}[leftmargin=1.5em,itemsep=3pt]
+  \item \textit{Zero-padding Paley-Kronecker Hadamard rotation.} Forming exact orthogonal matrices $H_{28}^{\mathrm{Paley}} \otimes H_{32}$ ($d=896$) and $H_{20}^{\mathrm{Paley}} \otimes H_{128}$ ($d=2560$) eliminates padding overhead while preserving isotropic parity (\texttt{0.996}--\texttt{1.001}$\times$) and inner-product invariance within $3.997 \times 10^{-15}$. Under single-channel outlier amplitude $\alpha=2.0$, raw 4-bit binding collapses to \QtOutlierRaw{} due to single-bin bulk erasure, whereas zero-padding Kronecker-Hadamard restores \QtOutlierFwht{}. On the tight two-sided 3-bit phase cliff at $d=896$, \texttt{Write-Once Guard} pass rate rises from \QtDEightRaw{} to \QtDEightFwht{}.
+  \item \textit{Asymmetric head precision and IEEE-754 BF16 $2^{-9}$ underflow.} Finite-rate distortion analysis confirms that keeping the compact pointer readout in FP32 while quantizing the backbone to 4-bit is optimal by \texttt{+4.66} to \texttt{+\QtAsymBitGap{}} bits (\texttt{+\QtAsymSnrGain{}} to \texttt{+3.39~dB} logit SNR at \QtAsymMemOver{}--\texttt{1.07\%} memory overhead). Moreover, IEEE-754 BF16 rounds $1.0 - p$ to $1.0$ whenever $p \le 2^{-9} \approx 1.953 \times 10^{-3}$ ($z \le -6.2364$), causing \QtBfUnderflow{} tail-distractor underflow in probability space versus \texttt{0.00\%} in FP32 log-space accumulation.
 \end{itemize}
-\noindent\emph{Scope:} Open-ended free text (emails, arbitrary code) stays delegated to Stage-2 short decoding; identical-span implicit dual calls revert to the $4\sigma$ noise floor and escalate.
 
-\subsection{M6: Cross-Turn Atomic Provenance Register, Rank-16 Precedence, and \texttt{DAG-Guard}}
+\paragraph{Operating scope.}
+In production inference, the orthogonal transform $Q$ must be fused offline into adjacent linear projections before weight packing so runtime incurs zero additional rotation overhead.
 
-Multi-turn workflows require referencing subsets of previously manipulated entities without growing backbone KV length, and executing causal partial orders without cycles. Module~\texttt{M6} (\texttt{verification\_v2/\allowbreak track\_2\_temporal\_dag/}) establishes:
+\subsection{Preserved Real-Hardware Edge Baseline: Apple M2 Ultra Packed 4-Bit MLX}
+
+The zero-PyTorch packed 4-bit Apple MLX runtime (\texttt{src/ptrslot/backends/mlx\_runtime.py}) provides the real-hardware latency and memory anchor for PSD on Apple M2 Ultra (\texttt{64~GB} unified memory, \texttt{800~GB/s} bandwidth):
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-  \item \textbf{Atomic provenance register and LRU Zipf stability.} Superposed vector registers suffer $\Theta(r_{\mathrm{src}}^{-1})$ bystander leakage (\TrackTwoSuperEm{} 8-turn EM) and soft EMA decay collapses deterministically after \texttt{3.49} turns. An entity-keyed Atomic Provenance Register achieves \TrackTwoEpEm{} 8-turn EM with \texttt{0~B} backbone KV growth. Under heavy-tailed Zipf-1.2 frequencies, unpurged append-only history becomes Markov-unstable ($\Gamma_{\mathrm{loop}} = \TrackTwoZipfNoLru{} > 1$), whereas bounded LRU eviction ($\mu_B=0.05$) restores stability ($\Gamma_{\mathrm{loop}} = \TrackTwoZipfLru{} < 1$).
-  \item \textbf{Rank-16 biaffine precedence and \texttt{DAG-Guard}.} Scalar 1D slot time has zero four-point curvature and cannot represent parallel chains or transitive reduction; Radon bipartite posets $\mathcal{R}_r$ and Forster-certified Hadamard posets prove every fixed low rank $r$ collapses at finite $k$, mandating $r = 16 \ge M$. \texttt{DAG-Guard} (Tarjan SCC + exact bitmask MWAS DP + transitive reduction) matches brute-force global optima on \texttt{400/400} (\texttt{100.0\%}) cyclic graphs and reduces post-guard cycles to \texttt{0.00\%} in \texttt{68}--\texttt{116}~$\mu$s median CPU time.
+  \item \textit{Footprint and numerical parity.} Total disk bundle is \texttt{169.15~MiB} with zero PyTorch dependency (\texttt{402.9}--\texttt{428.4~MiB} live RSS) and \texttt{96.88\%} end-to-end parity against simulated PyTorch W4A16.
+  \item \textit{Real bandwidth break-even.} At $K=32$ warm static KV, PSD's query-conditioned suffix prefill adds \texttt{+24.8~ms}. Against packed 4-bit autoregressive decoding on an \texttt{800~GB/s} bus, the resulting break-even sits near \texttt{5}--\texttt{6} saved tokens: \texttt{0.77}$\times$ on 3-token abstention, \texttt{0.98}--\texttt{1.15}$\times$ on single-tool calls, and \texttt{1.09}--\texttt{1.10}$\times$ on parallel two-tool calls saving \texttt{12.38} tokens.
 \end{itemize}
-\noindent\emph{Scope:} Symmetric cyclic ties with feedback-arc margin $\Delta_{\mathrm{FAS}} < 0.25$ escalate for user disambiguation rather than picking arbitrarily.
-
-\subsection{M7: Exact Minimal 2D/3D Spatial Kernel, 2-Hop Hard Peeling, and \texttt{Spatial-Guard}}
-
-Module~\texttt{M7} (\texttt{verification\_v2/\allowbreak track\_e\_spatial\_topology/}) addresses 2D GUI DOM and 3D $\mathrm{SE}(3)$ tabletop grounding:
-\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-  \item \textbf{Exact minimal bilinear spatial rank.} Proves $r^*_{\mathrm{spatial}}(D_{\mathrm{geo}}) = 2D_{\mathrm{geo}} + 2$ (\texttt{rank 6} in 2D, \texttt{rank 8} in 3D) with canonical basis $\Phi^*(B) = [\mathbf{c}^\top, \mathbf{h}^\top, \|\mathbf{c}\|_2^2, 1]^\top$ (\texttt{100.0\%} constructive accuracy; zero feasibility violations at $r^*$ vs.\ \texttt{164}/\texttt{178} at $r^*-1$).
-  \item \textbf{2-Hop hard peeling and sub-ms deterministic guards.} Interior 2nd-ordinal 2-hop composition (``click the second Cancel button inside the top-right dialog'') collapses to \texttt{0.00\%} under 1-hop flat readout but reaches \TrackEOrdTwoEm{} (\texttt{100.0\%} in 3D) under hard-peeled intermediate slots. \texttt{Spatial-Guard-2D} ($O(m_j^2)$ 2D difference grid, \TrackEGuardTwoDMs{}~ms scoped) achieves \texttt{100.0\%} exact Klee-oracle agreement with \texttt{0.00\%} occluded false clicks; \texttt{Spatial-Guard-3D} (15-axis OBB SAT + recursive local-OBB CoM, \TrackEGuardThreeDMs{}~ms) achieves \texttt{0.00\%} support cycles, collisions, and topple instabilities.
-\end{itemize}
-\noindent\emph{Scope:} Requires structured DOM bounding boxes or 3D $\mathrm{SE}(3)$ object extents upstream of slot projection.
 
 % ==============================================================================
 \needspace{6\baselineskip}
-\section{Layer 4: Open-World Security and Closed-Loop ReAct Control}
-\label{sec:layer4}
+\section{Verification Ledger, Scope Boundaries, and Reproducibility}
+\label{sec:ledger}
 
-\subsection{M8: Dual-Channel ASR Fusion and \texttt{PIRC} Zero-Mutual-Information Firewall}
-
-Module~\texttt{M8} (\texttt{verification\_v2/\allowbreak track\_f\_asr\_injection\_firewall/}) solves two open-world vulnerabilities:
-\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-  \item \textbf{Spoken ASR perturbation bounds and optimal fusion.} Proves Birkhoff projective and Bregman-KL edit-shift bounds (\texttt{0 / 6000} and \texttt{0 / 2677} violations) and derives per-seed calibrated Chernoff-minimax phonetic weight $w^*_{\mathrm{phon}} = \TrackFWStar{}$ (refuting phonetic over-weighting $w=0.85$, which collapses pure synonym paraphrases to \texttt{0.00\%}), cutting mixed-spoken misbinding by \texttt{5.5}$\times$.
-  \item \textbf{Prefill-only zero-MI injection firewall (\texttt{PIRC-1..4}).} Enforcing incremental KV-extend / block-provenance non-interference (\texttt{PIRC-1}), catalog-only centering + token-wise unit-RMSNorm (\texttt{PIRC-2}), trusted-only Stage-1 control routing (\texttt{PIRC-3}), and schema-typed non-executable Stage-2 delegation with Counterfactual + Hard-Pointer Taint Interlock (\texttt{PIRC-4}) guarantees $I(\hat{T}, \hat{\Pi}; D_{\mathrm{adv}} \mid U, C) = 0$. Under analytical-gradient white-box PGD attacks, leaky top-only router masking suffers \TrackFLeakyPgdAsr{} tool hijack ASR, whereas \texttt{PIRC} holds \TrackFPircAsr{} tool hijack, \texttt{0.0000} bits MI, \texttt{0.0} IEEE-754 control-logit drift, \TrackFPircBenignEm{} benign EM, and \texttt{0.00\%} silent delegated data-slot spoofing.
-\end{itemize}
-\noindent\emph{Scope:} Multi-turn control isolation requires preserving explicit block-provenance attention masks across turns.
-
-\subsection{M9: Dynamic ReAct \texttt{Field-Delta Keying}, POMDP Stopping, and \texttt{Loop-Guard}}
-
-Multi-step ReAct loops suffer from isomorphic JSON observation crowding, myopic error compounding, and high-confidence action oscillations. Module~\texttt{M9} (\texttt{verification\_v2/\allowbreak track\_g\_dynamic\_react\_loop/}) resolves all three:
-\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-  \item \textbf{Pre-pooling AST \texttt{Field-Delta Keying} (\texttt{FDK}).} Diffs multi-row JSON payloads at the AST field level prior to pooling, achieving universal template invariance ($\partial k^{\Delta}/\partial\rho_{\mathrm{schema}} = 0$) and \TrackGFdkSnrGain{} SNR gain on non-equicorrelated real JSON rows (dropping 3-slot error and false OOV from \texttt{99.75\%} / \texttt{96.65\%} to \texttt{0.00\%}), while refuting post-hoc noisy centering (\texttt{93.50\%} error at $\rho=0.995$).
-  \item \textbf{Finite-horizon POMDP stopping and \texttt{Loop-Guard + Brent}.} Refutes myopic single-step thresholds (\texttt{62.09\%} corruption at $p_t \equiv 0.85, H=6$). Combining the $q_t$-coupled belief-surrogate POMDP controller with canonical state-triple + semantic-quotient + lexicographic-progress \texttt{Loop-Guard} and an $O(1)$ Brent anchor cuts total episode cost by \TrackGCostSave{} vs.\ always-cloud (\TrackGProposedCost{} vs.\ \TrackGCloudCost{}), cuts false executions \texttt{3.38}$\times$ vs.\ greedy (\texttt{4.00\%} vs.\ \texttt{13.50\%}), and achieves \texttt{0.00\%} cycle timeouts and \texttt{0.0000\%} false kills on legitimate pagination and batch mutations across \texttt{12,000} traces.
-\end{itemize}
-\noindent\emph{Scope:} Sliding window $W$ must remain paired with the $O(1)$ Brent anchor to catch cycles of period $L > W$.
-
-% ==============================================================================
-\needspace{6\baselineskip}
-\section{Verification Ledger and Reproducibility}
-\label{sec:boundaries}
-
-Table~\ref{tab:master} summarizes the PSD 2.0 edge hardware baseline and all nine pure-CPU verification modules (\texttt{M1}--\texttt{M9}) with their exact frozen metrics, refuted baselines, and operating boundaries.
+Table~\ref{tab:master} summarizes the preserved Apple M2 Ultra MLX baseline alongside all three pure-CPU mathematical verification suites, keeping hardware measurements and controlled theoretical simulations strictly separated.
 
 \begin{table}[htbp]
   \centering
   \footnotesize\setlength{\tabcolsep}{4pt}
-  \caption{Consolidated PSD 2.0 verification ledger separating real-hardware Apple M2 Ultra MLX measurements from the 9-module 5-seed pure-CPU suite (\texttt{verification\_v2/}).}
+  \caption{Consolidated PSD 2.0 verification ledger separating real-hardware Apple M2 Ultra MLX measurements from the three 5-seed pure-CPU verification suites (\texttt{seeds 42..46}, \texttt{verification\_v2/}).}
   \label{tab:master}
-  \begin{tabular}{@{}l >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{3.8cm}@{}}
+  \begin{tabular}{@{} >{\raggedright\arraybackslash}p{2.7cm} l >{\raggedright\arraybackslash}p{3.5cm} >{\raggedright\arraybackslash}p{2.7cm} >{\raggedright\arraybackslash}p{3.4cm}@{}}
     \toprule
-    \textbf{Unit} & \textbf{Evidence Tier} & \textbf{Key Frozen Metric} & \textbf{Baseline / Refuted} & \textbf{Operating Scope} \\
+    \textbf{Component} & \textbf{Evidence Tier} & \textbf{Key Verified Metric} & \textbf{Refuted Baseline} & \textbf{Operating Scope} \\
     \midrule
-    M2 Ultra MLX & Real Hardware & \texttt{169.15 MiB}; \texttt{5}--\texttt{6} tok break-even & Eager PyTorch 3.17$\times$ & 0.3B templated runtime; not a SOTA checkpoint \\
-    \textbf{M1} & Pure-CPU Theory & \TrackALambdaStarAcc{} ($\lambda^*$); \TrackAHotSwapUs{}~$\mu$s hot-swap & Unreg \TrackAUnregAcc{}; Naive \TrackANaiveRopeAcc{} & Whitening gain requires $\sigma_u > 0$ \\
-    \textbf{M2} & Pure-CPU Theory & \TrackBMondrianCov{} cov; \TrackBSizeRatio{} vs.\ RAG & Naive per-slot 57.6\% & Exclude OOV from in-domain calibration split \\
-    \textbf{M3} & Pure-CPU Theory & \TrackCOutlierFwht{} outlier rescue; 0\% pad & Raw 4-bit \TrackCOutlierRaw{} & Fuse orthogonal $Q$ before weight packing \\
-    \textbf{M4} & Pure-CPU Theory & \TrackDPtenWfEm{} @ 10\% experts & Weight$\times$Norm \TrackDPtenWnormEm{} & High open-vocab KL; use white-box slot cards \\
-    \textbf{M5} & Pure-CPU Theory & \TrackOnePsTwoEm{} EM; \TrackOneCloneRed{} clone cut & Wide micro \TrackOneCaseBWide{} & Open free text stays on Stage-2 decoding \\
-    \textbf{M6} & Pure-CPU Theory & \TrackTwoEpEm{} 8-turn; 0.00\% cycles & Superposed \TrackTwoSuperEm{} & Symmetric cycle ties ($\Delta_{\mathrm{FAS}}<0.25$) escalate \\
-    \textbf{M7} & Pure-CPU Theory & $r^*=6/8$; \TrackEGuardTwoDMs{}/\TrackEGuardThreeDMs{} ms & 1-hop ord2 0.00\% & Requires DOM / $\mathrm{SE}(3)$ box geometry \\
-    \textbf{M8} & Pure-CPU Theory & \TrackFPircAsr{} PGD hijack; 0.0000 MI & Leaky mask \TrackFLeakyPgdAsr{} & Multi-turn needs block-provenance mask \\
-    \textbf{M9} & Pure-CPU Theory & \TrackGCostSave{} cost; 0.00\% timeouts & Greedy 16.56\% timeout & Window $W$ needs $O(1)$ Brent for $L>W$ \\
+    Apple M2 Ultra 4-Bit MLX Runtime & Real Hardware & \texttt{169.15~MiB}; \texttt{5}--\texttt{6} tok break-even (\texttt{1.10}$\times$ 2-tool) & Eager PyTorch 3.17$\times$ slower & 0.3B templated prototype; not an open-domain checkpoint \\
+    Dynamic Block KV \& Ridge Whitening & Pure-CPU Theory & \KvUnifiedAcc{} RoPE; \KvLambdaStarAcc{} ($\lambda^*$); \KvHotSwapUs{}~$\mu$s hot-swap; \texttt{-}\KvTwoHopModKvSave{} KV & Naive RoPE \KvNaiveRopeAcc{}; Unreg \KvUnregAcc{} & Whitening gains require unnormalized keys ($\sigma_u > 0$) \\
+    Conformal Pruning \& 3-State Escalation & Pure-CPU Theory & \CpMondrianCov{} cov in \CpMondrianSize{} slots (\CpSizeRatio{} tighter); \CpCostSaveCloud{} lower cost & Naive per-slot 57.6\%; RAG \CpRagSize{} slots & Exclude OOV from in-domain calibration split \\
+    Zero-Pad 4-Bit Hadamard \& BF16 Bound & Pure-CPU Theory & \QtOutlierFwht{} outlier rescue; \QtDEightFwht{} 3-bit cliff; 0.00\% FP32 underflow & Raw 4-bit \QtOutlierRaw{}; BF16 \QtBfUnderflow{} & Fuse orthogonal $Q$ into weights before packing \\
     \bottomrule
   \end{tabular}
 \end{table}
 \FloatBarrier
 
+\paragraph{Architectural scope boundaries.}
+PSD 2.0 is scoped strictly to the white-box single-KV pointer-slot inference base: dynamic catalog scaling, calibrated slot pruning and edge-cloud escalation, and low-bit quantization over a shared KV cache. Domain-specific application frontends and black-box protocol proxies are maintained in separate repositories so each layer can be engineered and benchmarked independently.
+
 \paragraph{One-command verification.}
-Every frozen JSON digest, AST runtime-purity assertion, theorem invariant, and repository hygiene check can be re-verified locally on CPU:
+Every frozen JSON digest, AST runtime-purity assertion, theorem invariant, and repository hygiene check runs on CPU with Python's standard library:
 \begin{verbatim}
 python3 verification_v2/run_all_audits.py
 python3 scripts/check_repo_hygiene.py
@@ -228,37 +174,31 @@ python3 scripts/check_repo_hygiene.py
 
 \appendix
 \needspace{6\baselineskip}
-\section{Nine-Module Artifact Mapping (\texttt{M1}--\texttt{M9})}
+\section{Core Verification Artifacts}
 \label{app:manifest}
 
-All 11 pure-CPU scripts and 11 frozen result JSONs reside under \texttt{verification\_v2/} with full SHA-256 digests recorded in \texttt{verification\_v2/\allowbreak SHA256SUMS.txt}. Re-running \texttt{scripts/\allowbreak sync\_psd2\_metrics.py} deterministically regenerates \texttt{docs/data/\allowbreak psd2\_tracks\_metrics.json}, \texttt{docs/assets/\allowbreak psd2\_architecture.svg}, \texttt{paper\_v2/figures/\allowbreak fig1\_psd2\_architecture.pdf}, and \texttt{paper\_v2/tables/\allowbreak generated\_v2\_macros.tex}. Table~\ref{tab:manifest-map} maps the report module IDs (\texttt{M1}--\texttt{M9}) to the preserved directory paths in \texttt{verification\_v2/}.
+All three pure-CPU verification scripts and frozen result JSONs reside under \texttt{verification\_v2/} with SHA-256 digests recorded in \texttt{verification\_v2/\allowbreak SHA256SUMS.txt}. Running \texttt{scripts/\allowbreak sync\_psd2\_metrics.py} deterministically regenerates \texttt{docs/data/\allowbreak psd2\_core\_metrics.json}, all SVG diagrams under \texttt{docs/assets/}, \texttt{paper\_v2/figures/\allowbreak fig1\_psd2\_architecture.pdf}, and \texttt{paper\_v2/tables/\allowbreak generated\_v2\_macros.tex}.
 
 \begin{table}[htbp]
   \centering
   \footnotesize\setlength{\tabcolsep}{5pt}
-  \caption{Mapping from PSD 2.0 module identifiers (\texttt{M1}--\texttt{M9}) to directory paths and frozen JSON artifacts inside \texttt{verification\_v2/}.}
+  \caption{Pure-CPU verification directories and frozen JSON artifacts inside \texttt{verification\_v2/}.}
   \label{tab:manifest-map}
   \begin{tabular}{@{}lll@{}}
     \toprule
-    \textbf{Module} & \textbf{Directory under \texttt{verification\_v2/}} & \textbf{Frozen JSON Artifact(s)} \\
+    \textbf{Core Pillar} & \textbf{Directory under \texttt{verification\_v2/}} & \textbf{Frozen JSON Artifact} \\
     \midrule
-    \textbf{M1} & \texttt{track\_a\_dynamic\_block\_kv/} & \texttt{results\_dynamic\_block\_kv.json} \\
-    \textbf{M2} & \texttt{track\_b\_conformal\_pruning/} & \texttt{results\_conformal\_pruning.json} \\
-    \textbf{M3} & \texttt{track\_c\_quantized\_capacity/} & \texttt{results\_quantized\_capacity.json} \\
-    \textbf{M4} & \texttt{track\_d\_moe\_carving/} & \texttt{results\_moe\_carving.json} \\
-    \textbf{M5} & \texttt{track\_1\_hybrid\_args/} & \texttt{results\_hybrid\_arg.json}, \texttt{results\_phase1\_manifold.json} \\
-    \textbf{M6} & \texttt{track\_2\_temporal\_dag/} & \texttt{results\_temporal\_dag.json}, \texttt{results\_phase1\_deep\_math.json} \\
-    \textbf{M7} & \texttt{track\_e\_spatial\_topology/} & \texttt{results\_spatial\_topology.json} \\
-    \textbf{M8} & \texttt{track\_f\_asr\_injection\_firewall/} & \texttt{results\_asr\_injection.json} \\
-    \textbf{M9} & \texttt{track\_g\_dynamic\_react\_loop/} & \texttt{results\_dynamic\_react.json} \\
+    Dynamic Block KV \& Whitening & \texttt{dynamic\_block\_kv/} & \texttt{results\_dynamic\_block\_kv.json} \\
+    Conformal Pruning \& Escalation & \texttt{conformal\_pruning/} & \texttt{results\_conformal\_pruning.json} \\
+    Zero-Pad 4-Bit Quantization & \texttt{quantized\_capacity/} & \texttt{results\_quantized\_capacity.json} \\
     \bottomrule
   \end{tabular}
 \end{table}
 \FloatBarrier
 
 \needspace{4\baselineskip}
-\section{Preserved v1.3.1 Archive and Legacy Release Traceability}
+\section{Preserved v1.3.1 Archive and Source Traceability}
 \label{app:v131}
-The earlier \texttt{v1.3.1} engineering technical report, M2 Ultra 4-bit MLX benchmark report (\texttt{docs/\allowbreak EDGE\_MLX\_BENCH\_REPORT.md}), clean-room BFCL~v4 failure analysis, and archival disclosure of legacy \texttt{v1.2.4} synthetic benchmark shortcuts remain preserved intact at \url{https://psd.bakeyzhang.dev/v1.3.1.html} and immutable GitHub release tags \texttt{v1.3.1} and \texttt{v1.2.4} under Concept DOI \href{https://doi.org/10.5281/zenodo.25436807}{10.5281/zenodo.25436807}.
+The earlier \texttt{v1.3.1} engineering postmortem, Apple M2 Ultra 4-bit MLX benchmark report (\texttt{docs/\allowbreak EDGE\_MLX\_BENCH\_REPORT.md}), clean-room BFCL~v4 failure analysis, and disclosure of legacy \texttt{v1.2.4} synthetic benchmark shortcuts remain preserved at \url{https://psd.bakeyzhang.dev/v1.3.1.html} and source tags \texttt{v1.3.1} and \texttt{v1.2.4} under Concept DOI \href{https://doi.org/10.5281/zenodo.25436807}{10.5281/zenodo.25436807}.
 
 \end{document}

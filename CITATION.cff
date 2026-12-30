@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-title: "Pointer-Slot Decoding (PSD) 2.0: Multi-Slot Static-KV Routing, Edge Compression, and Deterministic Guard Architectures"
-message: "If you use this software, 9-module verification suite, packed 4-bit MLX runtime, or technical report in your work, please cite it using the metadata below."
+title: "Pointer-Slot Decoding (PSD) 2.0: Scalable Static-KV Routing, Conformal Pruning, and Zero-Padding 4-Bit Edge Quantization"
+message: "If you use this software, static-KV verification suite, packed 4-bit MLX runtime, or technical report in your work, please cite it using the metadata below."
 type: software
 authors:
   - given-names: "Cong"
@@ -10,31 +10,28 @@ authors:
 repository-code: "https://github.com/yes999zc/pointer-slot-decoding"
 url: "https://psd.bakeyzhang.dev"
 abstract: >-
-  Open-source architecture specification, 9-module pure-CPU mathematical verification suite
-  (M1-M9), packed 4-bit Apple MLX runtime, and technical report for Pointer-Slot Decoding (PSD) 2.0.
-  Version 2.0.0 extends single-KV pointer-slot routing into a four-layer modular system:
-  (1) dynamic block KV routing, unified RoPE alignment, online ridge whitening, and Mondrian-k
-  conformal pruning with three-state Pareto escalation (M1-M2);
-  (2) 0%-padding Paley-Kronecker Hadamard 4-bit quantization and zero-SGD sparse MoE submodular
-  carving alongside the preserved Apple M2 Ultra packed 4-bit MLX baseline (169.15 MiB) (M3-M4);
-  (3) hybrid discrete-continuous-circular manifold binding (PSGuard-v2), zero-KV-growth cross-turn
-  provenance with Rank-16 precedence and DAG-Guard, and exact minimal 2D/3D spatial kernels with
-  sub-millisecond Spatial-Guard (M5-M7); and
-  (4) dual-channel ASR fusion, PIRC zero-mutual-information prompt-injection firewall, and dynamic
-  ReAct Field-Delta Keying with finite-horizon POMDP stopping and Loop-Guard (M8-M9).
-  A separate zero-training MCP proxy built on M1-M2 and M8-M9 principles is maintained at
-  https://mcpsifter.bakeyzhang.dev.
+  Open-source architecture specification, 3-pillar pure-CPU mathematical verification suite,
+  packed 4-bit Apple MLX runtime, and bilingual technical report for Pointer-Slot Decoding (PSD) 2.0.
+  Version 2.0.1 focuses strictly on the white-box single-KV pointer-slot inference base:
+  (1) dynamic block-KV caching with unified RoPE offsets, closed-form online ridge whitening,
+  rank-1 Sherman-Morrison hot-swaps, and gray-zone two-hop compression;
+  (2) extended-real set-inclusion Mondrian-k conformal slot pruning with three-state edge-cloud
+  Pareto escalation; and
+  (3) zero-padding Paley-Kronecker Hadamard 4-bit quantization with FP32 log-space readout bounds,
+  paired with the preserved zero-PyTorch Apple M2 Ultra packed 4-bit MLX baseline (169.15 MiB).
+  A separate companion zero-training MCP proxy (mcp-sifter) is maintained at
+  https://mcpsifter.bakeyzhang.dev (DOI: 10.5281/zenodo.25775704).
 keywords:
   - pointer-slot decoding
-  - multi-slot static-kv routing
+  - static-kv routing
   - online ridge whitening
   - conformal pruning
   - 4-bit quantization
-  - sparse moe carving
-  - prompt injection firewall
+  - paley-kronecker hadamard
+  - apple mlx
   - technical report
 license: Apache-2.0
-version: "2.0.0"
+version: "2.0.1"
 identifiers:
   - type: doi
     value: "10.5281/zenodo.25436807"
@@ -42,10 +39,10 @@ identifiers:
   - type: doi
     value: "10.5281/zenodo.25436808"
     description: "Legacy version v1.1.0 DOI"
-date-released: "2026-12-29"
+date-released: "2026-12-30"
 preferred-citation:
   type: report
-  title: "Pointer-Slot Decoding (PSD) 2.0: Multi-Slot Static-KV Routing, Edge Compression, and Deterministic Guard Architectures"
+  title: "Pointer-Slot Decoding (PSD) 2.0: Scalable Static-KV Routing, Conformal Pruning, and Zero-Padding 4-Bit Edge Quantization"
   authors:
     - given-names: "Cong"
       family-names: "Zhang"

@@ -1,0 +1,31 @@
+{
+  "schema_version": "2.0",
+  "artifact_type": "diagram",
+  "figure_id": "fig1_psd2_architecture",
+  "source_jsons": [
+    "verification_v2/dynamic_block_kv/results_dynamic_block_kv.json",
+    "verification_v2/conformal_pruning/results_conformal_pruning.json",
+    "verification_v2/quantized_capacity/results_quantized_capacity.json"
+  ],
+  "metrics_displayed": {
+    "outlier_rescue_pct": [
+      1.33,
+      100.0
+    ],
+    "bf16_underflow_pct": 51.61,
+    "unified_vs_naive_rope_pct": [
+      91.15,
+      35.1
+    ],
+    "lambda_star_vs_unreg_pct": [
+      85.61,
+      1.65
+    ],
+    "hot_swap_us": 62.26,
+    "twohop_kv_savings_pct": 87.93,
+    "mondrian_cov_pct": 99.26,
+    "mondrian_mean_size": 4.89,
+    "size_ratio_vs_rag": 10.86,
+    "cost_savings_vs_cloud500_x": 38.5
+  }
+}

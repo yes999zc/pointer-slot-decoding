@@ -17,12 +17,11 @@
 \usepackage[colorlinks=true,linkcolor=blue!65!black,citecolor=blue!60!black,urlcolor=blue!65!black]{hyperref}
 
 \hypersetup{
-  pdftitle={Pointer-Slot Decoding (PSD) 2.0 工程技术报告：多槽静态 KV 路由、端侧压缩与确定性护栏架构},
+  pdftitle={Pointer-Slot Decoding (PSD) 2.0 技术报告：可扩展静态 KV 路由、保形剪枝与零填充 4-Bit 端侧量化},
   pdfauthor={Cong Zhang},
-  pdfsubject={Open-Source Engineering Technical Report v2.0.0}
+  pdfsubject={Open-Source Engineering Technical Report v2.0.1}
 }
 
-% macOS Simplified Chinese and Latin fonts (explicit upright bold Latin sans prevents oblique fallback)
 \setCJKmainfont[BoldFont={Songti SC Bold},ItalicFont={STKaiti}]{Songti SC}
 \setCJKsansfont[BoldFont={PingFang SC Semibold}]{PingFang SC}
 \setCJKmonofont{PingFang SC}
@@ -47,13 +46,13 @@
 \renewcommand{\textfraction}{0.08}
 \renewcommand{\floatpagefraction}{0.75}
 
-% 由 scripts/sync_psd2_metrics.py 从 verification_v2/ 冻结 JSON 自动生成的宏
+% 由 scripts/sync_psd2_metrics.py 从 verification_v2/ 三份冻结 JSON 自动生成的宏
 \input{tables/generated_v2_macros}
 
 \title{\sffamily\bfseries Pointer-Slot Decoding（PSD）2.0 技术报告：\\
-多槽静态 KV 路由、端侧压缩与确定性护栏架构\\[0.35em]
-\normalsize\normalfont\color{black!65} Pointer-Slot Decoding (PSD) 2.0: Multi-Slot Static-KV Routing, Edge Compression, and Deterministic Guard Architectures\\[0.2em]
-\small 开源架构规范与九模块纯 CPU 验证报告（\texttt{v2.0.0}）}
+可扩展静态 KV 路由、保形剪枝与零填充 4-Bit 端侧量化\\[0.35em]
+\normalsize\normalfont\color{black!65} Pointer-Slot Decoding (PSD) 2.0: Scalable Static-KV Routing, Conformal Pruning, and Zero-Padding 4-Bit Edge Quantization\\[0.2em]
+\small 开源架构规范与核心纯 CPU 验证报告（\texttt{v2.0.1}）}
 
 \author{
   Cong Zhang（张聪） \\
@@ -68,181 +67,127 @@
 \maketitle
 
 \begin{abstract}
-\noindent 本报告阐述 \textbf{Pointer-Slot Decoding（PSD）2.0} 开源架构规范与九模块验证体系（\texttt{M1}--\texttt{M9}），将单 KV 指针槽路由从固定小目录扩展至动态大目录缓存、4-bit 端侧运行时、高维混合参数流形、跨轮有向无环图（DAG）、2D/3D 空间锚定与抗间接注入闭环智能体。全文严格区分两类独立证据：（1）保留自 \texttt{v1.3.1} 的 Apple M2 Ultra 真机打包 4-bit MLX 运行时基线（\texttt{169.15~MiB} 磁盘体积，\texttt{5}--\texttt{6} 词元盈亏平衡点）；（2）九个自包含纯 CPU 数学证明与 5 种子矩阵验证模块（\texttt{verification\_v2/}），给出闭式容量界、针对朴素基线的显式反例以及 \texttt{Write-Once Guard}、\texttt{PSGuard-v2}、\texttt{DAG-Guard}、\texttt{Spatial-Guard}、\texttt{PIRC} 与 \texttt{Loop-Guard} 的确定性运行时契约。基于 \texttt{M1}--\texttt{M2} 与 \texttt{M8}--\texttt{M9} 原理面向黑盒 MCP 端点构建的零训练透明路由网关独立发布于 \texttt{mcp-sifter}（\url{https://mcpsifter.bakeyzhang.dev}）。早期 \texttt{v1.3.1} 实证记录完整归档于附录~\ref{app:zh-v131}。
+\noindent Pointer-Slot Decoding（PSD）旨在以单块共享静态键值（KV）缓存上的轻量指针读出，替代大模型逐词元拼写工具名称与重复预填充冗长 Schema 的传统解码方式。早期 \texttt{v1.3.1} 真机带宽实测与 BFCL~v4 复验揭示了该机制落地时的三项核心底座瓶颈：目录扩展后的表示各向异性与旋转位置相位漂移、多槽与域外请求下的指针置信度失准，以及 3-bit/4-bit 端侧量化下的通道离群崩塌与 BF16 尾部概率下溢。本报告聚焦并系统阐述 PSD 2.0 静态 KV 核心规范：（1）动态分块 KV 缓存、统一 RoPE 对齐、闭式在线岭白化与灰区两跳压缩；（2）扩展实数域集合包含 \texttt{Mondrian-k} 保形剪枝与三态端云帕累托升级；（3）零填充 Paley-Kronecker Hadamard 4-bit 量化与 FP32 对数域读出界，并与保留的零 PyTorch Apple M2 Ultra 打包 4-bit MLX 运行时（\texttt{169.15~MiB}，\texttt{5}--\texttt{6} 词元盈亏拐点）联合呈现。全文严格区分真机硬件实测与纯 CPU 5 种子理论验证（\texttt{verification\_v2/}）；垂直领域护栏与黑盒代理不在 PSD 核心规范内混排，其中面向黑盒 MCP 端点的零训练透明代理 \texttt{mcp-sifter} 独立维护于 \url{https://mcpsifter.bakeyzhang.dev}（DOI：\href{https://doi.org/10.5281/zenodo.25775704}{10.5281/zenodo.25775704}）。
 \end{abstract}
 
-\newpage
-\tableofcontents
-\newpage
+\vspace{0.5em}
 
 % ==============================================================================
 \needspace{6\baselineskip}
-\section{概述与从 PSD v1.3.1 演进的架构动因}
+\section{概述与从 PSD v1.3.1 演进的底座动因}
 \label{sec:zh-intro}
 
-早期 PSD（\texttt{v1.1.0} 至 \texttt{v1.3.1}）在未修改的因果语言模型与单一共享 KV 缓存上挂载轻量 FP32 双线性指针与路由头。Apple M2 Ultra 真机带宽测试与 8 子集 BFCL~v4 自定义工具互斥切分复验暴露了四类结构性瓶颈：
+常规工具调用智能体需要在每轮对话中重复预填充大量 JSON Schema，并依赖自回归解码逐字生成工具标识与语法括号。Pointer-Slot Decoding（PSD）采用白盒单 KV 推理路径：将静态候选定义一次性预填充进共享 KV 缓存，并在底座隐藏状态与静态槽表示上挂载极轻量的 FP32 指针与路由头。由于指针只在已加载的 KV 槽索引集合上取值，从结构上杜绝了目录外工具名幻觉，并省去了重复预填充静态定义文本的开销。
+
+早期 \texttt{v1.3.1} 在 Apple M2 Ultra 真机带宽对照及 8 子集 BFCL~v4 自定义工具互斥切分复验（归档于 \url{https://psd.bakeyzhang.dev/v1.3.1.html}）中，清晰暴露了单 KV 指针底座的三项瓶颈：
 \begin{enumerate}[leftmargin=1.5em,itemsep=3pt]
-  \item \textbf{大目录零样本塌陷}：仅在短目录（$K \in [1, 6]$）训练的指针头在零样本 $K=32$ 提示上跌至 \texttt{2.3\%} 选槽准确率，根源在于小模型表示高度各向异性（\texttt{MNN-Pocket-0.3B} 末层非对角余弦达 \texttt{0.937}）。
-  \item \textbf{联合训练梯度压制}：归一化置于线性投影之后产生 \texttt{grad\_norm=90.01} 尖峰，共享裁剪压扁 Stage-2 LoRA 梯度，拖累选对工具后的条件参数精确率 \texttt{11.9~pp}。
-  \item \textbf{端侧真实带宽拐点}：在 \texttt{800~GB/s} 带宽的 M2 Ultra 上，长查询后缀增加 \texttt{+24.8~ms} 热预填充开销，真实 4-bit 盈亏平衡点落在约 \texttt{5}--\texttt{6} 个节省词元（并行双工具 \texttt{1.10}$\times$，而 3 词元拒答为 \texttt{0.77}$\times$）。
-  \item \textbf{扁平单轮架构局限}：标量时序排序、二轴离散锁、未隔离上下文拼接及短视单步置信度阈值，均无法应对连续/周期复合参数、跨轮因果依赖、2D/3D 空间布局、语音噪声、间接提示词注入与 ReAct 死循环。
+  \item \textit{大目录扩展与表征拥挤}：仅在短目录（$K \in [1, 6]$）训练的指针头在零样本 $K=32$ 干扰项上跌至 \texttt{2.3\%} 选槽准确率，根源在于小模型表示严重各向异性（\texttt{MNN-Pocket-0.3B} 末层非对角余弦达 \texttt{0.937}）；直接分块缓存工具则会引入旋转位置相位干扰。
+  \item \textit{指针校准与端云升级决策}：原始指针 logits 在漏选时过度自信，对多工具并发调用缺乏有限样本覆盖保证，也缺少域外（OOV）拒答与端云升级的统一成本准则。
+  \item \textit{低比特端侧量化悬崖与真实带宽拐点}：在 3-bit/4-bit 权重下，单通道离群点会抹平正常槽位坐标，BF16 概率域累乘会导致尾部干扰项下溢；同时在 \texttt{800~GB/s} 带宽的 M2 Ultra 上，查询后缀热预填充开销（\texttt{+24.8~ms}）使打包 4-bit 真实提速拐点落在约 \texttt{5}--\texttt{6} 个节省词元处。
 \end{enumerate}
 
-PSD 2.0 将系统拆分为四层九个模块（\texttt{M1}--\texttt{M9}，图~\ref{fig:zh-arch}），每个模块均配备闭式界、显式反例与确定性运行时护栏。第~\ref{sec:zh-layer1}--\ref{sec:zh-boundaries} 节的全部数值均由 \texttt{scripts/sync\_psd2\_metrics.py} 从冻结 JSON 自动生成宏注入，并由 \texttt{verification\_v2/run\_all\_audits.py} 机械校验。
+PSD 2.0 严格聚焦于解决上述三项围绕单块共享 KV 缓存的底座难题（图~\ref{fig:zh-arch}）。第~\ref{sec:zh-kv}--\ref{sec:zh-ledger} 节的全部数值均由 \texttt{scripts/sync\_psd2\_metrics.py} 从三份冻结纯 CPU JSON 自动生成宏注入，并由 \texttt{verification\_v2/run\_all\_audits.py} 机械校验。
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{figures/fig1_psd2_architecture.pdf}
-  \caption{Pointer-Slot Decoding（PSD）2.0 四层架构图：涵盖动态分块路由与保形剪枝（\texttt{M1}--\texttt{M2}）、端侧压缩（\texttt{M3}--\texttt{M4}）、结构化绑定确定性护栏（\texttt{M5}--\texttt{M7}）与开放环境安全闭环控制（\texttt{M8}--\texttt{M9}）。}
+  \caption{Pointer-Slot Decoding（PSD）2.0 核心静态 KV 推理架构图。顶部三项纯 CPU 验证底座机制（零填充 4-bit 量化旋转、动态分块 KV 在线岭白化、保形剪枝与三态端云升级）构建于保留的 Apple M2 Ultra 打包 4-bit MLX 运行时基线之上。图中严格区分 5 种子纯 CPU 矩阵验证（\texttt{seeds 42..46}，\texttt{verification\_v2/}）与真实硬件基准（\texttt{docs/EDGE\_MLX\_BENCH\_REPORT.md}）。}
   \label{fig:zh-arch}
 \end{figure}
 
 % ==============================================================================
 \needspace{6\baselineskip}
-\section{第一层：大目录动态路由与保形剪枝}
-\label{sec:zh-layer1}
+\section{动态分块 KV、统一 RoPE 对齐与在线岭白化}
+\label{sec:zh-kv}
 
-由 OpenAPI 自动转换或多服务聚合而成的工具目录常包含数百至上千个候选定义。第一层研究如何在不频繁重训主干的前提下，通过分块 KV 缓存、在线谱白化与分布无关保形剪枝实现大目录高召回压缩。
+实际业务中的工具目录会频繁增删改。每次变更都整表重算 prefill 会破坏静态 KV 的摊销优势，但独立缓存工具块又会带来位置相位失配与表征拥挤。\texttt{verification\_v2/dynamic\_block\_kv/} 给出四项闭式分析与 5 种子纯 CPU 核验结论：
 
-\subsection{M1：动态分块 KV、统一 RoPE 对齐与在线岭白化}
-
-模块 \texttt{M1}（\texttt{verification\_v2/\allowbreak track\_a\_dynamic\_block\_kv/}）给出四项经 5 种子纯 CPU 核验的结论：
-\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-  \item \textbf{统一 RoPE 偏移对齐}：未对齐的独立分块位置编码在多平面 RoPE 中引入不可抵消的 $O(\sqrt{\rho})$ 相位干扰，使 $N=500, \rho=0.96$ 路由准确率由 \TrackAUnifiedAcc{} 跌至 \TrackANaiveRopeAcc{}（\texttt{-56.05~pp}）。
-  \item \textbf{因果前缀偏置消除}：真因果前缀令 0 号兄弟工具缺乏中心化，形成非对称原型汇，拖累总准确率至 \TrackACausalAcc{}（后续兄弟仅 \texttt{24.43\%}）；顺序不变的在线目录白化可消除该位置偏置。
-  \item \textbf{最优岭正则与 $O(d^2)$ 热插拔}：Walsh-Hadamard 矩阵反例证伪了无正则白化（$\lambda \to 0^+$）。在 $256 \times 384$ 含噪键矩阵上，闭式 $\lambda^*_{\mathrm{theory}} = 0.004359$ 取得 \TrackALambdaStarAcc{} 准确率，远超无正则（\TrackAUnregAcc{}）与未白化（\texttt{45.85\%}）。连续 $T=1{,}000$ 次工具热插拔（\texttt{15,000} 次逐步条件数核查，\texttt{0} 次违例）单次完整 Sherman-Morrison 周期耗时 \TrackAHotSwapUs{}~$\mu$s（较冷重构提速 \TrackAHotSwapSpeedup{}）。
-  \item \textbf{灰区自适应 Two-Hop 路由}：朴素 Top-1 分层受限于第一跳边界泄露（高泄露下误差 \texttt{21.76\%}）；仅在灰区放行第二簇可在中度泄露下将误差控制在 \texttt{0.81\%}（对比全目录扁平 \texttt{0.78\%}），同时节省 \TrackATwoHopModKvSave{} 活跃 KV 块。
+\begin{itemize}[leftmargin=1.5em,itemsep=3pt]
+  \item \textit{统一 RoPE 偏移对齐}：未对齐的分块位置偏移会在旋转平面引入不可抵消的 $O(\sqrt{\rho})$ 相位干扰。在 $d=6$ 多平面解析反例与 16 格 $(N,\rho)$ 网格上，未对齐分块使 $N=500, \rho=0.96$ 的路由准确率由 \KvUnifiedAcc{}（统一 RoPE 对齐）跌至 \KvNaiveRopeAcc{}，下降 \texttt{56.05~pp}。
+  \item \textit{消除因果前缀原型汇偏置}：标准因果前缀使首位工具块相对后续兄弟缺乏中心化，形成非对称原型汇，将总准确率拉低至 \KvCausalAcc{}（后续兄弟仅 \texttt{24.43\%}）。顺序不变的目录在线白化可彻底消除该位置偏置。
+  \item \textit{闭式最优岭收缩与 $O(d^2)$ 热插拔}：Walsh-Hadamard 反例证伪了无正则白化（$\lambda \to 0^+$）。在 $256 \times 384$ 含噪键矩阵上，闭式岭正则 $\lambda^*_{\mathrm{theory}} = 0.004359$ 取得 \KvLambdaStarAcc{} 路由准确率，显著高于无正则（\KvUnregAcc{}）与未白化（\KvUnwhitenedAcc{}）。借助秩-1 Sherman-Morrison 在线更新，连续 $T=1{,}000$ 次工具增删（\texttt{15,000} 次逐步条件数核查，\texttt{0} 次违例）单次完整热插拔仅需 \KvHotSwapUs{}~$\mu$s，较冷重构 Gram 逆阵提速 \KvHotSwapSpeedup{}。
+  \item \textit{灰区自适应两跳 KV 压缩}：朴素 Top-1 分层受限于第一跳边界泄露（$G=20, \rho_{\mathrm{out}}=0.78$ 下误差达 \KvTwoHopHighTopOneErr{}）。仅在第一跳边际落入校准灰区时放行第二候选簇，可在 $\rho_{\mathrm{out}}=0.65$ 下将误差控制在 \KvTwoHopModGrayErr{}（对比全目录扁平 \KvTwoHopModFlatErr{}），同时减少 \KvTwoHopModKvSave{} 活跃 KV 块。
 \end{itemize}
-\noindent\emph{适用边界：}在零范数方差的严格单位键（$\sigma_u=0$）上白化与统一 RoPE 余弦持平，其显著增益（\texttt{+14.75} 至 \texttt{+51.80~pp}）来源于真实非归一化键（$\sigma_u > 0$）；过度切分原子服务簇会破坏簇间边界。
 
-\subsection{M2：\texttt{Mondrian-k} 保形剪枝与三态帕累托路由}
-
-模块 \texttt{M2}（\texttt{verification\_v2/\allowbreak track\_b\_conformal\_pruning/}）给出分布无关的多槽剪枝与成本控制：
-\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-  \item \textbf{证伪朴素逐槽保形校准}：在互斥失败耦合与跨槽干扰下，朴素逐槽阈值在 $k=8, \alpha=0.05$ 跌至 \texttt{57.60\%}（解析根 \texttt{57.38\%} $< 60\%$）；在 500 工具 $\alpha=0.01$ 下跌至 \texttt{97.32\%}（$k=6$ 仅 \texttt{95.63\%}）。
-  \item \textbf{扩展实数集合包含 \texttt{Mondrian-k} CP}：按可观测槽数分层并显式定义 $\widehat{K}(X;+\infty)=\mathcal{T}$，达到 \TrackBMondrianCov{} 边际覆盖（$k=6$ 为 \texttt{99.31\%}），平均候选集仅 \TrackBMondrianSize{} 个工具（\texttt{99.02\%} 压缩），较单向量 RAG（\TrackBRagSize{} 个工具）缩小 \TrackBSizeRatio{}。
-  \item \textbf{三态拉格朗日帕累托路由}：在校准集上标定误执行乘子 $\lambda_{\mathrm{FE}} > 0$ 后，将选择性误执行风险压至 \texttt{0.47\%}（满足 $\le 1\%$），域外拒答 F1 达 \TrackBOovAskFOne{}（向云端泄露仅 \texttt{0.39\%}），综合成本较 500 工具全云下降 \TrackBCostSaveCloud{}（\texttt{0.273} 对 \texttt{10.531}）。
-\end{itemize}
-\noindent\emph{适用边界：}域外样本必须排除在域内保形校准集之外，否则分位数退化为 $+\infty$；集合紧凑度要求漏槽率 $p_{\mathrm{drop}} < \alpha_{\mathrm{miss}}$。
-
-\paragraph{配套零训练黑盒 MCP 代理。}
-将在线岭白化（\texttt{M1}）、保形剪枝（\texttt{M2}）与确定性运行时护栏（\texttt{M8}--\texttt{M9}）落地为免微调 MCP 透明代理网关的独立开源项目发布于 \texttt{mcp-sifter}（\url{https://mcpsifter.bakeyzhang.dev}，\url{https://github.com/yes999zc/mcp-sifter}），其多服务跨目录基准与端到端实测见该项目独立技术报告。
+\paragraph{适用边界。}
+在零范数方差的严格单位键（$\sigma_u=0$）上，白化与统一 RoPE 余弦打平；显著白化增益（\texttt{+14.75} 至 \texttt{+51.80~pp}）来源于真实非归一化键（$\sigma_u > 0$）。过度切分原子服务簇（$G \gg \sqrt{N}$）会破坏簇边界并增加灰区溢出。
 
 % ==============================================================================
 \needspace{6\baselineskip}
-\section{第二层：端侧量化、稀疏 MoE 雕刻与 M2 Ultra 实测}
-\label{sec:zh-layer2}
+\section{保形槽位剪枝与三态端云帕累托升级}
+\label{sec:zh-conformal}
 
-\subsection{M3：零填充 Paley-Kronecker Hadamard 4-Bit 量化与 BF16 下溢界}
+固定 Top-$K$ 检索在多槽复合请求上容易漏选、在简单请求上引入冗余干扰，且对域外（OOV）请求 \texttt{100\%} 强行吐出候选。\texttt{verification\_v2/conformal\_pruning/} 在指针 logits 上建立了分布无关的有限样本剪枝与成本感知升级框架：
 
-模块 \texttt{M3}（\texttt{verification\_v2/\allowbreak track\_c\_quantized\_capacity/}）解决 3-bit/4-bit 权重下的通道离群点崩塌与非 2 幂次隐藏维度（$d=896, 2560$）问题：
-\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-  \item \textbf{零填充 Paley-Kronecker Hadamard 旋转}：构造精确正交矩阵 $H_{28}^{\mathrm{Paley}} \otimes H_{32}$（$d=896$）与 $H_{20}^{\mathrm{Paley}} \otimes H_{128}$（$d=2560$），以 0\% 内存填充开销保持 \texttt{1.00}$\times$ 各向同性（内积误差 $\le 3.997 \times 10^{-15}$）。单通道离群点幅度 $\alpha=2.0$ 时，原始 4-bit 绑定跌至 \TrackCOutlierRaw{}，零填充旋转将其恢复至 \TrackCOutlierFwht{}；在 $d=896$ 紧致 3-bit 相变悬崖处，\texttt{Write-Once Guard} 通过率由 \TrackCDThreeRaw{} 升至 \TrackCDThreeFwht{}。
-  \item \textbf{非对称精度与 BF16 $2^{-9}$ 下溢界}：率失真分析表明，保持双读出头 FP32 而主干 4-bit 量化在有限码率下最优（\texttt{+4.66} 至 \texttt{+5.04} bit，仅增 \texttt{0.54\%}--\texttt{1.07\%} 内存）。同时严格证明：当 $p \le 2^{-9} \approx 1.953 \times 10^{-3}$（$z \le -6.2364$）时，IEEE-754 BF16 会将 $1.0-p$ 舍入为 $1.0$，在概率域下溢 \TrackCBfUnderflow{} 尾部干扰项，而 FP32 对数域下溢率为 \texttt{0.00\%}。
+\begin{itemize}[leftmargin=1.5em,itemsep=3pt]
+  \item \textit{证伪朴素逐槽保形校准}：逐槽独立设定阈值忽略了跨槽互斥失效耦合。在 $k=8, \alpha=0.05$ 下，朴素逐槽覆盖跌至 \texttt{57.60\%}（解析根 \texttt{57.38\%} $< 60\%$）；在 500 近邻工具 $\alpha=0.01$ 下跌至 \texttt{97.32\%}（$k=6$ 仅 \texttt{95.63\%}）。
+  \item \textit{扩展实数集合包含 \texttt{Mondrian-k} 剪枝}：按可观测槽数分层并显式定义扩展实数回退 $\widehat{K}(X;+\infty)=\mathcal{T}$，达到 \CpMondrianCov{} 边际覆盖（$k=6$ 为 \CpMondrianKSixCov{}），平均仅保留 \CpMondrianSize{} 个候选槽（\CpMondrianCompPct{} 目录压缩，\texttt{p95 = 9.0}），较单向量 RAG 保形集（\CpRagSize{} 工具）缩小 \CpSizeRatio{}。
+  \item \textit{三态拉格朗日帕累托路由}：在保留校准集上联合标定 \texttt{LOCAL}（本地执行）、\texttt{ASK}（拒答澄清）与 \texttt{ESCALATE}（窄候选升云）及误执行乘子 $\lambda_{\mathrm{FE}} > 0$，可将选择性误执行风险控制在 \CpSelFeRisk{}（满足 $\le 1.0\%$ 目标），域外 \texttt{ASK} F1 达 \CpOovAskFOne{}（向云端泄露仅 \CpOovCloudLeak{}），期望综合成本较 500 工具全云直推降低 \CpCostSaveCloud{}（\CpParetoCost{} 对 \CpCloudCost{}）。
 \end{itemize}
-\noindent\emph{适用边界：}实机部署前须将正交矩阵 $Q$ 离线吸收进相邻线性层权重，避免推理期额外矩阵乘。
 
-\subsection{M4：稀疏 MoE 零 SGD 次模雕刻与混合注意力注水定律}
+\paragraph{适用边界。}
+域外查询必须排除在域内保形校准集之外，否则经验分位数退化为 $+\infty$；紧凑候选集同时要求上游漏槽概率低于目标失效率（$p_{\mathrm{drop}} < \alpha_{\mathrm{miss}}$）。
 
-模块 \texttt{M4}（\texttt{verification\_v2/\allowbreak track\_d\_moe\_carving/}）针对混合全注意力/线性注意力 MoE 路由（$K_{\mathrm{exp}}=256, k_{\mathrm{act}}=8$）给出零 SGD 专家剪枝方案：
-\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-  \item \textbf{证伪频率与权重范数 Top-K}：显式样板主导反例表明，高频零 Fisher 排版专家会挤占领域判别专家，导致专精召回在 20\% 预算内跌至 \texttt{0.0\%}。
-  \item \textbf{去偏次模 Log-Det 与层间注水}：Minoux Lazy Greedy 配 Woodbury 更新与朴素贪心目标差 $\le 7.11 \times 10^{-15}$，加速 \TrackDLazySpeedup{}。在 8 层 1:3 混合注意力 MoE 中，闭式谱注水定律在 $\bar{p}_{\mathrm{skip}}=5.16\%$ 以下自动跳过线性层路由专家，在 \texttt{10\%} 全局预算下取得 \TrackDPtenWfEm{} 路由 EM，显著高于均匀 Log-Det（\TrackDPtenUnifEm{}）与 Weight$\times$Norm（\TrackDPtenWnormEm{}，\texttt{+71.28~pp}）。
-\end{itemize}
-\noindent\emph{适用边界：}极低保留率（\texttt{3\%}--\texttt{20\%}）下开放词表生成 KL 偏高（\texttt{6.40}--\texttt{6.96} nats），雕刻后模型仅承担白盒结构化路由职责，需配确定性槽卡出词。
-
-\subsection{端侧真机基准：Apple M2 Ultra 打包 4-Bit MLX}
-
-保留自 \texttt{v1.3.1} 的零 PyTorch 纯 MLX 运行时（\texttt{docs/EDGE\_MLX\_BENCH\_REPORT.md}，\texttt{169.15~MiB} 磁盘体积，\texttt{402.9}--\texttt{428.4~MiB} 内存，与 PyTorch 模拟 W4A16 端到端一致性 \texttt{96.88\%}）作为端侧硬件基线：在 \texttt{800~GB/s} 带宽的 M2 Ultra（$K=32$ 热 KV）上，\texttt{+24.8~ms} 后缀预填充使真实盈亏平衡点落在 \texttt{5}--\texttt{6} 词元（3 词元拒答 \texttt{0.77}$\times$，单工具 \texttt{0.98}--\texttt{1.15}$\times$，并行双工具节省 \texttt{12.38} 词元达 \texttt{1.09}--\texttt{1.10}$\times$）。
+\paragraph{配套黑盒 MCP 代理。}
+若需在不微调任何模型权重的前提下，将在线岭白化与保形剪枝直接部署于现有远程或本地 stdio MCP 服务端之前，可直接使用独立开源代理 \texttt{mcp-sifter}（\url{https://mcpsifter.bakeyzhang.dev}，DOI \href{https://doi.org/10.5281/zenodo.25775704}{10.5281/zenodo.25775704}），其包含独立的跨服务器与 7 模型全量 JSON 端到端评测报告。
 
 % ==============================================================================
 \needspace{6\baselineskip}
-\section{第三层：混合流形参数、跨轮 DAG 与空间锚定}
-\label{sec:zh-layer3}
+\section{零填充 4-Bit Hadamard 量化与端侧 MLX 实测基线}
+\label{sec:zh-quant}
 
-\subsection{M5：高维混合离散--连续--圆周流形绑定与 \texttt{PSGuard-v2}}
+将静态 KV 指针底座部署到消费级端侧硬件，需要在 3-bit/4-bit 权重量化下维持兄弟槽之间的细粒度 logit 分离度。本节联合呈现纯 CPU 量化容量界（\texttt{verification\_v2/quantized\_capacity/}）与保留的 Apple M2 Ultra 实机基准（\texttt{docs/EDGE\_MLX\_BENCH\_REPORT.md}）。
 
-模块 \texttt{M5}（\texttt{verification\_v2/\allowbreak track\_1\_hybrid\_args/}）将绑定扩展至 $\mathbb{R}^{C_{\mathrm{lin}}} \times (S^1)^{C_{\mathrm{circ}}}$（如跨午夜 \texttt{23:58} 与 \texttt{00:02}、角度坐标），以加性槽锚读出（\texttt{1,812} 浮点数，\texttt{0.57~ms} CPU）替代 $256^6$ 指数网格：
-\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-  \item \textbf{路由耦合 Neyman-Pearson 检验（\texttt{PSGuard-v2}）}：融合下游参数残差与上游 Sinkhorn 路由重叠度 $B_{m_1,m_2}$ 导出闭式自适应合并半径（SymPy 残差 \texttt{0}）。在 4,500 条盲测（\texttt{4D}$\times(\mathbb{R}^1\times S^1)$）上达到 \TrackOnePsTwoEm{} Hybrid-EM，克隆误报下降 \TrackOneCloneRed{}（\texttt{0.0116} $\to$ \texttt{0.0007}/轮），跨午夜微距并发调用由 \TrackOneCaseBWide{} 升至 \TrackOneCaseBMicro{}。
-  \item \textbf{圆周 Helly 与弦长 Fr\'echet 界}：证明等弧圆周 Helly 充要条件 $\epsilon < \pi/3$、奇环 $C_5$ 色数间隙 $3/2$、环面 $\mathbb{T}^2$ 最小秩 $r_{\min}=3$ 与 $\rho_\theta < \pi/2$ 唯一弦长均值（跨午夜准确率 \texttt{100.0\%}，对比欧氏均值 \texttt{100.0\%} 对跖塌陷）。
+\subsection{零填充 Paley-Kronecker 旋转与数值精度界}
+
+主流端侧小模型的隐藏维度常非 2 的幂次（0.3B 为 $d=896$，4B 为 $d=2560$），标准 Sylvester 变换需要额外内存填充。我们的量化分析证明两项关键结论：
+
+\begin{itemize}[leftmargin=1.5em,itemsep=3pt]
+  \item \textit{零填充 Paley-Kronecker Hadamard 旋转}：构造精确正交矩阵 $H_{28}^{\mathrm{Paley}} \otimes H_{32}$（$d=896$）与 $H_{20}^{\mathrm{Paley}} \otimes H_{128}$（$d=2560$），以 0\% 填充开销维持 \texttt{0.996}--\texttt{1.001}$\times$ 各向同性与 $\le 3.997 \times 10^{-15}$ 内积误差。在单通道离群点幅度 $\alpha=2.0$ 下，原始 4-bit 绑定因单桶抹平跌至 \QtOutlierRaw{}，零填充旋转将其恢复至 \QtOutlierFwht{}；在 $d=896$ 的紧致 3-bit 双侧相变悬崖处，\texttt{Write-Once Guard} 通过率由 \QtDEightRaw{} 升至 \QtDEightFwht{}。
+  \item \textit{非对称读出精度与 IEEE-754 BF16 $2^{-9}$ 下溢}：有限码率失真分析证明，保持紧凑指针读出头为 FP32 而主干 4-bit 量化最优（多出 \texttt{+4.66} 至 \texttt{+\QtAsymBitGap{}} 有效比特，logit SNR 提升 \texttt{+\QtAsymSnrGain{}} 至 \texttt{+3.39~dB}，内存仅增 \QtAsymMemOver{}--\texttt{1.07\%}）。同时严格证明：当 $p \le 2^{-9} \approx 1.953 \times 10^{-3}$（$z \le -6.2364$）时，BF16 会将 $1.0-p$ 舍入为 $1.0$，导致概率域下溢 \QtBfUnderflow{} 尾部干扰项，而 FP32 对数域下溢率为 \texttt{0.00\%}。
 \end{itemize}
-\noindent\emph{适用边界：}开放自由长文本（邮件正文、任意代码）仍交由 Stage-2 短解码。
 
-\subsection{M6：跨轮原子溯源寄存器、Rank-16 偏序头与 \texttt{DAG-Guard}}
+\paragraph{适用边界。}
+实机部署前须将正交旋转矩阵 $Q$ 离线融合进相邻线性层权重，以保证推理阶段零额外旋转开销。
 
-模块 \texttt{M6}（\texttt{verification\_v2/\allowbreak track\_2\_temporal\_dag/}）解决多轮指代与执行依赖图约束：
+\subsection{端侧真机基线：Apple M2 Ultra 打包 4-Bit MLX 运行时}
+
+保留自 \texttt{v1.3.1} 的零 PyTorch 纯 MLX 运行时（\texttt{src/ptrslot/backends/mlx\_runtime.py}）提供了 PSD 在 Apple M2 Ultra（\texttt{64~GB} 统一内存，\texttt{800~GB/s} 带宽）上的真实延迟与体积基准：
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-  \item \textbf{原子溯源寄存器与 Zipf LRU 稳态}：叠加向量寄存器受 $\Theta(r_{\mathrm{src}}^{-1})$ 旁观者泄露拖累（8 轮 EM \TrackTwoSuperEm{}），指数滑动衰减在 \texttt{3.49} 轮后塌陷；按实体键索引的原子寄存器实现 \TrackTwoEpEm{} 8 轮 EM 与 \texttt{0~B} 主干 KV 增长。Zipf-1.2 长尾分布下无淘汰历史呈马尔可夫失稳（$\Gamma_{\mathrm{loop}}=\TrackTwoZipfNoLru{}>1$），启用有限容量 LRU（$\mu_B=0.05$）恢复稳定（$\Gamma_{\mathrm{loop}}=\TrackTwoZipfLru{}<1$）。
-  \item \textbf{Rank-16 双仿射偏序与 \texttt{DAG-Guard}}：Radon 二部偏序族 $\mathcal{R}_r$ 与 Forster 认证 Hadamard 偏序证明任意固定低秩 $r$ 在有限 $k$ 下必然失真，故须取 $r=16 \ge M$。\texttt{DAG-Guard}（Tarjan SCC + 精确状压 MWAS DP + 传递约简）在 \texttt{400/400}（\texttt{100.0\%}）随机含环图上匹配暴力全局最优，后置环路率 \texttt{0.00\%}，中位 CPU 耗时 \texttt{68}--\texttt{116}~$\mu$s。
+  \item \textit{体积与数值一致性}：核心磁盘包仅 \texttt{169.15~MiB}，零 PyTorch 依赖（运行内存 \texttt{402.9}--\texttt{428.4~MiB}），与模拟 PyTorch W4A16 端到端一致性达 \texttt{96.88\%}。
+  \item \textit{真实带宽盈亏拐点}：在 $K=32$ 热静态 KV 下，查询条件后缀预填充增加 \texttt{+24.8~ms}。对比 \texttt{800~GB/s} 带宽上的打包 4-bit 自回归解码，真实提速拐点落在约 \texttt{5}--\texttt{6} 个节省词元：3 词元拒答为 \texttt{0.77}$\times$，单工具为 \texttt{0.98}--\texttt{1.15}$\times$，并行双工具（省 \texttt{12.38} 词元）达 \texttt{1.09}--\texttt{1.10}$\times$。
 \end{itemize}
-\noindent\emph{适用边界：}对称环路平局（反馈弧边际 $\Delta_{\mathrm{FAS}} < 0.25$）升级给用户澄清，不做任意截断。
-
-\subsection{M7：2D/3D 精确最小空间核、2-Hop 硬剥离与 \texttt{Spatial-Guard}}
-
-模块 \texttt{M7}（\texttt{verification\_v2/\allowbreak track\_e\_spatial\_topology/}）面向 2D GUI DOM 与 3D $\mathrm{SE}(3)$ 桌面空间锚定：
-\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-  \item \textbf{精确最小双线性空间秩}：证明 $r^*_{\mathrm{spatial}}(D_{\mathrm{geo}}) = 2D_{\mathrm{geo}} + 2$（2D 秩 \texttt{6}、3D 秩 \texttt{8}），规范基 $\Phi^*(B) = [\mathbf{c}^\top, \mathbf{h}^\top, \|\mathbf{c}\|_2^2, 1]^\top$ 在 $r^*$ 处实现 \texttt{100.0\%} 构造精确率与 0 违例（$r^*-1$ 处出现 \texttt{164}/\texttt{178} 次不可行违例）。
-  \item \textbf{2-Hop 硬剥离与亚毫秒护栏}：内部次序两跳组合（如“点击右上角弹窗中的第二个取消按钮”）在 1-hop 扁平读出下为 \texttt{0.00\%}，硬剥离中间槽后达 \TrackEOrdTwoEm{}（3D 为 \texttt{100.0\%}）。\texttt{Spatial-Guard-2D}（\TrackEGuardTwoDMs{}~ms）与 Klee 神谕 \texttt{100.0\%} 一致、遮挡误点 \texttt{0.00\%}；\texttt{Spatial-Guard-3D}（15 轴 OBB SAT + 递归局部 OBB 质心，\TrackEGuardThreeDMs{}~ms）保持 \texttt{0.00\%} 支撑环、碰撞穿透与倾覆违例。
-\end{itemize}
-\noindent\emph{适用边界：}依赖上游提供结构化 DOM 包围框或 3D $\mathrm{SE}(3)$ 几何尺寸输入。
 
 % ==============================================================================
 \needspace{6\baselineskip}
-\section{第四层：开放环境安全与动态 ReAct 闭环控制}
-\label{sec:zh-layer4}
+\section{验证总账、边界说明与一键复现}
+\label{sec:zh-ledger}
 
-\subsection{M8：ASR 双通道最优融合与 \texttt{PIRC} 零互信息防火墙}
-
-模块 \texttt{M8}（\texttt{verification\_v2/\allowbreak track\_f\_asr\_injection\_firewall/}）处理语音转写噪声与间接提示词注入：
-\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-  \item \textbf{ASR 扰动界与最优融合权重}：证明 Birkhoff 射影界与 Bregman-KL 编辑偏移界（分别 \texttt{0/6000}、\texttt{0/2677} 违例），给出每种子标定 Chernoff-Minimax 声学权重 $w^*_{\mathrm{phon}}=\TrackFWStar{}$（证伪 $w=0.85$ 过高声学权重导致的纯同义转述 \texttt{0.00\%} 崩塌），将混合语音误绑定降低 \texttt{5.5}$\times$。
-  \item \textbf{零互信息间接注入防火墙（\texttt{PIRC-1..4}）}：通过增量 KV 块来源非干扰（\texttt{PIRC-1}）、仅目录中心化与逐词元单位 RMSNorm（\texttt{PIRC-2}）、仅受信任流驱动的 Stage-1 控制路由（\texttt{PIRC-3}）以及类型化非可执行 Stage-2 委派配反事实硬指针污点互锁（\texttt{PIRC-4}），严格满足 $I(\hat{T},\hat{\Pi}; D_{\mathrm{adv}} \mid U, C) = 0$。在解析梯度白盒 PGD 攻击下，仅顶层掩码架构工具劫持率高达 \TrackFLeakyPgdAsr{}，而 \texttt{PIRC} 保持 \TrackFPircAsr{} 劫持、\texttt{0.0000} bit 互信息、\texttt{0.0} IEEE-754 控制对数漂移、\TrackFPircBenignEm{} 良性 EM 与 \texttt{0.00\%} 静默委派槽篡改。
-\end{itemize}
-\noindent\emph{适用边界：}多轮场景须跨轮维持显式块来源注意力掩码。
-
-\subsection{M9：动态 ReAct 差分键编码、POMDP 最优停机与 \texttt{Loop-Guard}}
-
-模块 \texttt{M9}（\texttt{verification\_v2/\allowbreak track\_g\_dynamic\_react\_loop/}）应对多步 ReAct 观察拥挤与环路振荡：
-\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-  \item \textbf{预池化 AST \texttt{Field-Delta Keying}（\texttt{FDK}）}：在池化前对多行 JSON 载荷执行 AST 字段级差分，严格满足模板不变性（$\partial k^\Delta / \partial \rho_{\mathrm{schema}} = 0$），在非等相关真实 JSON 上取得 \TrackGFdkSnrGain{} 信噪比增益（3 槽误差与误 OOV 由 \texttt{99.75\%}/\texttt{96.65\%} 降至 \texttt{0.00\%}），同时证伪后置含噪中心化（$\rho=0.995$ 时误差 \texttt{93.50\%}）。
-  \item \textbf{有限期 POMDP 停机与 \texttt{Loop-Guard + Brent}}：证伪短视单步阈值（$p_t \equiv 0.85, H=6$ 下累计失效率 \texttt{62.09\%}）。联合 $q_t$ 耦合代理 POMDP 控制器、规范状态三元组/语义商/字典序进展 \texttt{Loop-Guard} 与 $O(1)$ Brent 锚点，较全云策略降本 \TrackGCostSave{}（\TrackGProposedCost{} 对 \TrackGCloudCost{}），误执行率较贪心下降 \texttt{3.38}$\times$（\texttt{4.00\%} 对 \texttt{13.50\%}），在 \texttt{12,000} 条轨迹上实现 \texttt{0.00\%} 环路超时与 \texttt{0.0000\%} 合法分页/批量写入误杀。
-\end{itemize}
-\noindent\emph{适用边界：}滑动窗口 $W$ 须与 $O(1)$ Brent 锚点配合，以覆盖周期 $L > W$ 的长循环。
-
-% ==============================================================================
-\needspace{6\baselineskip}
-\section{验证总账与一键复现}
-\label{sec:zh-boundaries}
-
-表~\ref{tab:zh-master} 汇总了 PSD 2.0 端侧硬件基线与全部九个纯 CPU 验证模块（\texttt{M1}--\texttt{M9}）的冻结指标、被证伪基线与适用边界。
+表~\ref{tab:zh-master} 汇总了 Apple M2 Ultra 真机 MLX 基线与三项纯 CPU 核心理论验证的冻结指标、被证伪基线与适用边界。
 
 \begin{table}[htbp]
   \centering
-  \footnotesize\setlength{\tabcolsep}{4pt}
-  \caption{PSD 2.0 验证总账（独立区分 Apple M2 Ultra 真机 MLX 实测与九模块 5 种子纯 CPU 理论验证套件 \texttt{verification\_v2/}）。}
+  \footnotesize\setlength{\tabcolsep}{4.5pt}
+  \caption{PSD 2.0 核心验证总账（独立区分 Apple M2 Ultra 真机 MLX 实测与三项 5 种子纯 CPU 理论验证套件 \texttt{seeds 42..46}，\texttt{verification\_v2/}）。}
   \label{tab:zh-master}
-  \begin{tabular}{@{}l >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{4.0cm}@{}}
+  \begin{tabular}{@{} >{\raggedright\arraybackslash}p{2.9cm} l >{\raggedright\arraybackslash}p{3.9cm} >{\raggedright\arraybackslash}p{2.8cm} >{\raggedright\arraybackslash}p{3.6cm}@{}}
     \toprule
-    \textbf{单元} & \textbf{证据层级} & \textbf{核心冻结指标} & \textbf{对比 / 证伪基线} & \textbf{适用边界} \\
+    \textbf{核心单元} & \textbf{证据层级} & \textbf{核心验证指标} & \textbf{对比 / 证伪基线} & \textbf{适用边界} \\
     \midrule
-    M2 Ultra MLX & 真机硬件 & \texttt{169.15 MiB}；\texttt{5}--\texttt{6} 词元拐点 & PyTorch 慢 3.17$\times$ & 0.3B 原型运行时，非通用 SOTA 权重 \\
-    \textbf{M1} & 纯 CPU 理论 & \TrackALambdaStarAcc{}（$\lambda^*$）；\TrackAHotSwapUs{}~$\mu$s & 无正则 \TrackAUnregAcc{}；朴素 \TrackANaiveRopeAcc{} & 白化增益需 $\sigma_u > 0$ 非归一化键 \\
-    \textbf{M2} & 纯 CPU 理论 & \TrackBMondrianCov{} 覆盖；较 RAG 小 \TrackBSizeRatio{} & 朴素逐槽 57.6\% & 域内校准须剔除域外样本 \\
-    \textbf{M3} & 纯 CPU 理论 & \TrackCOutlierFwht{} 离群救回；0\% 填充 & 原始 4-bit \TrackCOutlierRaw{} & 打包前需将 $Q$ 融合进相邻层 \\
-    \textbf{M4} & 纯 CPU 理论 & \TrackDPtenWfEm{}（10\% 专家预算） & Weight$\times$Norm \TrackDPtenWnormEm{} & 生成 KL 高，须配白盒槽卡 \\
-    \textbf{M5} & 纯 CPU 理论 & \TrackOnePsTwoEm{} EM；克隆降 \TrackOneCloneRed{} & 宽半径微距 \TrackOneCaseBWide{} & 开放自由文本交 Stage-2 解码 \\
-    \textbf{M6} & 纯 CPU 理论 & \TrackTwoEpEm{} 8 轮；0.00\% 环路 & 叠加向量 \TrackTwoSuperEm{} & 对称环路平局（$\Delta_{\mathrm{FAS}}<0.25$）升级 \\
-    \textbf{M7} & 纯 CPU 理论 & $r^*=6/8$；\TrackEGuardTwoDMs{}/\TrackEGuardThreeDMs{} ms & 1-hop 次序 0.00\% & 依赖 DOM / $\mathrm{SE}(3)$ 几何输入 \\
-    \textbf{M8} & 纯 CPU 理论 & \TrackFPircAsr{} PGD 劫持；0.0000 MI & 顶层掩码 \TrackFLeakyPgdAsr{} & 多轮须保留块来源注意力掩码 \\
-    \textbf{M9} & 纯 CPU 理论 & 降本 \TrackGCostSave{}；0.00\% 超时 & 贪心 16.56\% 超时 & 窗口 $W$ 需配 $O(1)$ Brent 锚点 \\
+    Apple M2 Ultra 4-Bit MLX 运行时 & 真机硬件 & \texttt{169.15~MiB}；\texttt{5}--\texttt{6} 词元拐点（双工具 \texttt{1.10}$\times$） & PyTorch 慢 3.17$\times$ & 0.3B 模板英文原型，非通用 SOTA 权重 \\
+    动态分块 KV 与在线岭白化 & 纯 CPU 理论 & 统一 RoPE \KvUnifiedAcc{}；$\lambda^*$ \KvLambdaStarAcc{}；热插拔 \KvHotSwapUs{}~$\mu$s；省 \KvTwoHopModKvSave{} KV & 朴素 RoPE \KvNaiveRopeAcc{}；无正则 \KvUnregAcc{} & 白化增益要求非归一化键（$\sigma_u > 0$） \\
+    保形剪枝与三态端云升级 & 纯 CPU 理论 & \CpMondrianCov{} 覆盖、\CpMondrianSize{} 槽（小 \CpSizeRatio{}）；成本降 \CpCostSaveCloud{} & 朴素逐槽 57.6\%；RAG \CpRagSize{} 槽 & 域内校准须剔除域外样本 \\
+    零填充 4-Bit 量化与 BF16 界 & 纯 CPU 理论 & 离群救回 \QtOutlierFwht{}；3-bit 悬崖 \QtDEightFwht{}；FP32 下溢 0.00\% & 原始 4-bit \QtOutlierRaw{}；BF16 \QtBfUnderflow{} & 打包前需将 $Q$ 融合进相邻权重 \\
     \bottomrule
   \end{tabular}
 \end{table}
 \FloatBarrier
 
+\paragraph{架构边界说明。}
+PSD 2.0 聚焦于单块共享 KV 缓存上的白盒指针槽推理底座，涵盖大目录分块缓存扩展、保形校准与端云升级以及低比特量化硬件基线。面向特定应用场景的前端组件与黑盒协议代理均在各自独立仓库中演进与评测，不在本核心规范内混排。
+
 \paragraph{本地一键复核命令。}
-在纯 CPU 环境下运行以下两条命令即可复核全部 SHA-256、AST 洁净度、冻结 JSON 定理与仓库卫生：
+在纯 CPU 环境下仅依赖 Python 标准库即可复核全部 SHA-256 哈希、AST 洁净度、核心定理断言与仓库卫生：
 \begin{verbatim}
 python3 verification_v2/run_all_audits.py
 python3 scripts/check_repo_hygiene.py
@@ -250,37 +195,31 @@ python3 scripts/check_repo_hygiene.py
 
 \appendix
 \needspace{6\baselineskip}
-\section{九模块产物目录对照表（\texttt{M1}--\texttt{M9}）}
+\section{核心纯 CPU 验证产物清单}
 \label{app:zh-manifest}
 
-全部 11 份纯 CPU 验证脚本与 11 份冻结结果 JSON 均存放于 \texttt{verification\_v2/}，完整哈希记录于 \texttt{verification\_v2/\allowbreak SHA256SUMS.txt}。运行 \texttt{scripts/\allowbreak sync\_psd2\_metrics.py} 可确定性重生成 \texttt{docs/data/\allowbreak psd2\_tracks\_metrics.json}、\texttt{docs/assets/\allowbreak psd2\_architecture.svg}、\texttt{paper\_v2/figures/\allowbreak fig1\_psd2\_architecture.pdf} 及 \texttt{paper\_v2/tables/\allowbreak generated\_v2\_macros.tex}。表~\ref{tab:zh-manifest-map} 给出本文模块编号（\texttt{M1}--\texttt{M9}）与验证套件目录的完整映射。
+全部三份纯 CPU 验证脚本与冻结结果 JSON 均位于 \texttt{verification\_v2/}，完整 SHA-256 记录于 \texttt{verification\_v2/\allowbreak SHA256SUMS.txt}。执行 \texttt{scripts/\allowbreak sync\_psd2\_metrics.py} 可确定性重生成 \texttt{docs/data/\allowbreak psd2\_core\_metrics.json}、全部 \texttt{docs/assets/} 矢量图、\texttt{paper\_v2/figures/\allowbreak fig1\_psd2\_architecture.pdf} 及 \texttt{paper\_v2/tables/\allowbreak generated\_v2\_macros.tex}。
 
 \begin{table}[htbp]
   \centering
   \footnotesize\setlength{\tabcolsep}{5pt}
-  \caption{PSD 2.0 模块编号（\texttt{M1}--\texttt{M9}）与 \texttt{verification\_v2/} 目录及冻结 JSON 对照表。}
+  \caption{\texttt{verification\_v2/} 核心纯 CPU 验证目录与冻结 JSON 产物对照表。}
   \label{tab:zh-manifest-map}
   \begin{tabular}{@{}lll@{}}
     \toprule
-    \textbf{模块编号} & \textbf{\texttt{verification\_v2/} 子目录} & \textbf{冻结结果 JSON} \\
+    \textbf{核心机制} & \textbf{\texttt{verification\_v2/} 子目录} & \textbf{冻结结果 JSON} \\
     \midrule
-    \textbf{M1} & \texttt{track\_a\_dynamic\_block\_kv/} & \texttt{results\_dynamic\_block\_kv.json} \\
-    \textbf{M2} & \texttt{track\_b\_conformal\_pruning/} & \texttt{results\_conformal\_pruning.json} \\
-    \textbf{M3} & \texttt{track\_c\_quantized\_capacity/} & \texttt{results\_quantized\_capacity.json} \\
-    \textbf{M4} & \texttt{track\_d\_moe\_carving/} & \texttt{results\_moe\_carving.json} \\
-    \textbf{M5} & \texttt{track\_1\_hybrid\_args/} & \texttt{results\_hybrid\_arg.json}，\texttt{results\_phase1\_manifold.json} \\
-    \textbf{M6} & \texttt{track\_2\_temporal\_dag/} & \texttt{results\_temporal\_dag.json}，\texttt{results\_phase1\_deep\_math.json} \\
-    \textbf{M7} & \texttt{track\_e\_spatial\_topology/} & \texttt{results\_spatial\_topology.json} \\
-    \textbf{M8} & \texttt{track\_f\_asr\_injection\_firewall/} & \texttt{results\_asr\_injection.json} \\
-    \textbf{M9} & \texttt{track\_g\_dynamic\_react\_loop/} & \texttt{results\_dynamic\_react.json} \\
+    动态分块 KV 与在线岭白化 & \texttt{dynamic\_block\_kv/} & \texttt{results\_dynamic\_block\_kv.json} \\
+    保形剪枝与三态端云升级 & \texttt{conformal\_pruning/} & \texttt{results\_conformal\_pruning.json} \\
+    零填充 4-Bit 量化与精度界 & \texttt{quantized\_capacity/} & \texttt{results\_quantized\_capacity.json} \\
     \bottomrule
   \end{tabular}
 \end{table}
 \FloatBarrier
 
 \needspace{4\baselineskip}
-\section{历史 \texttt{v1.3.1} 归档与早期版本追溯索引}
+\section{历史 \texttt{v1.3.1} 归档与源码追溯索引}
 \label{app:zh-v131}
-早期 \texttt{v1.3.1} 技术报告、Apple M2 Ultra 4-bit MLX 实测报告（\texttt{docs/\allowbreak EDGE\_MLX\_BENCH\_REPORT.md}）、BFCL~v4 排查记录以及 \texttt{v1.2.4} 早期合成评测缺陷归档说明完整保留于 \url{https://psd.bakeyzhang.dev/v1.3.1.html}，并与不可变 Release Tag \texttt{v1.3.1}、\texttt{v1.2.4} 一同绑定至 Concept DOI \href{https://doi.org/10.5281/zenodo.25436807}{10.5281/zenodo.25436807}。
+早期 \texttt{v1.3.1} 工程复盘、Apple M2 Ultra 4-bit MLX 实测报告（\texttt{docs/\allowbreak EDGE\_MLX\_BENCH\_REPORT.md}）、BFCL~v4 排查记录及 \texttt{v1.2.4} 早期合成评测缺陷披露完整保留于 \url{https://psd.bakeyzhang.dev/v1.3.1.html} 与源码标签 \texttt{v1.3.1}、\texttt{v1.2.4}，共同归档于 Concept DOI \href{https://doi.org/10.5281/zenodo.25436807}{10.5281/zenodo.25436807}。
 
 \end{document}

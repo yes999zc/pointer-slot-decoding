@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   verify:
-    name: M1-M9 Audit & Repo Hygiene
+    name: Core Static-KV Audit & Repo Hygiene
     runs-on: ubuntu-latest
 
     steps:
@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Run 9-module verification audit (SHA-256, AST, JSON theorems, parity)
+      - name: Run 3-pillar static-KV verification audit (SHA-256, AST, JSON theorems, parity)
         run: python verification_v2/run_all_audits.py
 
       - name: Run repository hygiene guardrail

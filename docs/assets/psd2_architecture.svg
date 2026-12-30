@@ -1,119 +1,80 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" role="img" aria-labelledby="psd2-arch-title psd2-arch-desc">
-  <title id="psd2-arch-title">Pointer-Slot Decoding (PSD) 2.0 Four-Layer Multi-Slot Static-KV Architecture</title>
-  <desc id="psd2-arch-desc">Four-layer architecture covering M1-M2 large-catalog dynamic block KV routing and conformal pruning, M3-M4 edge quantization and sparse MoE carving, M5-M7 structured hybrid manifolds, cross-turn DAGs, and 2D/3D spatial grounding, and M8-M9 open-world security and closed-loop ReAct control.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 470" width="1120" height="470" role="img" aria-labelledby="psd2-arch-title psd2-arch-desc">
+  <title id="psd2-arch-title">Pointer-Slot Decoding (PSD) 2.0 Core Static-KV Architecture</title>
+  <desc id="psd2-arch-desc">Three static-KV core mechanisms built over a packed 4-bit quantized single-KV backbone: Dynamic Block KV &amp; Online Ridge Whitening, Mondrian-k Conformal Slot Pruning &amp; Three-State Escalation, and Zero-Padding Paley-Kronecker Hadamard 4-Bit Quantization with FP32 Log-Space Readout.</desc>
   <defs>
     <style>
       .bg { fill: #F4F7FA; }
       .panel { fill: #FFFFFF; stroke: #D8E0EA; stroke-width: 1.4; rx: 10; }
       .panel-cobalt { fill: #EFF6FF; stroke: #1E40AF; stroke-width: 1.5; rx: 10; }
-      .panel-verdigris { fill: #F0FDFA; stroke: #0A6B63; stroke-width: 1.4; rx: 10; }
+      .panel-verdigris { fill: #F0FDFA; stroke: #0A6B63; stroke-width: 1.5; rx: 10; }
       .panel-amber { fill: #FFFBEB; stroke: #B45309; stroke-width: 1.4; rx: 10; }
-      .panel-slate { fill: #FFFFFF; stroke: #94A3B8; stroke-width: 1.3; rx: 10; }
-      .chip { fill: #FFFFFF; stroke: #CBD5E1; stroke-width: 1.1; rx: 6; }
-      .title { font-family: 'Source Sans 3', system-ui, -apple-system, sans-serif; font-size: 16.5px; font-weight: 700; fill: #0F172A; }
-      .subtitle { font-family: 'Source Sans 3', system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 500; fill: #475569; }
-      .h-cobalt { font-family: 'Source Sans 3', system-ui, -apple-system, sans-serif; font-size: 13px; font-weight: 700; fill: #1E40AF; }
-      .h-verdigris { font-family: 'Source Sans 3', system-ui, -apple-system, sans-serif; font-size: 13px; font-weight: 700; fill: #0A6B63; }
-      .h-amber { font-family: 'Source Sans 3', system-ui, -apple-system, sans-serif; font-size: 13px; font-weight: 700; fill: #92400E; }
-      .h-slate { font-family: 'Source Sans 3', system-ui, -apple-system, sans-serif; font-size: 13px; font-weight: 700; fill: #1E293B; }
-      .body { font-family: 'Source Sans 3', system-ui, -apple-system, sans-serif; font-size: 11.5px; fill: #334155; }
-      .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; font-size: 10.5px; font-weight: 600; fill: #0F172A; }
-      .mono-cobalt { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; font-size: 10.5px; font-weight: 600; fill: #1E40AF; }
-      .arrow { stroke: #475569; stroke-width: 1.5; fill: none; marker-end: url(#ah); }
+      .chip { fill: #FFFFFF; stroke: #CBD5E1; stroke-width: 1.1; rx: 7; }
+      .title { font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif; font-size: 17px; font-weight: 700; fill: #0F172A; }
+      .subtitle { font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 500; fill: #475569; }
+      .h-cobalt { font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 13px; font-weight: 700; fill: #1E40AF; }
+      .h-verdigris { font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 13px; font-weight: 700; fill: #0A6B63; }
+      .h-amber { font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 13px; font-weight: 700; fill: #92400E; }
+      .h-slate { font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 13px; font-weight: 700; fill: #1E293B; }
+      .body { font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 11.8px; fill: #334155; }
+      .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 11px; font-weight: 600; fill: #0F172A; }
+      .mono-cobalt { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 11px; font-weight: 600; fill: #1E40AF; }
       .arrow-cobalt { stroke: #1E40AF; stroke-width: 1.7; fill: none; marker-end: url(#ah-cobalt); }
     </style>
-    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
-    </marker>
     <marker id="ah-cobalt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E40AF"/>
     </marker>
   </defs>
 
-  <rect class="bg" x="0" y="0" width="1120" height="620" rx="12"/>
+  <rect class="bg" x="0" y="0" width="1120" height="470" rx="12"/>
 
-  <text x="32" y="38" class="title">Pointer-Slot Decoding (PSD) 2.0 — Four-Layer Multi-Slot Static-KV Architecture (M1–M9)</text>
-  <text x="32" y="58" class="subtitle">White-box static-KV routing across dynamic block whitening, conformal pruning, 0%-padding 4-bit compression, deterministic guards, and closed-loop control</text>
+  <text x="32" y="38" class="title">Pointer-Slot Decoding (PSD) 2.0 — Core Static-KV Inference Architecture</text>
+  <text x="32" y="58" class="subtitle">Three white-box mechanisms solving v1.3.1 catalog scaling, pointer calibration, and 4-bit edge quantization over a single shared KV cache</text>
 
-  <rect class="panel-slate" x="32" y="76" width="1056" height="48"/>
-  <text x="50" y="105" class="h-slate">Inputs:</text>
-  <text x="108" y="105" class="body">Dynamic Catalog C (tools / DOM / 3D scene)  +  Trusted User Query U (Text / ASR)  +  Untrusted External Data D_adv (Isolated by PIRC)</text>
+  <!-- Three Core Mechanism Columns -->
+  <rect class="panel-verdigris" x="32" y="82" width="332" height="218"/>
+  <text x="48" y="108" class="h-verdigris">1. Zero-Padding 4-Bit Backbone</text>
+  <rect class="chip" x="48" y="122" width="300" height="72"/>
+  <text x="60" y="142" class="mono">Paley-Kronecker Hadamard Q (0% Pad)</text>
+  <text x="60" y="160" class="body">H₂₈ ⊗ H₃₂ (d=896) · H₂₀ ⊗ H₁₂₈ (d=2560)</text>
+  <text x="60" y="178" class="body">Outlier rescue: 1.33% → 100% (α=2.0)</text>
+  <rect class="chip" x="48" y="206" width="300" height="78"/>
+  <text x="60" y="226" class="mono">Asymmetric FP32 Log-Space Head</text>
+  <text x="60" y="244" class="body">Avoids BF16 2⁻⁹ underflow (51.61% → 0.00%)</text>
+  <text x="60" y="262" class="body">+5.04 optimal bits at 0.54% head memory</text>
 
-  <line class="arrow-cobalt" x1="560" y1="124" x2="560" y2="148"/>
+  <line class="arrow-cobalt" x1="364" y1="191" x2="392" y2="191"/>
 
-  <!-- LAYER 1: M1 + M2 -->
-  <rect class="panel-cobalt" x="32" y="150" width="1056" height="114"/>
-  <text x="50" y="174" class="h-cobalt">LAYER 1 · Large-Catalog Dynamic Routing &amp; Conformal Pruning (M1 · M2)</text>
+  <rect class="panel-cobalt" x="394" y="82" width="332" height="218"/>
+  <text x="410" y="108" class="h-cobalt">2. Dynamic Block KV &amp; Whitening</text>
+  <rect class="chip" x="410" y="122" width="300" height="72"/>
+  <text x="422" y="142" class="mono-cobalt">Unified RoPE + Online Ridge (λ*)</text>
+  <text x="422" y="160" class="body">N=500 RoPE: 91.15% vs. 35.10% naive</text>
+  <text x="422" y="178" class="body">λ* accuracy: 85.61% vs. 1.65% unreg</text>
+  <rect class="chip" x="410" y="206" width="300" height="78"/>
+  <text x="422" y="226" class="mono-cobalt">Sherman-Morrison &amp; Two-Hop KV</text>
+  <text x="422" y="244" class="body">Live hot-swap: 62.26 µs (2.42× vs. cold inv)</text>
+  <text x="422" y="262" class="body">Gray-Zone Two-Hop: −87.93% active KV</text>
 
-  <rect class="chip" x="50" y="186" width="494" height="64"/>
-  <text x="64" y="206" class="mono-cobalt">M1 · Dynamic Block KV + Unified RoPE + Online Ridge Whitening</text>
-  <text x="64" y="224" class="body">Unified RoPE + O(d²) Sherman-Morrison hot-swap (62.26 µs, 2.42× vs. cold inv)</text>
-  <text x="64" y="240" class="body">Closed-form λ* accuracy: 85.61% vs. 1.65% unreg · Gray-Zone Two-Hop: -87.93% KV</text>
+  <line class="arrow-cobalt" x1="726" y1="191" x2="754" y2="191"/>
 
-  <line class="arrow-cobalt" x1="544" y1="218" x2="572" y2="218"/>
+  <rect class="panel-amber" x="756" y="82" width="332" height="218"/>
+  <text x="772" y="108" class="h-amber">3. Conformal Pruning &amp; Escalation</text>
+  <rect class="chip" x="772" y="122" width="300" height="72"/>
+  <text x="784" y="142" class="mono">Set-Inclusion Mondrian-k Pruning</text>
+  <text x="784" y="160" class="body">99.26% coverage in 4.89 mean slots</text>
+  <text x="784" y="178" class="body">10.86× smaller sets than single-vector RAG</text>
+  <rect class="chip" x="772" y="206" width="300" height="78"/>
+  <text x="784" y="226" class="mono">3-State Pareto (LOCAL / ASK / CLOUD)</text>
+  <text x="784" y="244" class="body">Selective FE risk 0.47% · OOV leak 0.39%</text>
+  <text x="784" y="262" class="body">38.5× cheaper than 500-tool always-cloud</text>
 
-  <rect class="chip" x="576" y="186" width="494" height="64"/>
-  <text x="590" y="206" class="mono-cobalt">M2 · Mondrian-k Conformal Pruning &amp; 3-State Pareto Routing</text>
-  <text x="590" y="224" class="body">99.26% zero-miss coverage in 4.89 tools (10.86× smaller than RAG CP)</text>
-  <text x="590" y="240" class="body">LOCAL / ASK (95.90% OOV-ASK F1, 0.39% cloud leak) / ESCALATE (38.5× lower cost)</text>
+  <!-- Real-Hardware Foundation Bar -->
+  <rect class="panel" x="32" y="322" width="1056" height="74"/>
+  <text x="50" y="348" class="h-slate">Preserved Real-Hardware Edge Runtime (Apple M2 Ultra Packed 4-Bit MLX · src/ptrslot/backends/mlx_runtime.py)</text>
+  <text x="50" y="370" class="body">169.15 MiB total disk bundle · zero PyTorch dependency · 402.9–428.4 MiB RSS · ~5–6 saved-token break-even (1.09×–1.10× parallel 2-tool vs. 0.77× 3-tok abstain)</text>
+  <text x="50" y="388" class="subtitle">Companion black-box MCP proxy (zero model fine-tuning): mcp-sifter · mcpsifter.bakeyzhang.dev · DOI 10.5281/zenodo.25775704</text>
 
-  <line class="arrow" x1="296" y1="264" x2="296" y2="288"/>
-  <line class="arrow" x1="824" y1="264" x2="824" y2="288"/>
-
-  <!-- LAYER 2 (Left): M3 + M4 -->
-  <rect class="panel-verdigris" x="32" y="290" width="512" height="132"/>
-  <text x="50" y="314" class="h-verdigris">LAYER 2 · Edge Quantization &amp; Sparse MoE Carving (M3 · M4)</text>
-
-  <rect class="chip" x="50" y="326" width="232" height="82"/>
-  <text x="62" y="345" class="mono">M3 · 0%-Pad 4-Bit PTQ</text>
-  <text x="62" y="363" class="body">Paley-Kronecker Hadamard Q</text>
-  <text x="62" y="379" class="body">Outlier rescue: 1.33% → 100%</text>
-  <text x="62" y="395" class="body">FP32 log-space avoids BF16 2⁻⁹</text>
-
-  <rect class="chip" x="296" y="326" width="232" height="82"/>
-  <text x="308" y="345" class="mono">M4 · Zero-SGD MoE Carving</text>
-  <text x="308" y="363" class="body">Debiased Submodular Log-Det</text>
-  <text x="308" y="379" class="body">Hybrid Attn Water-Filling (p_skip)</text>
-  <text x="308" y="395" class="body">10% budget: 97.19% vs. 25.91%</text>
-
-  <!-- LAYER 3 (Right): M5 + M6 + M7 -->
-  <rect class="panel-verdigris" x="576" y="290" width="512" height="132"/>
-  <text x="594" y="314" class="h-verdigris">LAYER 3 · Structured Multi-Slot Binding &amp; Guards (M5 · M6 · M7)</text>
-
-  <rect class="chip" x="594" y="326" width="154" height="82"/>
-  <text x="604" y="345" class="mono">M5 · Hybrid Args</text>
-  <text x="604" y="363" class="body">ℝᶜ × (S¹)ᶜ manifolds</text>
-  <text x="604" y="379" class="body">PSGuard-v2: 90.53% EM</text>
-  <text x="604" y="395" class="body">Clone-FP -94.23%</text>
-
-  <rect class="chip" x="756" y="326" width="154" height="82"/>
-  <text x="766" y="345" class="mono">M6 · Temporal DAG</text>
-  <text x="766" y="363" class="body">0 B KV atomic register</text>
-  <text x="766" y="379" class="body">Rank-16 + DAG-Guard</text>
-  <text x="766" y="395" class="body">0.00% cyc · 99.60% EM</text>
-
-  <rect class="chip" x="918" y="326" width="152" height="82"/>
-  <text x="928" y="345" class="mono">M7 · Spatial 2D/3D</text>
-  <text x="928" y="363" class="body">Exact r* = 2D_geo + 2</text>
-  <text x="928" y="379" class="body">2-Hop hard peeling</text>
-  <text x="928" y="395" class="body">0.270–0.343 ms</text>
-
-  <line class="arrow" x1="296" y1="422" x2="296" y2="446"/>
-  <line class="arrow" x1="824" y1="422" x2="824" y2="446"/>
-
-  <!-- LAYER 4: M8 + M9 -->
-  <rect class="panel-amber" x="32" y="448" width="1056" height="96"/>
-  <text x="50" y="472" class="h-amber">LAYER 4 · Open-World Security &amp; Closed-Loop ReAct Control (M8 · M9)</text>
-
-  <rect class="chip" x="50" y="484" width="496" height="46"/>
-  <text x="64" y="503" class="mono">M8 · ASR Dual-Channel Fusion &amp; PIRC-1..4 Zero-MI Firewall</text>
-  <text x="64" y="520" class="body">Optimal w*_phon = 0.4322 · 0.00% white-box PGD hijack · 0.0000 bits MI · 0.00% silent spoof</text>
-
-  <rect class="chip" x="574" y="484" width="496" height="46"/>
-  <text x="588" y="503" class="mono">M9 · Dynamic ReAct Field-Delta Keying + POMDP + Loop-Guard</text>
-  <text x="588" y="520" class="body">AST FDK 1,227.9× SNR on real JSON · POMDP -63.86% cost · 0.00% cycle timeouts</text>
-
-  <!-- Footer Evidence Legend -->
-  <rect class="panel" x="32" y="560" width="1056" height="40"/>
-  <text x="50" y="585" class="body"><tspan class="mono-cobalt">Verification Scope:</tspan>  Real Hardware = Apple M2 Ultra 4-bit MLX (169.15 MiB, 5–6 tok break-even)  |  M1–M9 = 5-Seed Pure-CPU Theory &amp; Matrix Suite (verification_v2/)</text>
+  <!-- Evidence Boundary Footer -->
+  <rect class="panel" x="32" y="410" width="1056" height="42"/>
+  <text x="50" y="436" class="body"><tspan class="mono-cobalt">Evidence Boundary:</tspan>  Top 3 pillars = 5-seed pure-CPU proofs &amp; matrix suite (verification_v2/)  |  Bottom bar = Apple M2 Ultra hardware measurements (v1.3.1 baseline)</text>
 </svg>

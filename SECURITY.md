@@ -6,7 +6,7 @@ Security and verification updates are maintained on the `main` branch (`v2.0.x`)
 
 ## Reporting a Vulnerability
 
-If you discover a security issue in the Python runtime (`src/ptrslot/`), the static-KV isolation guard specifications (`M8` / `M9`), or the repository verification scripts, please report it privately via **GitHub Private Vulnerability Reporting (Security Advisories)** rather than opening a public issue:
+If you discover a security issue in the Python runtime (`src/ptrslot/`), the static-KV verification suite (`verification_v2/`), or the repository build scripts, please report it privately via **GitHub Private Vulnerability Reporting (Security Advisories)** rather than opening a public issue:
 
 - https://github.com/yes999zc/pointer-slot-decoding/security/advisories/new
 

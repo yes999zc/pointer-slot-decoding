@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ptrslot"
-version = "2.0.0"
-description = "Pointer-Slot Decoding (PSD) 2.0: Multi-Slot Static-KV Routing, Edge Compression, and Deterministic Guard Architectures"
+version = "2.0.1"
+description = "Pointer-Slot Decoding (PSD) 2.0: Scalable Static-KV Routing, Conformal Pruning, and Zero-Padding 4-Bit Edge Quantization"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "Apache-2.0" }
