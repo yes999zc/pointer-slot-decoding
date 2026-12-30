@@ -540,6 +540,18 @@
       padding: 0.9rem;
       box-shadow: var(--shadow-sm);
     }
+    .icon-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .ui-icon {
+      inline-size: 1.15rem;
+      block-size: 1.15rem;
+      flex-shrink: 0;
+      color: var(--accent);
+    }
+    .ui-icon-teal { color: var(--verdigris); }
     .figure-trigger {
       display: block;
       width: 100%;
@@ -1026,14 +1038,41 @@
           PSD 2.0 的四个分层分别对应 <a href="v1.3.1.html">v1.3.1 硬件与 BFCL v4 复盘</a>中定位的四类结构瓶颈，以闭式界、显式反例与确定性运行时护栏重构多槽静态 KV 路由。
         </p>
 
+        <!-- Figure 1: 3-Second Plain-Language Visual Explainer (inspired by v1.3.1) -->
         <figure class="figure-plate">
-          <button type="button" class="figure-trigger" id="open-arch-lightbox" aria-label="Zoom PSD 2.0 architecture diagram">
-            <img src="assets/psd2_architecture.svg" alt="Pointer-Slot Decoding (PSD) 2.0 Four-Layer Architecture Diagram">
+          <button type="button" class="figure-trigger" data-lb-en="assets/psd2_how_it_works_en.svg" data-lb-zh="assets/psd2_how_it_works_zh.svg" data-lb-title-en="How Pointer-Slot Decoding (PSD) 2.0 Works — 4 Core Blocks, 1 Shared KV Cache" data-lb-title-zh="Pointer-Slot Decoding (PSD) 2.0 怎么工作？—— 4 大核心模块 + 1 份共享动态缓存" aria-label="Zoom how PSD 2.0 works diagram">
+            <img data-en src="assets/psd2_how_it_works_en.svg" alt="How Pointer-Slot Decoding (PSD) 2.0 Works: 4 Core Blocks and 1 Shared Dynamic Block KV Cache" width="1280" height="484">
+            <img data-zh src="assets/psd2_how_it_works_zh.svg" alt="Pointer-Slot Decoding (PSD) 2.0 工作流程：4 大核心模块与 1 份共享动态缓存" width="1280" height="484">
           </button>
           <figcaption class="figure-caption">
-            <span data-en><strong>Figure 1.</strong> PSD 2.0 four-layer Multi-Slot Static-KV architecture connecting Layer 1 routing and conformal pruning (<code>M1&ndash;M2</code>), Layer 2 edge compression (<code>M3&ndash;M4</code>), Layer 3 structured binding guards (<code>M5&ndash;M7</code>), and Layer 4 security and closed-loop control (<code>M8&ndash;M9</code>).</span>
-            <span data-zh><strong>图 1.</strong> PSD 2.0 四层多槽静态 KV 架构全景：第一层动态路由与保形剪枝（<code>M1&ndash;M2</code>）、第二层端侧压缩（<code>M3&ndash;M4</code>）、第三层结构化绑定护栏（<code>M5&ndash;M7</code>）及第四层开放安全与闭环控制（<code>M8&ndash;M9</code>）。</span>
-            <span class="mono" style="color:var(--accent);"><span data-en>Click diagram to inspect full size</span><span data-zh>点击查看大图</span></span>
+            <span data-en><strong>Figure 1. At-a-glance workflow (4 blocks, 1 shared KV cache).</strong> The open base LLM reads input once, writes reusable dynamic block KV memory, and delegates selection, ordering, and safety checks to lightweight heads before early exit (0 tokens) or in-place slot fill-in.</span>
+            <span data-zh><strong>图 1. 一图看懂 PSD 2.0（4 大核心模块 + 1 份共享缓存）：</strong>开源基础模型只读一遍输入并存入下方可复用动态分块 KV 缓存；轻量多槽与结构头决定「0 字立刻停/拦截」或「复用缓存原地填空」。</span>
+            <span class="mono" style="color:var(--accent);"><span data-en>Click diagram to zoom</span><span data-zh>点击查看大图</span></span>
+          </figcaption>
+        </figure>
+
+        <!-- Figure 2: Baseline Bottlenecks vs PSD 2.0 Verified Gains -->
+        <figure class="figure-plate">
+          <button type="button" class="figure-trigger" data-lb-en="assets/psd2_before_after_en.svg" data-lb-zh="assets/psd2_before_after_zh.svg" data-lb-title-en="Baseline Bottlenecks vs. PSD 2.0 Verified Gains (Pure-CPU 5-Seed Suite)" data-lb-title-zh="基线瓶颈 vs. PSD 2.0 模块化实测跃迁（纯 CPU 5 种子验证）" aria-label="Zoom PSD 2.0 before-after comparison chart">
+            <img data-en src="assets/psd2_before_after_en.svg" alt="Before vs After bar chart comparing naive baselines against PSD 2.0 modules M1 through M9" width="1200" height="452" loading="lazy">
+            <img data-zh src="assets/psd2_before_after_zh.svg" alt="常规基线与 PSD 2.0 各模块（M1 至 M9）纯 CPU 验证指标横向对比图" width="1200" height="452" loading="lazy">
+          </button>
+          <figcaption class="figure-caption">
+            <span data-en><strong>Figure 2. Baseline vs. PSD 2.0 quantitative comparison.</strong> Drawn directly from frozen <code>psd2_tracks_metrics.json</code> (5 seeds, pure-CPU): ridge whitening (<code>M1</code>), 0%-pad 4-bit Hadamard (<code>M3</code>), 10%-budget MoE carving (<code>M4</code>), hybrid manifolds (<code>M5</code>), provenance registers (<code>M6</code>), conformal sets (<code>M2</code>), and 0.00% violation guards (<code>M7&ndash;M9</code>).</span>
+            <span data-zh><strong>图 2. 基线瓶颈与 PSD 2.0 实测跃迁对照：</strong>全部数值源自冻结 <code>psd2_tracks_metrics.json</code>（5 种子纯 CPU），一目了然展示 <code>M1&ndash;M9</code> 在白化、4-bit 救回、MoE 雕刻、流形绑定、跨轮溯源与零违例护栏上的实测对比。</span>
+            <span class="mono" style="color:var(--accent);"><span data-en>Click diagram to zoom</span><span data-zh>点击查看大图</span></span>
+          </figcaption>
+        </figure>
+
+        <!-- Figure 3: Four-Layer Architecture Technical Map -->
+        <figure class="figure-plate">
+          <button type="button" class="figure-trigger" id="open-arch-lightbox" data-lb-en="assets/psd2_architecture.svg" data-lb-zh="assets/psd2_architecture.svg" data-lb-title-en="PSD 2.0 Four-Layer Multi-Slot Static-KV Architecture" data-lb-title-zh="PSD 2.0 四层多槽静态 KV 架构全景" aria-label="Zoom PSD 2.0 four-layer technical map">
+            <img src="assets/psd2_architecture.svg" alt="Pointer-Slot Decoding (PSD) 2.0 Four-Layer Architecture Diagram" loading="lazy">
+          </button>
+          <figcaption class="figure-caption">
+            <span data-en><strong>Figure 3. Full four-layer technical map (<code>M1&ndash;M9</code>).</strong> Connects Layer 1 routing and conformal pruning (<code>M1&ndash;M2</code>), Layer 2 edge compression (<code>M3&ndash;M4</code>), Layer 3 structured binding guards (<code>M5&ndash;M7</code>), and Layer 4 security and closed-loop control (<code>M8&ndash;M9</code>).</span>
+            <span data-zh><strong>图 3. PSD 2.0 四层完整技术映射（<code>M1&ndash;M9</code>）：</strong>涵盖第一层动态路由与保形剪枝（<code>M1&ndash;M2</code>）、第二层端侧压缩（<code>M3&ndash;M4</code>）、第三层结构化绑定护栏（<code>M5&ndash;M7</code>）及第四层开放安全与闭环控制（<code>M8&ndash;M9</code>）。</span>
+            <span class="mono" style="color:var(--accent);"><span data-en>Click diagram to zoom</span><span data-zh>点击查看大图</span></span>
           </figcaption>
         </figure>
 
@@ -1095,7 +1134,7 @@
         <!-- Layer 1 -->
         <div class="layer-group">
           <div class="layer-header">
-            <h3><span data-en>Layer 1 · Large-Catalog Dynamic Routing &amp; Conformal Pruning</span><span data-zh>第一层 · 大目录动态路由与保形剪枝</span></h3>
+            <h3 class="icon-inline"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="13" width="7" height="7" rx="1.5"/><path d="M14 17h7M17.5 13.5v7"/></svg><span data-en>Layer 1 · Large-Catalog Dynamic Routing &amp; Conformal Pruning</span><span data-zh>第一层 · 大目录动态路由与保形剪枝</span></h3>
             <span class="layer-sub"><code>M1</code> (<code>track_a_*</code>) &amp; <code>M2</code> (<code>track_b_*</code>)</span>
           </div>
           <div class="track-list">
@@ -1148,7 +1187,7 @@
         <!-- Layer 2 -->
         <div class="layer-group">
           <div class="layer-header">
-            <h3><span data-en>Layer 2 · Edge Quantization Capacity &amp; Sparse MoE Carving</span><span data-zh>第二层 · 端侧量化容量与稀疏 MoE 零训练雕刻</span></h3>
+            <h3 class="icon-inline"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9zM9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg><span data-en>Layer 2 · Edge Quantization Capacity &amp; Sparse MoE Carving</span><span data-zh>第二层 · 端侧量化容量与稀疏 MoE 零训练雕刻</span></h3>
             <span class="layer-sub"><code>M3</code> (<code>track_c_*</code>) &amp; <code>M4</code> (<code>track_d_*</code>)</span>
           </div>
           <div class="track-list">
@@ -1201,7 +1240,7 @@
         <!-- Layer 3 -->
         <div class="layer-group">
           <div class="layer-header">
-            <h3><span data-en>Layer 3 · Structured Arguments, Temporal DAGs &amp; Spatial Grounding</span><span data-zh>第三层 · 高维混合参数、跨轮 DAG 与 2D/3D 空间锚定</span></h3>
+            <h3 class="icon-inline"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3z"/><path d="M12 12 4 7.5M12 12l8-4.5M12 12v9"/></svg><span data-en>Layer 3 · Structured Arguments, Temporal DAGs &amp; Spatial Grounding</span><span data-zh>第三层 · 高维混合参数、跨轮 DAG 与 2D/3D 空间锚定</span></h3>
             <span class="layer-sub"><code>M5</code> (<code>track_1_*</code>), <code>M6</code> (<code>track_2_*</code>) &amp; <code>M7</code> (<code>track_e_*</code>)</span>
           </div>
           <div class="track-list">
@@ -1276,7 +1315,7 @@
         <!-- Layer 4 -->
         <div class="layer-group">
           <div class="layer-header">
-            <h3><span data-en>Layer 4 · Open-World Security &amp; Closed-Loop ReAct Control</span><span data-zh>第四层 · 开放环境安全与动态 ReAct 闭环控制</span></h3>
+            <h3 class="icon-inline"><svg class="ui-icon ui-icon-teal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6l-7-3z"/><path d="m9 12 2 2 4-4"/></svg><span data-en>Layer 4 · Open-World Security &amp; Closed-Loop ReAct Control</span><span data-zh>第四层 · 开放环境安全与动态 ReAct 闭环控制</span></h3>
             <span class="layer-sub"><code>M8</code> (<code>track_f_*</code>) &amp; <code>M9</code> (<code>track_g_*</code>)</span>
           </div>
           <div class="track-list">
@@ -1397,7 +1436,7 @@
         </h2>
         <div class="companion-card">
           <div class="companion-copy">
-            <h3><code>mcp-sifter</code> &mdash; <span data-en>Drop-In Tool Routing &amp; Safety Proxy for Large MCP Catalogs</span><span data-zh>面向大目录 MCP 服务的免微调路由与安全代理</span></h3>
+            <h3 class="icon-inline"><svg class="ui-icon ui-icon-teal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4L3 5z"/></svg><span><code>mcp-sifter</code> &mdash; <span data-en>Drop-In Tool Routing &amp; Safety Proxy for Large MCP Catalogs</span><span data-zh>面向大目录 MCP 服务的免微调路由与安全代理</span></span></h3>
             <p data-en>
               Looking for an off-the-shelf proxy that applies online ridge whitening (<code>M1</code>), conformal pruning (<code>M2</code>), and sub-millisecond loop/taint interlocks (<code>M8&ndash;M9</code>) to unmodified MCP endpoints without fine-tuning any model? <code>mcp-sifter</code> is maintained in its own repository with its own cross-server benchmarks and technical report.
             </p>
@@ -1658,8 +1697,19 @@ python3 scripts/check_repo_hygiene.py</code></pre>
       /* 4. Lightbox Dialog with Safari closedBy backdrop fallback */
       var openArch = document.getElementById('open-arch-lightbox');
       var dialog = document.getElementById('fig-lightbox');
-      if (openArch && dialog && typeof dialog.showModal === 'function') {
-        openArch.addEventListener('click', function () { dialog.showModal(); });
+      var lbImg = document.getElementById('lb-img');
+      var lbTitle = document.getElementById('lb-title');
+      if (dialog && typeof dialog.showModal === 'function') {
+        document.querySelectorAll('.figure-trigger').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var isZh = document.documentElement.dataset.lang === 'zh';
+            var src = (isZh && btn.dataset.lbZh) ? btn.dataset.lbZh : (btn.dataset.lbEn || 'assets/psd2_architecture.svg');
+            var ttl = (isZh && btn.dataset.lbTitleZh) ? btn.dataset.lbTitleZh : (btn.dataset.lbTitleEn || 'Diagram Preview');
+            if (lbImg) { lbImg.src = src; lbImg.alt = ttl; }
+            if (lbTitle) { lbTitle.textContent = ttl; }
+            dialog.showModal();
+          });
+        });
         if (!('closedBy' in HTMLDialogElement.prototype)) {
           dialog.addEventListener('click', function (ev) {
             if (ev.target !== dialog) return;
