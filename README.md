@@ -65,7 +65,7 @@ All nine modules below are verified across 5 independent seeds (`42..46`) with p
 
 - **Standalone Pure-MLX Packed 4-Bit Runtime (`src/ptrslot/backends/mlx_runtime.py`):** `169.15 MiB` total disk bundle, zero PyTorch dependency (`402.9–428.4 MiB` RSS on Apple M2 Ultra), establishing the `~5–6` saved-token break-even (`1.09×–1.10×` on parallel 2-tool calls vs `0.74×–0.77×` on 3-token abstention). Full measurements in [`docs/EDGE_MLX_BENCH_REPORT.md`](docs/EDGE_MLX_BENCH_REPORT.md).
 - **Companion Zero-Training MCP Proxy (`mcp-sifter`):** For a standalone drop-in proxy that applies M1–M2 and M8–M9 principles to black-box Model Context Protocol endpoints without fine-tuning, see **[mcpsifter.bakeyzhang.dev](https://mcpsifter.bakeyzhang.dev)** and **[`yes999zc/mcp-sifter`](https://github.com/yes999zc/mcp-sifter)**.
-- **Historical Archive (`v1.3.1` / `v1.2.4`):** Preserved at **[`psd.bakeyzhang.dev/v1.3.1.html`](https://psd.bakeyzhang.dev/v1.3.1.html)** and immutable release tags `v1.3.1` / `v1.2.4`.
+- **Historical Archive (`v1.3.1` / `v1.2.4`):** Preserved at **[`psd.bakeyzhang.dev/v1.3.1.html`](https://psd.bakeyzhang.dev/v1.3.1.html)** and source tags [`v1.3.1`](https://github.com/yes999zc/pointer-slot-decoding/tree/v1.3.1) / [`v1.2.4`](https://github.com/yes999zc/pointer-slot-decoding/tree/v1.2.4).
 
 ---
 

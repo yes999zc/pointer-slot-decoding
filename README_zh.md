@@ -65,7 +65,7 @@
 
 - **纯 MLX 打包 4-Bit 运行时（`src/ptrslot/backends/mlx_runtime.py`）：** `169.15 MiB` 核心包、零 PyTorch 依赖（Apple M2 Ultra 运行内存 `402.9–428.4 MiB`），实测揭示约 `5–6` 词元真实盈亏平衡点（并行双工具 `1.09×–1.10×`，3 词元拒答 `0.74×–0.77×`），详见 [`docs/EDGE_MLX_BENCH_REPORT.md`](docs/EDGE_MLX_BENCH_REPORT.md)。
 - **配套黑盒 MCP 代理（`mcp-sifter`）：** 基于本文 M1–M2 与 M8–M9 原理实现的零微调透明 MCP 路由网关，独立维护于 **[mcpsifter.bakeyzhang.dev](https://mcpsifter.bakeyzhang.dev)** 与 **[`yes999zc/mcp-sifter`](https://github.com/yes999zc/mcp-sifter)**（含独立技术报告与跨目录实测）。
-- **历史版本归档（`v1.3.1` / `v1.2.4`）：** 保留于 **[`psd.bakeyzhang.dev/v1.3.1.html`](https://psd.bakeyzhang.dev/v1.3.1.html)** 与不可变 Release Tag `v1.3.1` / `v1.2.4`。
+- **历史版本归档（`v1.3.1` / `v1.2.4`）：** 保留于 **[`psd.bakeyzhang.dev/v1.3.1.html`](https://psd.bakeyzhang.dev/v1.3.1.html)** 与源码标签 [`v1.3.1`](https://github.com/yes999zc/pointer-slot-decoding/tree/v1.3.1) / [`v1.2.4`](https://github.com/yes999zc/pointer-slot-decoding/tree/v1.2.4)。
 
 ---
 
